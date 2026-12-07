@@ -247,7 +247,7 @@ html[data-bibi-theme="sepia"] #bibi-main {
 #bibi-reader-tools {
   position: fixed;
   right: 12px;
-  bottom: 12px;
+  bottom: 52px;
   z-index: 99990;
   display: flex;
   gap: 6px;
@@ -272,7 +272,7 @@ html[data-bibi-theme="sepia"] #bibi-main {
 #bibi-search-bar {
   position: fixed;
   right: 12px;
-  bottom: 48px;
+  bottom: 92px;
   z-index: 99991;
   display: none;
   gap: 6px;
@@ -311,7 +311,7 @@ html[data-bibi-theme="sepia"] #bibi-main {
 #bibi-notes-panel {
   position: fixed;
   right: 12px;
-  bottom: 48px;
+  bottom: 92px;
   z-index: 99992;
   width: 300px;
   max-height: 55vh;
@@ -375,4 +375,31 @@ html[data-bibi-theme="sepia"] #bibi-main {
 .bibi-notes-export-btns {
   display: flex;
   gap: 4px;
+}
+
+.bibi-item, .bibi-item iframe {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+@media (max-width: 640px) {
+  #bibi-reader-tools {
+    right: 8px;
+    bottom: 54px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100vw - 16px);
+    gap: 4px;
+  }
+  #bibi-notes-panel,
+  #bibi-search-bar {
+    right: 8px;
+    left: 8px;
+    width: auto;
+    bottom: 96px;
+  }
+  #bibi-search-input {
+    flex: 1;
+    width: auto;
+    min-width: 110px;
+  }
 }
