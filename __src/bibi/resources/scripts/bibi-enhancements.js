@@ -1,7 +1,9 @@
 (function () {
   var THEME_KEY = 'bibi-theme';
+  var LAST_BOOK_KEY = 'bibi-last-book';
   var THEMES = ['auto', 'light', 'sepia', 'dark'];
-  var THEME_LABELS = { auto: 'Theme: Auto', light: 'Theme: Clair', sepia: 'Theme: Sepia', dark: 'Theme: Sombre' };
+  var THEME_LABELS = { auto: 'Auto', light: 'Clair', sepia: 'Sépia', dark: 'Sombre' };
+  var SPINES = ['#8b3a2b', '#2f5d50', '#3d5a80', '#7c5829', '#5c4b73', '#4a5546'];
 
   function resolveTheme(mode) {
     if (mode === 'auto' || !mode) {
@@ -22,20 +24,34 @@
         doc.head.appendChild(st);
       }
       if (resolved === 'dark') {
-        st.textContent = 'html,body{background:#14120f !important;color:#e7e2da !important;} a{color:#60a5fa !important;} img,svg{opacity:0.92;}';
+        st.textContent = 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
       } else if (resolved === 'sepia') {
-        st.textContent = 'html,body{background:#f4ecd8 !important;color:#3b2f1e !important;} a{color:#9a5b13 !important;}';
+        st.textContent = 'html,body{background:#efe5cf !important;color:#382a1a !important;} a{color:#7c4a15 !important;}';
       } else {
         st.textContent = '';
       }
     } catch (e) {}
   }
 
+  function updateThemeButtons(mode) {
+    var label = 'Thème : ' + (THEME_LABELS[mode] || 'Auto');
+    var fab = document.getElementById('bibi-theme-fab');
+    if (fab) fab.textContent = label;
+    var libBtn = document.getElementById('bibi-lib-theme-btn');
+    if (libBtn) libBtn.textContent = label;
+  }
+
+  function cycleTheme() {
+    var cur = localStorage.getItem(THEME_KEY) || 'auto';
+    var next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  }
+
   function applyTheme(mode) {
     var resolved = resolveTheme(mode);
     document.documentElement.setAttribute('data-bibi-theme', resolved);
-    var fab = document.getElementById('bibi-theme-fab');
-    if (fab) fab.textContent = THEME_LABELS[mode] || THEME_LABELS.auto;
+    updateThemeButtons(mode);
     var iframes = document.querySelectorAll('iframe');
     for (var i = 0; i < iframes.length; i++) applyIframeTheme(iframes[i], resolved);
   }
@@ -47,14 +63,9 @@
     var fab = document.createElement('button');
     fab.id = 'bibi-theme-fab';
     fab.type = 'button';
-    fab.textContent = THEME_LABELS[mode] || THEME_LABELS.auto;
-    fab.addEventListener('click', function () {
-      var cur = localStorage.getItem(THEME_KEY) || 'auto';
-      var next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
-      localStorage.setItem(THEME_KEY, next);
-      applyTheme(next);
-    });
+    fab.addEventListener('click', cycleTheme);
     document.body.appendChild(fab);
+    updateThemeButtons(mode);
 
     var obs = new MutationObserver(function () {
       var resolved = resolveTheme(localStorage.getItem(THEME_KEY) || 'auto');
@@ -78,32 +89,54 @@
     return b + ' o';
   }
 
+  function spineColor(str) {
+    var h = 0;
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return SPINES[h % SPINES.length];
+  }
+
   function initLibrary() {
     var params = new URLSearchParams(window.location.search);
-    var hasBook = params.get('book') || (document.body && document.body.getAttribute('data-bibi-book'));
-    if (hasBook) return;
+    var bookParam = params.get('book') || (document.body && document.body.getAttribute('data-bibi-book'));
+    if (bookParam) {
+      try { localStorage.setItem(LAST_BOOK_KEY, bookParam); } catch (e) {}
+      return;
+    }
+
+    var fab = document.getElementById('bibi-theme-fab');
+    if (fab) fab.style.display = 'none';
 
     var overlay = document.createElement('div');
     overlay.id = 'bibi-library-overlay';
     overlay.innerHTML =
       '<div class="bibi-lib-wrap">' +
         '<div class="bibi-lib-head">' +
-          '<h1 class="bibi-lib-title">Bibliotheque EPUB (Bibi)</h1>' +
+          '<div>' +
+            '<h1 class="bibi-lib-title">Bibliothèque</h1>' +
+            '<div id="bibi-lib-status" class="bibi-lib-sub">Chargement du catalogue…</div>' +
+          '</div>' +
           '<div class="bibi-lib-controls">' +
-            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="Rechercher un livre..." />' +
-            '<label class="bibi-lib-btn" for="bibi-local-epub">Ouvrir un .epub local</label>' +
+            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="Filtrer par titre…" />' +
+            '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button">Tri : A–Z</button>' +
+            '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
+            '<label class="bibi-lib-btn" for="bibi-local-epub">Ouvrir un .epub</label>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
           '</div>' +
         '</div>' +
-        '<div id="bibi-lib-status" class="bibi-lib-book-meta">Chargement du catalogue...</div>' +
-        '<div id="bibi-lib-grid" class="bibi-lib-grid" style="margin-top:14px"></div>' +
+        '<div id="bibi-lib-resume-slot"></div>' +
+        '<div id="bibi-lib-grid" class="bibi-lib-grid"></div>' +
       '</div>';
     document.body.appendChild(overlay);
+
+    var themeBtn = document.getElementById('bibi-lib-theme-btn');
+    themeBtn.addEventListener('click', cycleTheme);
+    updateThemeButtons(localStorage.getItem(THEME_KEY) || 'auto');
 
     var fileInput = document.getElementById('bibi-local-epub');
     fileInput.addEventListener('change', function () {
       if (!this.files || !this.files[0]) return;
       overlay.remove();
+      if (fab) fab.style.display = '';
       if (window.Bibi && typeof window.Bibi.loadBook === 'function') {
         window.Bibi.loadBook({ File: this.files[0] });
       }
@@ -116,34 +149,60 @@
         var status = document.getElementById('bibi-lib-status');
         var grid = document.getElementById('bibi-lib-grid');
         var search = document.getElementById('bibi-lib-search');
+        var sortBtn = document.getElementById('bibi-lib-sort');
+        var sortMode = 'name';
 
-        function render(filter) {
-          var q = (filter || '').toLowerCase();
+        var lastBook = localStorage.getItem(LAST_BOOK_KEY);
+        if (lastBook && books.some(function (b) { return b.name === lastBook; })) {
+          var slot = document.getElementById('bibi-lib-resume-slot');
+          var cleanTitle = lastBook.replace(/\.epub$/i, '').replace(/[_-]/g, ' ');
+          slot.innerHTML =
+            '<div class="bibi-lib-resume">' +
+              '<span>Dernière lecture : <strong id="bibi-resume-name"></strong></span>' +
+              '<a class="bibi-lib-btn" href="?book=' + encodeURIComponent(lastBook) + '">Reprendre →</a>' +
+            '</div>';
+          slot.querySelector('#bibi-resume-name').textContent = cleanTitle;
+        }
+
+        function render() {
+          var q = (search.value || '').toLowerCase();
           var list = books.filter(function (b) {
             return b.name.toLowerCase().indexOf(q) !== -1 || b.title.toLowerCase().indexOf(q) !== -1;
           });
-          status.textContent = list.length + ' livre(s) disponible(s)';
+          list.sort(function (a, b) {
+            if (sortMode === 'date') return b.mtime - a.mtime;
+            return a.title.localeCompare(b.title, 'fr', { numeric: true, sensitivity: 'base' });
+          });
+          status.textContent = list.length + (list.length > 1 ? ' ouvrages disponibles' : ' ouvrage disponible');
           grid.innerHTML = '';
           list.forEach(function (b) {
-            var card = document.createElement('div');
+            var card = document.createElement('a');
             card.className = 'bibi-lib-card';
+            card.href = '?book=' + encodeURIComponent(b.name);
+            card.style.setProperty('--bibi-spine', spineColor(b.name));
             var d = new Date(b.mtime * 1000).toLocaleDateString('fr-FR');
             card.innerHTML =
               '<div>' +
                 '<div class="bibi-lib-book-title"></div>' +
-                '<div class="bibi-lib-book-meta">' + formatBytes(b.size) + ' • ' + d + '</div>' +
+                '<div class="bibi-lib-book-meta">' + formatBytes(b.size) + ' · ' + d + '</div>' +
               '</div>' +
-              '<a class="bibi-lib-btn bibi-lib-btn-primary" href="?book=' + encodeURIComponent(b.name) + '">Lire</a>';
+              '<span class="bibi-lib-read-link">Ouvrir →</span>';
             card.querySelector('.bibi-lib-book-title').textContent = b.title;
             grid.appendChild(card);
           });
         }
-        render('');
-        search.addEventListener('input', function () { render(this.value); });
+
+        sortBtn.addEventListener('click', function () {
+          sortMode = sortMode === 'name' ? 'date' : 'name';
+          sortBtn.textContent = sortMode === 'name' ? 'Tri : A–Z' : 'Tri : Récents';
+          render();
+        });
+        search.addEventListener('input', render);
+        render();
       })
       .catch(function () {
         document.getElementById('bibi-lib-status').textContent =
-          'Catalogue serveur indisponible. Utilisez ?book=nom.epub ou ouvrez un fichier local.';
+          'Catalogue indisponible. Ouvrez un fichier .epub local ou utilisez ?book=nom.epub.';
       });
   }
 

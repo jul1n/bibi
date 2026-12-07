@@ -1,82 +1,200 @@
 :root {
-  --bibi-lib-bg: #f7f5f0;
-  --bibi-lib-card: #ffffff;
-  --bibi-lib-text: #1c1917;
-  --bibi-lib-muted: #78716c;
-  --bibi-lib-border: #e7e5e4;
-  --bibi-lib-accent: #2563eb;
+  --bibi-bg: #f6f2ea;
+  --bibi-surface: #fbf8f2;
+  --bibi-text: #1f1b16;
+  --bibi-muted: #6e655c;
+  --bibi-border: #dfd8cc;
+  --bibi-accent: #8b3a2b;
+  --bibi-accent-ink: #ffffff;
+  --bibi-spine: #8b3a2b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-bibi-theme="light"]):not([data-bibi-theme="sepia"]) {
-    --bibi-lib-bg: #14120f;
-    --bibi-lib-card: #1f1c18;
-    --bibi-lib-text: #e7e2da;
-    --bibi-lib-muted: #a8a29e;
-    --bibi-lib-border: #332e28;
-    --bibi-lib-accent: #60a5fa;
+    --bibi-bg: #161513;
+    --bibi-surface: #1e1c19;
+    --bibi-text: #e6dfd3;
+    --bibi-muted: #9e9589;
+    --bibi-border: #302c26;
+    --bibi-accent: #c97b63;
+    --bibi-accent-ink: #161513;
+    --bibi-spine: #c97b63;
   }
 }
 html[data-bibi-theme="dark"] {
-  --bibi-lib-bg: #14120f;
-  --bibi-lib-card: #1f1c18;
-  --bibi-lib-text: #e7e2da;
-  --bibi-lib-muted: #a8a29e;
-  --bibi-lib-border: #332e28;
-  --bibi-lib-accent: #60a5fa;
+  --bibi-bg: #161513;
+  --bibi-surface: #1e1c19;
+  --bibi-text: #e6dfd3;
+  --bibi-muted: #9e9589;
+  --bibi-border: #302c26;
+  --bibi-accent: #c97b63;
+  --bibi-accent-ink: #161513;
+  --bibi-spine: #c97b63;
 }
 html[data-bibi-theme="sepia"] {
-  --bibi-lib-bg: #f4ecd8;
-  --bibi-lib-card: #fbf6ea;
-  --bibi-lib-text: #3b2f1e;
-  --bibi-lib-muted: #7a664b;
-  --bibi-lib-border: #e0d3b8;
-  --bibi-lib-accent: #9a5b13;
+  --bibi-bg: #efe5cf;
+  --bibi-surface: #f7efe0;
+  --bibi-text: #382a1a;
+  --bibi-muted: #76634b;
+  --bibi-border: #d8cab0;
+  --bibi-accent: #7c4a15;
+  --bibi-accent-ink: #fffaf0;
+  --bibi-spine: #7c4a15;
 }
+
 #bibi-library-overlay {
-  position: fixed; inset: 0; z-index: 99999; overflow-y: auto;
-  background: var(--bibi-lib-bg); color: var(--bibi-lib-text);
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  padding: 24px 16px 48px;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  overflow-y: auto;
+  background: var(--bibi-bg);
+  color: var(--bibi-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: 28px 16px 56px;
+  -webkit-font-smoothing: antialiased;
 }
-.bibi-lib-wrap { max-width: 880px; margin: 0 auto; }
+.bibi-lib-wrap {
+  max-width: 920px;
+  margin: 0 auto;
+}
 .bibi-lib-head {
-  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
-  justify-content: space-between; margin-bottom: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bibi-border);
+  margin-bottom: 18px;
 }
-.bibi-lib-title { font-size: 1.5rem; font-weight: 700; margin: 0; }
-.bibi-lib-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bibi-lib-title {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 4px;
+}
+.bibi-lib-sub {
+  font-size: 0.85rem;
+  color: var(--bibi-muted);
+}
+.bibi-lib-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
 .bibi-lib-search {
-  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--bibi-lib-border);
-  background: var(--bibi-lib-card); color: var(--bibi-lib-text); min-width: 220px;
+  padding: 7px 11px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  font-size: 0.9rem;
+  min-width: 200px;
+}
+.bibi-lib-search:focus,
+.bibi-lib-btn:focus-visible,
+.bibi-lib-card:focus-visible {
+  outline: 2px solid var(--bibi-accent);
+  outline-offset: 2px;
 }
 .bibi-lib-btn {
-  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--bibi-lib-border);
-  background: var(--bibi-lib-card); color: var(--bibi-lib-text); cursor: pointer;
-  font-size: 0.9rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  cursor: pointer;
+  font-size: 0.86rem;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.3;
 }
-.bibi-lib-btn-primary {
-  background: var(--bibi-lib-accent); color: #fff; border-color: transparent; font-weight: 600;
+.bibi-lib-btn:hover {
+  border-color: var(--bibi-accent);
+}
+.bibi-lib-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  background: var(--bibi-surface);
+  border: 1px solid var(--bibi-border);
+  border-left: 3px solid var(--bibi-accent);
+  border-radius: 4px;
+  font-size: 0.88rem;
 }
 .bibi-lib-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 .bibi-lib-card {
-  background: var(--bibi-lib-card); border: 1px solid var(--bibi-lib-border);
-  border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column;
-  justify-content: space-between; gap: 10px;
+  background: var(--bibi-surface);
+  border: 1px solid var(--bibi-border);
+  border-left: 4px solid var(--bibi-spine);
+  border-radius: 3px 6px 6px 3px;
+  padding: 14px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
-.bibi-lib-book-title { font-weight: 600; font-size: 1rem; word-break: break-word; }
-.bibi-lib-book-meta { font-size: 0.8rem; color: var(--bibi-lib-muted); }
+.bibi-lib-card:hover {
+  border-color: var(--bibi-accent);
+  transform: translateY(-1px);
+}
+.bibi-lib-book-title {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  word-break: break-word;
+  margin-bottom: 4px;
+}
+.bibi-lib-book-meta {
+  font-size: 0.78rem;
+  color: var(--bibi-muted);
+}
+.bibi-lib-read-link {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--bibi-accent);
+  letter-spacing: 0.01em;
+}
 #bibi-theme-fab {
-  position: fixed; right: 12px; bottom: 12px; z-index: 99990;
-  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--bibi-lib-border);
-  background: var(--bibi-lib-card); color: var(--bibi-lib-text);
-  font-size: 12px; cursor: pointer; opacity: 0.78; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 99990;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.82;
 }
-#bibi-theme-fab:hover { opacity: 1; }
-html[data-bibi-theme="dark"] body, html[data-bibi-theme="dark"] #bibi-main {
-  background-color: #14120f !important; color: #e7e2da !important;
+#bibi-theme-fab:hover {
+  opacity: 1;
+  border-color: var(--bibi-accent);
 }
-html[data-bibi-theme="sepia"] body, html[data-bibi-theme="sepia"] #bibi-main {
-  background-color: #f4ecd8 !important; color: #3b2f1e !important;
+html[data-bibi-theme="dark"] body,
+html[data-bibi-theme="dark"] #bibi-main {
+  background-color: #161513 !important;
+  color: #e6dfd3 !important;
+}
+html[data-bibi-theme="sepia"] body,
+html[data-bibi-theme="sepia"] #bibi-main {
+  background-color: #efe5cf !important;
+  color: #382a1a !important;
 }
