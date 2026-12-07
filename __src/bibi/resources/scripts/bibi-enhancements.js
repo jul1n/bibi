@@ -23,7 +23,7 @@
         st.id = id;
         doc.head.appendChild(st);
       }
-      var imgFix = 'img{max-width:100% !important;height:auto !important;object-fit:contain;} ';
+      var imgFix = 'img{max-width:100% !important;height:auto !important;object-fit:contain;} math{font-family:math,"STIX Two Math","Cambria Math",serif;} msub,msup,msubsup{font-size:inherit;vertical-align:baseline;} ';
       if (resolved === 'dark') {
         st.textContent = imgFix + 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
       } else if (resolved === 'sepia') {

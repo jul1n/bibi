@@ -1238,7 +1238,7 @@ L.loadItem = (Item, Opt = {}) => {
                 Item.contentDocument.open(); Item.contentDocument.write(HTML); Item.contentDocument.close();
                 return;
             }
-            Item.ContentURL = O.createBlobURL('Text', HTML, S['allow-scripts-in-content'] && /\.(xht(ml)?|xml)$/i.test(Item.Source.Path) ? 'application/xhtml+xml' : 'text/html'), Item.Source.Content = '';
+            Item.ContentURL = O.createBlobURL('Text', HTML, (!/FxiOS/i.test(navigator.userAgent) && S['allow-scripts-in-content'] && /\.(xht(ml)?|xml)$/i.test(Item.Source.Path)) ? 'application/xhtml+xml' : 'text/html'), Item.Source.Content = '';
         }
         Item.onload = resolve;
         Item.src = Item.ContentURL;
@@ -3102,7 +3102,7 @@ I.WheelObserver = { create: () => {
     E.add('bibi:opened', () => {
         [I.Menu, I.Slider].forEach(UI => {
             if(!UI.ownerDocument) return;
-            UI.addEventListener('wheel', Eve => { Eve.preventDefault(); Eve.stopPropagation(); }, E.Cpt1Psv0);
+            UI.addEventListener('wheel', Eve => { Eve.preventDefault(); Eve.stopPropagation(); }, { capture: true, passive: false });
             WheelObserver.OverlaidUIs.push(UI);
         });
         E.add('bibi:is-wheeling', WheelObserver.onWheel);
@@ -5674,7 +5674,7 @@ O.preprocess = (Source) => {
                 Patterns: [
                     { Attribute: 'href',           Extensions: 'css' },
                     { Attribute: 'src',            Extensions: 'svg' },
-                    { Attribute: 'src|xlink:href', Extensions: 'gif|png|jpe?g' }
+                    { Attribute: 'src|xlink:href|href', Extensions: 'gif|png|jpe?g|webp|svg' }
                 ]
             }]
         },
@@ -5688,7 +5688,7 @@ O.preprocess = (Source) => {
                 Patterns: [
                     { Attribute: 'href',           Extensions: 'css' },
                     { Attribute: 'src',            Extensions: 'js|svg' },
-                    { Attribute: 'src|xlink:href', Extensions: 'gif|png|jpe?g|mp([34]|e?g)|m4[av]' },
+                    { Attribute: 'src|xlink:href|href', Extensions: 'gif|png|jpe?g|webp|svg|mp([34]|e?g)|m4[av]' },
                     { Attribute: 'poster',         Extensions: 'gif|png|jpe?g' }
                 ]
             }]
