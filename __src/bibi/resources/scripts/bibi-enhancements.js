@@ -142,6 +142,33 @@
     try { localStorage.setItem(hlStorageKey(), JSON.stringify(list)); } catch (e) {}
   }
 
+  function wrapRangeTextNodes(doc, range, id, color) {
+    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !n.nodeValue.trim()) continue;
+      try {
+        if (range.intersectsNode(n)) nodes.push(n);
+      } catch (e) {}
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var tn = nodes[i];
+      if (tn.parentNode && tn.parentNode.classList && tn.parentNode.classList.contains('bibi-user-hl')) continue;
+      var start = (tn === range.startContainer) ? range.startOffset : 0;
+      var end = (tn === range.endContainer) ? range.endOffset : tn.nodeValue.length;
+      if (end <= start) continue;
+      var subRange = doc.createRange();
+      subRange.setStart(tn, start);
+      subRange.setEnd(tn, end);
+      var mark = doc.createElement('mark');
+      mark.className = 'bibi-user-hl';
+      mark.setAttribute('data-bibi-hl-id', id);
+      mark.style.cssText = 'background:' + (color || '#fef08a') + ' !important;color:#111 !important;padding:0 1px;border-radius:2px;';
+      try { subRange.surroundContents(mark); } catch (e) {}
+    }
+  }
+
   function applySavedHighlightsToDoc(doc) {
     if (!doc || !doc.body) return;
     var list = loadHighlights();
@@ -150,20 +177,34 @@
       var item = list[i];
       if (!item.text || doc.querySelector('[data-bibi-hl-id="' + item.id + '"]')) continue;
       var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
+      var allNodes = [];
+      var fullText = '';
       var n;
       while ((n = walker.nextNode())) {
-        var pos = n.nodeValue ? n.nodeValue.indexOf(item.text) : -1;
-        if (pos !== -1) {
-          var range = doc.createRange();
-          range.setStart(n, pos);
-          range.setEnd(n, pos + item.text.length);
-          var mark = doc.createElement('mark');
-          mark.className = 'bibi-user-hl';
-          mark.setAttribute('data-bibi-hl-id', item.id);
-          mark.style.cssText = 'background:' + (item.color || '#fef08a') + ';color:#111;padding:0 2px;border-radius:2px;';
-          try { range.surroundContents(mark); } catch (e) {}
-          break;
+        allNodes.push({ node: n, start: fullText.length, end: fullText.length + n.nodeValue.length });
+        fullText += n.nodeValue;
+      }
+      var idx = fullText.indexOf(item.text);
+      if (idx === -1) {
+        var snippet = item.text.slice(0, 48);
+        idx = fullText.indexOf(snippet);
+      }
+      if (idx !== -1) {
+        var targetEnd = idx + item.text.length;
+        var range = doc.createRange();
+        var started = false;
+        for (var j = 0; j < allNodes.length; j++) {
+          var seg = allNodes[j];
+          if (!started && seg.end > idx) {
+            range.setStart(seg.node, Math.max(0, idx - seg.start));
+            started = true;
+          }
+          if (started && seg.end >= targetEnd) {
+            range.setEnd(seg.node, Math.min(seg.node.nodeValue.length, targetEnd - seg.start));
+            break;
+          }
         }
+        if (started) wrapRangeTextNodes(doc, range, item.id, item.color);
       }
     }
   }
@@ -183,9 +224,8 @@
           doc.addEventListener('contextmenu', function (e) { e.preventDefault(); });
           doc.addEventListener('copy', function (e) { e.preventDefault(); });
         }
-        doc.addEventListener('mouseup', function () {
-          handleSelectionInDoc(doc, iframe);
-        });
+        doc.addEventListener('mouseup', function () { handleSelectionInDoc(doc, iframe); });
+        doc.addEventListener('touchend', function () { setTimeout(function () { handleSelectionInDoc(doc, iframe); }, 120); });
       } catch (e) {}
     };
     iframe.addEventListener('load', onLoad);
@@ -210,7 +250,7 @@
       pop.style.left = Math.max(10, Math.min(window.innerWidth - 220, fRect.left + rect.left)) + 'px';
       pop.style.top = Math.max(10, fRect.top + rect.top - 38) + 'px';
       pop.classList.add('open');
-      activeSel = { doc: doc, sel: sel, text: text };
+      activeSel = { doc: doc, sel: sel, range: sel.getRangeAt(0).cloneRange(), text: text };
     } catch (e) {
       pop.classList.remove('open');
     }
@@ -262,8 +302,11 @@
     var pop = document.createElement('div');
     pop.id = 'bibi-sel-popover';
     pop.innerHTML =
-      '<button type="button" class="bibi-hl-btn" data-color="#fef08a">' + t('highlight') + '</button>' +
-      '<button type="button" class="bibi-hl-btn" data-color="#bbf7d0" data-note="1">' + t('addNote') + '</button>';
+      '<button type="button" class="bibi-hl-btn" data-color="#fef08a" title="Jaune" style="background:#fef08a;color:#111;">●</button>' +
+      '<button type="button" class="bibi-hl-btn" data-color="#bbf7d0" title="Vert" style="background:#bbf7d0;color:#111;">●</button>' +
+      '<button type="button" class="bibi-hl-btn" data-color="#bfdbfe" title="Bleu" style="background:#bfdbfe;color:#111;">●</button>' +
+      '<button type="button" class="bibi-hl-btn" data-color="#fbcfe8" title="Rose" style="background:#fbcfe8;color:#111;">●</button>' +
+      '<button type="button" class="bibi-hl-btn" data-color="#fef08a" data-note="1">' + t('addNote') + '</button>';
     document.body.appendChild(pop);
 
     // Notes panel (#63)
@@ -280,7 +323,7 @@
       }
       list.forEach(function (item) {
         var row = document.createElement('div');
-        row.className = 'bibi-note-item';
+        row.className = 'bibi-note-item'; row.style.borderLeftColor = item.color || '#fef08a';
         row.innerHTML =
           '<div class="bibi-note-quote"></div>' +
           (item.note ? '<div class="bibi-note-text"></div>' : '') +
@@ -299,6 +342,16 @@
         row.querySelector('button').addEventListener('click', function () {
           var updated = loadHighlights().filter(function (x) { return x.id !== item.id; });
           saveHighlights(updated);
+          var iframes = document.querySelectorAll('iframe');
+          for (var i = 0; i < iframes.length; i++) {
+            try {
+              var d = iframes[i].contentDocument;
+              var ms = d.querySelectorAll('[data-bibi-hl-id="' + item.id + '"]');
+              for (var j = 0; j < ms.length; j++) {
+                ms[j].parentNode.replaceChild(d.createTextNode(ms[j].textContent), ms[j]);
+              }
+            } catch (err) {}
+          }
           renderNotes();
         });
         notesPanel.appendChild(row);
@@ -319,7 +372,8 @@
       var list = loadHighlights();
       list.push({ id: id, text: activeSel.text.slice(0, 300), color: color, note: note });
       saveHighlights(list);
-      applySavedHighlightsToDoc(activeSel.doc);
+      wrapRangeTextNodes(activeSel.doc, activeSel.range, id, color);
+      try { activeSel.sel.removeAllRanges(); } catch (err) {}
       pop.classList.remove('open');
       if (notesPanel.classList.contains('open')) renderNotes();
     });
