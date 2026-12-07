@@ -116,7 +116,7 @@
             '<div id="bibi-lib-status" class="bibi-lib-sub">Chargement du catalogue…</div>' +
           '</div>' +
           '<div class="bibi-lib-controls">' +
-            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="Filtrer par titre…" />' +
+            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="Filtrer par titre ou auteur…" />' +
             '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button">Tri : A–Z</button>' +
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
             '<label class="bibi-lib-btn" for="bibi-local-epub">Ouvrir un .epub</label>' +
@@ -155,19 +155,21 @@
         var lastBook = localStorage.getItem(LAST_BOOK_KEY);
         if (lastBook && books.some(function (b) { return b.name === lastBook; })) {
           var slot = document.getElementById('bibi-lib-resume-slot');
-          var cleanTitle = lastBook.replace(/\.epub$/i, '').replace(/[_-]/g, ' ');
+          var matched = books.filter(function (b) { return b.name === lastBook; })[0];
           slot.innerHTML =
             '<div class="bibi-lib-resume">' +
               '<span>Dernière lecture : <strong id="bibi-resume-name"></strong></span>' +
               '<a class="bibi-lib-btn" href="?book=' + encodeURIComponent(lastBook) + '">Reprendre →</a>' +
             '</div>';
-          slot.querySelector('#bibi-resume-name').textContent = cleanTitle;
+          slot.querySelector('#bibi-resume-name').textContent = matched.title;
         }
 
         function render() {
           var q = (search.value || '').toLowerCase();
           var list = books.filter(function (b) {
-            return b.name.toLowerCase().indexOf(q) !== -1 || b.title.toLowerCase().indexOf(q) !== -1;
+            return b.name.toLowerCase().indexOf(q) !== -1 ||
+              b.title.toLowerCase().indexOf(q) !== -1 ||
+              (b.author && b.author.toLowerCase().indexOf(q) !== -1);
           });
           list.sort(function (a, b) {
             if (sortMode === 'date') return b.mtime - a.mtime;
@@ -181,13 +183,23 @@
             card.href = '?book=' + encodeURIComponent(b.name);
             card.style.setProperty('--bibi-spine', spineColor(b.name));
             var d = new Date(b.mtime * 1000).toLocaleDateString('fr-FR');
+            var coverHtml = b.cover
+              ? '<img class="bibi-lib-cover" loading="lazy" alt="" src="' + b.cover + '" />'
+              : '<div class="bibi-lib-cover-fallback"></div>';
             card.innerHTML =
-              '<div>' +
-                '<div class="bibi-lib-book-title"></div>' +
-                '<div class="bibi-lib-book-meta">' + formatBytes(b.size) + ' · ' + d + '</div>' +
+              '<div class="bibi-lib-card-row">' +
+                '<div class="bibi-lib-cover-wrap">' + coverHtml + '</div>' +
+                '<div class="bibi-lib-card-info">' +
+                  '<div class="bibi-lib-book-title"></div>' +
+                  (b.author ? '<div class="bibi-lib-book-author"></div>' : '') +
+                  '<div class="bibi-lib-book-meta">' + formatBytes(b.size) + ' · ' + d + '</div>' +
+                '</div>' +
               '</div>' +
               '<span class="bibi-lib-read-link">Ouvrir →</span>';
             card.querySelector('.bibi-lib-book-title').textContent = b.title;
+            if (b.author) card.querySelector('.bibi-lib-book-author').textContent = b.author;
+            var fb = card.querySelector('.bibi-lib-cover-fallback');
+            if (fb) fb.textContent = b.title.slice(0, 28);
             grid.appendChild(card);
           });
         }

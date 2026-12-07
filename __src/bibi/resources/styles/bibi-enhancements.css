@@ -198,3 +198,54 @@ html[data-bibi-theme="sepia"] #bibi-main {
   background-color: #efe5cf !important;
   color: #382a1a !important;
 }
+
+.bibi-lib-card-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.bibi-lib-cover-wrap {
+  width: 64px;
+  height: 96px;
+  flex-shrink: 0;
+  border-radius: 2px 4px 4px 2px;
+  overflow: hidden;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bibi-lib-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bibi-lib-cover-fallback {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: Georgia, serif;
+  font-size: 0.68rem;
+  line-height: 1.2;
+  color: var(--bibi-muted);
+  border-left: 4px solid var(--bibi-spine);
+}
+.bibi-lib-card-info {
+  min-width: 0;
+  flex: 1;
+}
+.bibi-lib-book-author {
+  font-size: 0.82rem;
+  color: var(--bibi-muted);
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
