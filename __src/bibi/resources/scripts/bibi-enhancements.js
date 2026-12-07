@@ -36,7 +36,7 @@
 
   function updateThemeButtons(mode) {
     var label = 'Thème : ' + (THEME_LABELS[mode] || 'Auto');
-    var fab = document.getElementById('bibi-theme-fab');
+    var fab = document.getElementById('bibi-reader-tools');
     if (fab) fab.textContent = label;
     var libBtn = document.getElementById('bibi-lib-theme-btn');
     if (libBtn) libBtn.textContent = label;
@@ -61,12 +61,22 @@
     var mode = localStorage.getItem(THEME_KEY) || 'auto';
     applyTheme(mode);
 
+    var tools = document.createElement('div');
+    tools.id = 'bibi-reader-tools';
+    var searchFab = document.createElement('button');
+    searchFab.id = 'bibi-search-fab';
+    searchFab.type = 'button';
+    searchFab.textContent = 'Rechercher';
     var fab = document.createElement('button');
     fab.id = 'bibi-theme-fab';
     fab.type = 'button';
     fab.addEventListener('click', cycleTheme);
-    document.body.appendChild(fab);
+    tools.appendChild(searchFab);
+    tools.appendChild(fab);
+    document.body.appendChild(tools);
     updateThemeButtons(mode);
+
+    initBookSearch(searchFab);
 
     var obs = new MutationObserver(function () {
       var resolved = resolveTheme(localStorage.getItem(THEME_KEY) || 'auto');
@@ -82,6 +92,113 @@
       }
     });
     obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+
+  function initBookSearch(searchFab) {
+    var bar = document.createElement('div');
+    bar.id = 'bibi-search-bar';
+    bar.innerHTML =
+      '<input id="bibi-search-input" type="search" placeholder="Rechercher dans le livre…" />' +
+      '<span id="bibi-search-count">0/0</span>' +
+      '<button type="button" class="bibi-search-btn" id="bibi-search-prev">↑</button>' +
+      '<button type="button" class="bibi-search-btn" id="bibi-search-next">↓</button>' +
+      '<button type="button" class="bibi-search-btn" id="bibi-search-close">✕</button>';
+    document.body.appendChild(bar);
+
+    var input = document.getElementById('bibi-search-input');
+    var countEl = document.getElementById('bibi-search-count');
+    var hits = [];
+    var idx = -1;
+
+    function clearHits() {
+      var iframes = document.querySelectorAll('iframe');
+      for (var i = 0; i < iframes.length; i++) {
+        try {
+          var doc = iframes[i].contentDocument;
+          if (!doc) continue;
+          var marks = doc.querySelectorAll('mark.bibi-search-hit');
+          for (var j = 0; j < marks.length; j++) {
+            var m = marks[j];
+            m.parentNode.replaceChild(doc.createTextNode(m.textContent), m);
+          }
+          if (doc.body) doc.body.normalize();
+        } catch (e) {}
+      }
+      hits = [];
+      idx = -1;
+      countEl.textContent = '0/0';
+    }
+
+    function runSearch() {
+      clearHits();
+      var q = (input.value || '').trim().toLowerCase();
+      if (!q) return;
+      var iframes = document.querySelectorAll('iframe');
+      for (var i = 0; i < iframes.length; i++) {
+        try {
+          var doc = iframes[i].contentDocument;
+          if (!doc || !doc.body) continue;
+          var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
+          var nodes = [];
+          var n;
+          while ((n = walker.nextNode())) {
+            if (n.nodeValue && n.nodeValue.toLowerCase().indexOf(q) !== -1) nodes.push(n);
+          }
+          for (var k = 0; k < nodes.length; k++) {
+            var tn = nodes[k];
+            var val = tn.nodeValue;
+            var pos = val.toLowerCase().indexOf(q);
+            if (pos === -1) continue;
+            var frag = doc.createDocumentFragment();
+            var cur = 0;
+            while (pos !== -1) {
+              if (pos > cur) frag.appendChild(doc.createTextNode(val.slice(cur, pos)));
+              var mark = doc.createElement('mark');
+              mark.className = 'bibi-search-hit';
+              mark.style.cssText = 'background:#fde047;color:#111;padding:0 2px;border-radius:2px;';
+              mark.textContent = val.slice(pos, pos + q.length);
+              frag.appendChild(mark);
+              hits.push(mark);
+              cur = pos + q.length;
+              pos = val.toLowerCase().indexOf(q, cur);
+            }
+            if (cur < val.length) frag.appendChild(doc.createTextNode(val.slice(cur)));
+            tn.parentNode.replaceChild(frag, tn);
+          }
+        } catch (e) {}
+      }
+      if (hits.length) jump(0);
+    }
+
+    function jump(newIdx) {
+      if (!hits.length) return;
+      if (idx >= 0 && hits[idx]) hits[idx].style.outline = '';
+      idx = (newIdx + hits.length) % hits.length;
+      var el = hits[idx];
+      el.style.outline = '2px solid #8b3a2b';
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); } catch (e) { el.scrollIntoView(); }
+      countEl.textContent = (idx + 1) + '/' + hits.length;
+    }
+
+    searchFab.addEventListener('click', function () {
+      bar.classList.toggle('open');
+      if (bar.classList.contains('open')) input.focus();
+      else clearHits();
+    });
+    document.getElementById('bibi-search-close').addEventListener('click', function () {
+      bar.classList.remove('open');
+      clearHits();
+    });
+    document.getElementById('bibi-search-next').addEventListener('click', function () { jump(idx + 1); });
+    document.getElementById('bibi-search-prev').addEventListener('click', function () { jump(idx - 1); });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (hits.length && input.dataset.lastQ === input.value) jump(e.shiftKey ? idx - 1 : idx + 1);
+        else { input.dataset.lastQ = input.value; runSearch(); }
+      }
+    });
   }
 
   function formatBytes(b) {
@@ -114,7 +231,7 @@
       return;
     }
 
-    var fab = document.getElementById('bibi-theme-fab');
+    var fab = document.getElementById('bibi-reader-tools');
     if (fab) fab.style.display = 'none';
 
     var overlay = document.createElement('div');

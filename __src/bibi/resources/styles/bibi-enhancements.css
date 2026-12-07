@@ -243,3 +243,67 @@ html[data-bibi-theme="sepia"] #bibi-main {
   background-color: #efe5cf !important;
   color: #382a1a !important;
 }
+
+#bibi-reader-tools {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 99990;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#bibi-reader-tools #bibi-theme-fab,
+#bibi-search-fab {
+  position: static;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.84;
+}
+#bibi-search-fab:hover {
+  opacity: 1;
+  border-color: var(--bibi-accent);
+}
+#bibi-search-bar {
+  position: fixed;
+  right: 12px;
+  bottom: 48px;
+  z-index: 99991;
+  display: none;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+}
+#bibi-search-bar.open {
+  display: flex;
+}
+#bibi-search-input {
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-bg);
+  color: var(--bibi-text);
+  width: 170px;
+  font-size: 12px;
+}
+.bibi-search-btn {
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-bg);
+  color: var(--bibi-text);
+  cursor: pointer;
+  font-size: 12px;
+}

@@ -768,9 +768,13 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
 });
 
 
-L.loadContainer = () => O.openDocument(B.Container.Source).then(L.loadContainer.process);
+L.loadContainer = () => (B.Package && B.Package.Source && B.Package.Source.Path) ? Promise.resolve(B.Package.Source.Path) : O.openDocument(B.Container.Source).then(L.loadContainer.process);
 
-    L.loadContainer.process = (Doc) => B.Package.Source.Path = Doc.getElementsByTagName('rootfile')[0].getAttribute('full-path');
+    L.loadContainer.process = (Doc) => {
+        const rf = Doc && Doc.getElementsByTagName('rootfile')[0];
+        if(!rf) throw new Error('Invalid container.xml');
+        return B.Package.Source.Path = rf.getAttribute('full-path');
+    };
 
 
 L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.process);
