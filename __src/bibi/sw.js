@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bibi-reader-v7';
+const CACHE_NAME = 'bibi-reader-v8';
 const SHELL_ASSETS = [
   './',
   './index.html',

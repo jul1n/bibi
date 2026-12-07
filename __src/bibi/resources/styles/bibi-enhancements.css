@@ -307,3 +307,58 @@ html[data-bibi-theme="sepia"] #bibi-main {
   cursor: pointer;
   font-size: 12px;
 }
+
+#bibi-notes-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 48px;
+  z-index: 99992;
+  width: 300px;
+  max-height: 55vh;
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  box-shadow: 0 6px 22px rgba(0,0,0,0.25);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+}
+#bibi-notes-panel.open { display: flex; }
+.bibi-note-item {
+  padding: 8px;
+  border: 1px solid var(--bibi-border);
+  border-left: 3px solid var(--bibi-accent);
+  border-radius: 4px;
+  background: var(--bibi-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.bibi-note-quote { font-style: italic; cursor: pointer; }
+.bibi-note-actions { display: flex; justify-content: space-between; font-size: 11px; color: var(--bibi-muted); }
+#bibi-sel-popover {
+  position: fixed;
+  z-index: 99995;
+  display: none;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+#bibi-sel-popover.open { display: flex; }
+.bibi-hl-btn {
+  border: 1px solid var(--bibi-border);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-size: 11px;
+  cursor: pointer;
+  background: var(--bibi-bg);
+  color: var(--bibi-text);
+}

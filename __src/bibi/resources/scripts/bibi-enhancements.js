@@ -1,9 +1,79 @@
 (function () {
   var THEME_KEY = 'bibi-theme';
+  var LANG_KEY = 'bibi-lang';
+  var COLS_KEY = 'bibi-cols';
   var LAST_BOOK_KEY = 'bibi-last-book';
   var THEMES = ['auto', 'light', 'sepia', 'dark'];
-  var THEME_LABELS = { auto: 'Auto', light: 'Clair', sepia: 'Sépia', dark: 'Sombre' };
   var SPINES = ['#7b3426', '#284f44', '#314b6e', '#6e4e24', '#504066', '#3d483a'];
+
+  var I18N = {
+    fr: {
+      libTitle: 'Bibliothèque',
+      loading: 'Chargement du catalogue…',
+      searchPlaceholder: 'Filtrer par titre ou auteur…',
+      sortName: 'Tri : A–Z',
+      sortDate: 'Tri : Récents',
+      openLocal: 'Ouvrir un .epub',
+      resume: 'Dernière lecture :',
+      resumeBtn: 'Reprendre →',
+      bookOne: 'ouvrage disponible',
+      bookMany: 'ouvrages disponibles',
+      unavailable: 'Catalogue indisponible. Ouvrez un fichier .epub local ou utilisez ?book=nom.epub.',
+      themePrefix: 'Thème : ',
+      themes: { auto: 'Auto', light: 'Clair', sepia: 'Sépia', dark: 'Sombre' },
+      search: 'Rechercher',
+      searchInBook: 'Rechercher dans le livre…',
+      notes: 'Notes',
+      noNotes: 'Aucun surlignage pour ce livre.',
+      highlight: 'Surligner',
+      addNote: '+ Note',
+      notePrompt: 'Ajouter une note (optionnel) :',
+      del: 'Supprimer',
+      cols1: '1 col',
+      cols2: '2 col'
+    },
+    en: {
+      libTitle: 'Library',
+      loading: 'Loading catalog…',
+      searchPlaceholder: 'Filter by title or author…',
+      sortName: 'Sort: A–Z',
+      sortDate: 'Sort: Recent',
+      openLocal: 'Open local .epub',
+      resume: 'Last read:',
+      resumeBtn: 'Resume →',
+      bookOne: 'book available',
+      bookMany: 'books available',
+      unavailable: 'Catalog unavailable. Open a local .epub or use ?book=file.epub.',
+      themePrefix: 'Theme: ',
+      themes: { auto: 'Auto', light: 'Light', sepia: 'Sepia', dark: 'Dark' },
+      search: 'Search',
+      searchInBook: 'Search inside book…',
+      notes: 'Notes',
+      noNotes: 'No highlights for this book yet.',
+      highlight: 'Highlight',
+      addNote: '+ Note',
+      notePrompt: 'Add a note (optional):',
+      del: 'Delete',
+      cols1: '1 col',
+      cols2: '2 cols'
+    }
+  };
+
+  function getLang() {
+    var l = localStorage.getItem(LANG_KEY);
+    if (l && I18N[l]) return l;
+    return (navigator.language || '').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en';
+  }
+  function t(key) { return (I18N[getLang()] || I18N.fr)[key]; }
+
+  function getBookId() {
+    var p = new URLSearchParams(window.location.search);
+    return p.get('book') || (document.body && document.body.getAttribute('data-bibi-book')) || '';
+  }
+
+  function isProtected() {
+    return new URLSearchParams(window.location.search).get('protect') === '1';
+  }
 
   function resolveTheme(mode) {
     if (mode === 'auto' || !mode) {
@@ -12,7 +82,7 @@
     return mode;
   }
 
-  function applyIframeTheme(iframe, resolved) {
+  function applyIframeStyles(iframe, resolved) {
     try {
       var doc = iframe.contentDocument;
       if (!doc || !doc.head) return;
@@ -23,20 +93,27 @@
         st.id = id;
         doc.head.appendChild(st);
       }
-      var imgFix = 'img{max-width:100% !important;height:auto !important;object-fit:contain;} math{font-family:math,"STIX Two Math","Cambria Math",serif;} msub,msup,msubsup{font-size:inherit;vertical-align:baseline;} ';
+      var baseFix = 'img{max-width:100% !important;height:auto !important;object-fit:contain;} math{font-family:math,"STIX Two Math","Cambria Math",serif;} msub,msup,msubsup{font-size:inherit;vertical-align:baseline;} ';
+      if (isProtected()) {
+        baseFix += 'html,body,*{user-select:none !important;-webkit-user-select:none !important;} ';
+      }
+      if (localStorage.getItem(COLS_KEY) === '2' && window.innerWidth >= 900) {
+        baseFix += 'body{column-count:2;column-gap:2.5em;} ';
+      }
       if (resolved === 'dark') {
-        st.textContent = imgFix + 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
+        st.textContent = baseFix + 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
       } else if (resolved === 'sepia') {
-        st.textContent = imgFix + 'html,body{background:#efe5cf !important;color:#382a1a !important;} a{color:#7c4a15 !important;}';
+        st.textContent = baseFix + 'html,body{background:#efe5cf !important;color:#382a1a !important;} a{color:#7c4a15 !important;}';
       } else {
-        st.textContent = imgFix;
+        st.textContent = baseFix;
       }
     } catch (e) {}
   }
 
   function updateThemeButtons(mode) {
-    var label = 'Thème : ' + (THEME_LABELS[mode] || 'Auto');
-    var fab = document.getElementById('bibi-reader-tools');
+    var dict = I18N[getLang()] || I18N.fr;
+    var label = dict.themePrefix + (dict.themes[mode] || dict.themes.auto);
+    var fab = document.getElementById('bibi-theme-fab');
     if (fab) fab.textContent = label;
     var libBtn = document.getElementById('bibi-lib-theme-btn');
     if (libBtn) libBtn.textContent = label;
@@ -54,52 +131,229 @@
     document.documentElement.setAttribute('data-bibi-theme', resolved);
     updateThemeButtons(mode);
     var iframes = document.querySelectorAll('iframe');
-    for (var i = 0; i < iframes.length; i++) applyIframeTheme(iframes[i], resolved);
+    for (var i = 0; i < iframes.length; i++) applyIframeStyles(iframes[i], resolved);
   }
 
-  function initTheme() {
+  function hlStorageKey() { return 'bibi-highlights:' + getBookId(); }
+  function loadHighlights() {
+    try { return JSON.parse(localStorage.getItem(hlStorageKey()) || '[]'); } catch (e) { return []; }
+  }
+  function saveHighlights(list) {
+    try { localStorage.setItem(hlStorageKey(), JSON.stringify(list)); } catch (e) {}
+  }
+
+  function applySavedHighlightsToDoc(doc) {
+    if (!doc || !doc.body) return;
+    var list = loadHighlights();
+    if (!list.length) return;
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (!item.text || doc.querySelector('[data-bibi-hl-id="' + item.id + '"]')) continue;
+      var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
+      var n;
+      while ((n = walker.nextNode())) {
+        var pos = n.nodeValue ? n.nodeValue.indexOf(item.text) : -1;
+        if (pos !== -1) {
+          var range = doc.createRange();
+          range.setStart(n, pos);
+          range.setEnd(n, pos + item.text.length);
+          var mark = doc.createElement('mark');
+          mark.className = 'bibi-user-hl';
+          mark.setAttribute('data-bibi-hl-id', item.id);
+          mark.style.cssText = 'background:' + (item.color || '#fef08a') + ';color:#111;padding:0 2px;border-radius:2px;';
+          try { range.surroundContents(mark); } catch (e) {}
+          break;
+        }
+      }
+    }
+  }
+
+  function hookIframe(iframe) {
+    if (iframe.dataset.bibiEnhancedHooked) return;
+    iframe.dataset.bibiEnhancedHooked = '1';
+    var onLoad = function () {
+      var resolved = resolveTheme(localStorage.getItem(THEME_KEY) || 'auto');
+      applyIframeStyles(iframe, resolved);
+      try {
+        var doc = iframe.contentDocument;
+        if (!doc) return;
+        window.dispatchEvent(new CustomEvent('bibi:before-chapter-display', { detail: { document: doc } }));
+        applySavedHighlightsToDoc(doc);
+        if (isProtected()) {
+          doc.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+          doc.addEventListener('copy', function (e) { e.preventDefault(); });
+        }
+        doc.addEventListener('mouseup', function () {
+          handleSelectionInDoc(doc, iframe);
+        });
+      } catch (e) {}
+    };
+    iframe.addEventListener('load', onLoad);
+    onLoad();
+  }
+
+  var activeSel = null;
+  function handleSelectionInDoc(doc, iframe) {
+    var pop = document.getElementById('bibi-sel-popover');
+    if (!pop) return;
+    var sel = doc.getSelection ? doc.getSelection() : null;
+    var text = sel ? sel.toString().trim() : '';
+    if (!text || text.length < 2) {
+      pop.classList.remove('open');
+      activeSel = null;
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('bibi:text-selected', { detail: { text: text } }));
+    try {
+      var rect = sel.getRangeAt(0).getBoundingClientRect();
+      var fRect = iframe.getBoundingClientRect();
+      pop.style.left = Math.max(10, Math.min(window.innerWidth - 220, fRect.left + rect.left)) + 'px';
+      pop.style.top = Math.max(10, fRect.top + rect.top - 38) + 'px';
+      pop.classList.add('open');
+      activeSel = { doc: doc, sel: sel, text: text };
+    } catch (e) {
+      pop.classList.remove('open');
+    }
+  }
+
+  function initReaderTools() {
     var mode = localStorage.getItem(THEME_KEY) || 'auto';
     applyTheme(mode);
 
     var tools = document.createElement('div');
     tools.id = 'bibi-reader-tools';
+
     var searchFab = document.createElement('button');
     searchFab.id = 'bibi-search-fab';
     searchFab.type = 'button';
-    searchFab.textContent = 'Rechercher';
+    searchFab.textContent = t('search');
+
+    var notesFab = document.createElement('button');
+    notesFab.id = 'bibi-notes-fab';
+    notesFab.className = 'bibi-search-btn';
+    notesFab.type = 'button';
+    notesFab.textContent = t('notes');
+
+    var colsFab = document.createElement('button');
+    colsFab.id = 'bibi-cols-fab';
+    colsFab.className = 'bibi-search-btn';
+    colsFab.type = 'button';
+    colsFab.textContent = localStorage.getItem(COLS_KEY) === '2' ? t('cols2') : t('cols1');
+    colsFab.addEventListener('click', function () {
+      var next = localStorage.getItem(COLS_KEY) === '2' ? '1' : '2';
+      localStorage.setItem(COLS_KEY, next);
+      colsFab.textContent = next === '2' ? t('cols2') : t('cols1');
+      applyTheme(localStorage.getItem(THEME_KEY) || 'auto');
+    });
+
     var fab = document.createElement('button');
     fab.id = 'bibi-theme-fab';
     fab.type = 'button';
     fab.addEventListener('click', cycleTheme);
+
     tools.appendChild(searchFab);
+    tools.appendChild(notesFab);
+    tools.appendChild(colsFab);
     tools.appendChild(fab);
     document.body.appendChild(tools);
     updateThemeButtons(mode);
 
+    // Selection popover for highlights/notes (#63)
+    var pop = document.createElement('div');
+    pop.id = 'bibi-sel-popover';
+    pop.innerHTML =
+      '<button type="button" class="bibi-hl-btn" data-color="#fef08a">' + t('highlight') + '</button>' +
+      '<button type="button" class="bibi-hl-btn" data-color="#bbf7d0" data-note="1">' + t('addNote') + '</button>';
+    document.body.appendChild(pop);
+
+    // Notes panel (#63)
+    var notesPanel = document.createElement('div');
+    notesPanel.id = 'bibi-notes-panel';
+    document.body.appendChild(notesPanel);
+
+    function renderNotes() {
+      var list = loadHighlights();
+      notesPanel.innerHTML = '';
+      if (!list.length) {
+        notesPanel.textContent = t('noNotes');
+        return;
+      }
+      list.forEach(function (item) {
+        var row = document.createElement('div');
+        row.className = 'bibi-note-item';
+        row.innerHTML =
+          '<div class="bibi-note-quote"></div>' +
+          (item.note ? '<div class="bibi-note-text"></div>' : '') +
+          '<div class="bibi-note-actions"><span></span><button type="button" class="bibi-hl-btn">' + t('del') + '</button></div>';
+        row.querySelector('.bibi-note-quote').textContent = '« ' + item.text.slice(0, 120) + ' »';
+        if (item.note) row.querySelector('.bibi-note-text').textContent = item.note;
+        row.querySelector('.bibi-note-quote').addEventListener('click', function () {
+          var iframes = document.querySelectorAll('iframe');
+          for (var i = 0; i < iframes.length; i++) {
+            try {
+              var el = iframes[i].contentDocument.querySelector('[data-bibi-hl-id="' + item.id + '"]');
+              if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); break; }
+            } catch (e) {}
+          }
+        });
+        row.querySelector('button').addEventListener('click', function () {
+          var updated = loadHighlights().filter(function (x) { return x.id !== item.id; });
+          saveHighlights(updated);
+          renderNotes();
+        });
+        notesPanel.appendChild(row);
+      });
+    }
+
+    notesFab.addEventListener('click', function () {
+      notesPanel.classList.toggle('open');
+      if (notesPanel.classList.contains('open')) renderNotes();
+    });
+
+    pop.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn || !activeSel) return;
+      var color = btn.getAttribute('data-color') || '#fef08a';
+      var note = btn.getAttribute('data-note') ? (window.prompt(t('notePrompt')) || '') : '';
+      var id = 'hl-' + Date.now();
+      var list = loadHighlights();
+      list.push({ id: id, text: activeSel.text.slice(0, 300), color: color, note: note });
+      saveHighlights(list);
+      applySavedHighlightsToDoc(activeSel.doc);
+      pop.classList.remove('open');
+      if (notesPanel.classList.contains('open')) renderNotes();
+    });
+
     initBookSearch(searchFab);
 
     var obs = new MutationObserver(function () {
-      var resolved = resolveTheme(localStorage.getItem(THEME_KEY) || 'auto');
       var iframes = document.querySelectorAll('iframe');
-      for (var i = 0; i < iframes.length; i++) {
-        if (!iframes[i].dataset.bibiThemeHooked) {
-          iframes[i].dataset.bibiThemeHooked = '1';
-          iframes[i].addEventListener('load', function () {
-            applyIframeTheme(this, resolveTheme(localStorage.getItem(THEME_KEY) || 'auto'));
-          });
-        }
-        applyIframeTheme(iframes[i], resolved);
-      }
+      for (var i = 0; i < iframes.length; i++) hookIframe(iframes[i]);
     });
     obs.observe(document.body, { childList: true, subtree: true });
-  }
 
+    // Public JS API (#50/#51/#78/#101)
+    window.BibiPlus = {
+      nextPage: function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', keyCode: 39 })); },
+      prevPage: function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', keyCode: 37 })); },
+      setTheme: function (m) { localStorage.setItem(THEME_KEY, m); applyTheme(m); },
+      addButton: function (label, onClick) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bibi-search-btn';
+        b.textContent = label;
+        b.addEventListener('click', onClick);
+        tools.insertBefore(b, tools.firstChild);
+        return b;
+      }
+    };
+  }
 
   function initBookSearch(searchFab) {
     var bar = document.createElement('div');
     bar.id = 'bibi-search-bar';
     bar.innerHTML =
-      '<input id="bibi-search-input" type="search" placeholder="Rechercher dans le livre…" />' +
+      '<input id="bibi-search-input" type="search" placeholder="' + t('searchInBook') + '" />' +
       '<span id="bibi-search-count">0/0</span>' +
       '<button type="button" class="bibi-search-btn" id="bibi-search-prev">↑</button>' +
       '<button type="button" class="bibi-search-btn" id="bibi-search-next">↓</button>' +
@@ -224,8 +478,7 @@
   }
 
   function initLibrary() {
-    var params = new URLSearchParams(window.location.search);
-    var bookParam = params.get('book') || (document.body && document.body.getAttribute('data-bibi-book'));
+    var bookParam = getBookId();
     if (bookParam) {
       try { localStorage.setItem(LAST_BOOK_KEY, bookParam); } catch (e) {}
       return;
@@ -240,14 +493,15 @@
       '<div class="bibi-lib-wrap">' +
         '<div class="bibi-lib-head">' +
           '<div>' +
-            '<h1 class="bibi-lib-title">Bibliothèque</h1>' +
-            '<div id="bibi-lib-status" class="bibi-lib-sub">Chargement du catalogue…</div>' +
+            '<h1 class="bibi-lib-title">' + t('libTitle') + '</h1>' +
+            '<div id="bibi-lib-status" class="bibi-lib-sub">' + t('loading') + '</div>' +
           '</div>' +
           '<div class="bibi-lib-controls">' +
-            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="Filtrer par titre ou auteur…" />' +
-            '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button">Tri : A–Z</button>' +
+            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="' + t('searchPlaceholder') + '" />' +
+            '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button">' + t('sortName') + '</button>' +
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
-            '<label class="bibi-lib-btn" for="bibi-local-epub">Ouvrir un .epub</label>' +
+            '<button id="bibi-lib-lang-btn" class="bibi-lib-btn" type="button">' + getLang().toUpperCase() + '</button>' +
+            '<label class="bibi-lib-btn" for="bibi-local-epub">' + t('openLocal') + '</label>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
           '</div>' +
         '</div>' +
@@ -256,9 +510,14 @@
       '</div>';
     document.body.appendChild(overlay);
 
-    var themeBtn = document.getElementById('bibi-lib-theme-btn');
-    themeBtn.addEventListener('click', cycleTheme);
+    document.getElementById('bibi-lib-theme-btn').addEventListener('click', cycleTheme);
     updateThemeButtons(localStorage.getItem(THEME_KEY) || 'auto');
+
+    document.getElementById('bibi-lib-lang-btn').addEventListener('click', function () {
+      var next = getLang() === 'fr' ? 'en' : 'fr';
+      localStorage.setItem(LANG_KEY, next);
+      window.location.reload();
+    });
 
     var fileInput = document.getElementById('bibi-local-epub');
     fileInput.addEventListener('change', function () {
@@ -286,8 +545,8 @@
           var matched = books.filter(function (b) { return b.name === lastBook; })[0];
           slot.innerHTML =
             '<div class="bibi-lib-resume">' +
-              '<span>Dernière lecture : <strong id="bibi-resume-name"></strong></span>' +
-              '<a class="bibi-lib-btn" href="?book=' + encodeURIComponent(lastBook) + '">Reprendre →</a>' +
+              '<span>' + t('resume') + ' <strong id="bibi-resume-name"></strong></span>' +
+              '<a class="bibi-lib-btn" href="?book=' + encodeURIComponent(lastBook) + '">' + t('resumeBtn') + '</a>' +
             '</div>';
           slot.querySelector('#bibi-resume-name').textContent = displayTitle(matched);
         }
@@ -295,25 +554,25 @@
         function render() {
           var q = (search.value || '').toLowerCase();
           var list = books.filter(function (b) {
-            var t = displayTitle(b).toLowerCase();
+            var ti = displayTitle(b).toLowerCase();
             var a = displayAuthor(b).toLowerCase();
-            return b.name.toLowerCase().indexOf(q) !== -1 || t.indexOf(q) !== -1 || a.indexOf(q) !== -1;
+            return b.name.toLowerCase().indexOf(q) !== -1 || ti.indexOf(q) !== -1 || a.indexOf(q) !== -1;
           });
           list.sort(function (a, b) {
             if (sortMode === 'date') return b.mtime - a.mtime;
-            return displayTitle(a).localeCompare(displayTitle(b), 'fr', { numeric: true, sensitivity: 'base' });
+            return displayTitle(a).localeCompare(displayTitle(b), getLang(), { numeric: true, sensitivity: 'base' });
           });
-          status.textContent = list.length + (list.length > 1 ? ' ouvrages disponibles' : ' ouvrage disponible');
+          status.textContent = list.length + ' ' + (list.length > 1 ? t('bookMany') : t('bookOne'));
           grid.innerHTML = '';
           list.forEach(function (b) {
-            var t = displayTitle(b);
+            var ti = displayTitle(b);
             var a = displayAuthor(b);
             var card = document.createElement('a');
             card.className = 'bibi-lib-card';
             card.href = '?book=' + encodeURIComponent(b.name);
-            card.title = t + (a ? ' — ' + a : '');
+            card.title = ti + (a ? ' — ' + a : '');
             card.style.backgroundColor = spineColor(b.name);
-            var d = new Date(b.mtime * 1000).toLocaleDateString('fr-FR');
+            var d = new Date(b.mtime * 1000).toLocaleDateString(getLang() === 'fr' ? 'fr-FR' : 'en-US');
             var bgHtml = b.cover
               ? '<img class="bibi-lib-cover" loading="lazy" alt="" src="' + b.cover + '" />'
               : '<div class="bibi-lib-cover-fallback"></div>';
@@ -324,30 +583,29 @@
                 (a ? '<div class="bibi-lib-book-author"></div>' : '') +
                 '<div class="bibi-lib-book-meta">' + formatBytes(b.size) + ' · ' + d + '</div>' +
               '</div>';
-            card.querySelector('.bibi-lib-book-title').textContent = t;
+            card.querySelector('.bibi-lib-book-title').textContent = ti;
             if (a) card.querySelector('.bibi-lib-book-author').textContent = a;
             var fb = card.querySelector('.bibi-lib-cover-fallback');
-            if (fb) fb.textContent = t;
+            if (fb) fb.textContent = ti;
             grid.appendChild(card);
           });
         }
 
         sortBtn.addEventListener('click', function () {
           sortMode = sortMode === 'name' ? 'date' : 'name';
-          sortBtn.textContent = sortMode === 'name' ? 'Tri : A–Z' : 'Tri : Récents';
+          sortBtn.textContent = sortMode === 'name' ? t('sortName') : t('sortDate');
           render();
         });
         search.addEventListener('input', render);
         render();
       })
       .catch(function () {
-        document.getElementById('bibi-lib-status').textContent =
-          'Catalogue indisponible. Ouvrez un fichier .epub local ou utilisez ?book=nom.epub.';
+        document.getElementById('bibi-lib-status').textContent = t('unavailable');
       });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    initTheme();
+    initReaderTools();
     initLibrary();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function () {});
