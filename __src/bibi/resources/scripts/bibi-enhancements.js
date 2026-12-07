@@ -23,12 +23,13 @@
         st.id = id;
         doc.head.appendChild(st);
       }
+      var imgFix = 'img{max-width:100% !important;height:auto !important;object-fit:contain;} ';
       if (resolved === 'dark') {
-        st.textContent = 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
+        st.textContent = imgFix + 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
       } else if (resolved === 'sepia') {
-        st.textContent = 'html,body{background:#efe5cf !important;color:#382a1a !important;} a{color:#7c4a15 !important;}';
+        st.textContent = imgFix + 'html,body{background:#efe5cf !important;color:#382a1a !important;} a{color:#7c4a15 !important;}';
       } else {
-        st.textContent = '';
+        st.textContent = imgFix;
       }
     } catch (e) {}
   }

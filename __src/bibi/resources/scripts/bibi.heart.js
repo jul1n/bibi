@@ -776,10 +776,15 @@ L.loadContainer = () => O.openDocument(B.Container.Source).then(L.loadContainer.
 L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.process);
 
     L.loadPackage.process = (Doc) => { // This is Used also from the Zine Extention.
-        const _Package  = Doc.getElementsByTagName('package' )[0];
-        const _Metadata = Doc.getElementsByTagName('metadata')[0], Metadata = B.Package.Metadata;
-        const _Manifest = Doc.getElementsByTagName('manifest')[0], Manifest = B.Package.Manifest;
-        const _Spine    = Doc.getElementsByTagName('spine'   )[0], Spine    = B.Package.Spine;
+        const byLocal = (root, name) => {
+            if(!root) return [];
+            const ns = root.getElementsByTagNameNS ? root.getElementsByTagNameNS('*', name) : [];
+            return ns && ns.length ? ns : root.getElementsByTagName(name);
+        };
+        const _Package  = byLocal(Doc, 'package' )[0];
+        const _Metadata = byLocal(Doc, 'metadata')[0], Metadata = B.Package.Metadata;
+        const _Manifest = byLocal(Doc, 'manifest')[0], Manifest = B.Package.Manifest;
+        const _Spine    = byLocal(Doc, 'spine'   )[0], Spine    = B.Package.Spine;
         const SourcePaths = {};
         // ================================================================================
         // METADATA
@@ -788,7 +793,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
         const UIDID = _Package.getAttribute('unique-identifier'), UIDE = UIDID ? Doc.getElementById(UIDID) : null, UIDTC = UIDE ? UIDE.textContent : '';
         Metadata['unique-identifier'] = UIDTC ? UIDTC.trim() : '';
         ['identifier', 'language', 'title', 'creator', 'publisher'].forEach(Pro => sML.forEach(Doc.getElementsByTagNameNS(DCNS, Pro))(_Meta => (Metadata[Pro] ? Metadata[Pro] : Metadata[Pro] = []).push(_Meta.textContent.trim())));
-        sML.forEach(_Metadata.getElementsByTagName('meta'))(_Meta => {
+        sML.forEach(byLocal(_Metadata, 'meta'))(_Meta => {
             if(_Meta.getAttribute('refines')) return; // Should be solved.
             let Property = _Meta.getAttribute('property');
             if(Property) {
@@ -822,7 +827,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
         // MANIFEST
         // --------------------------------------------------------------------------------
         const PackageDir  = B.Package.Source.Path.replace(/\/?[^\/]+$/, '');
-        sML.forEach(_Manifest.getElementsByTagName('item'))(_Item => {
+        sML.forEach(byLocal(_Manifest, 'item'))(_Item => {
             let Source = {
                 'id': _Item.getAttribute('id'),
                 'href': _Item.getAttribute('href'),
@@ -863,7 +868,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
         if(B.PPD == 'rtl') SpreadBefore = 'right', SpreadAfter = 'left';
         else               SpreadBefore = 'left',  SpreadAfter = 'right';
         const SpreadsDocumentFragment = document.createDocumentFragment();
-        sML.forEach(_Spine.getElementsByTagName('itemref'))(ItemRef => {
+        sML.forEach(byLocal(_Spine, 'itemref'))(ItemRef => {
             const IDRef = ItemRef.getAttribute('idref'); if(!IDRef) return false;
             const Source = Manifest[SourcePaths[IDRef]]; if(!Source) return false;
             const Item = sML.create('iframe', { className: 'item', scrolling: 'no', allowtransparency: 'true' /*, TimeCard: {}, stamp: function(What) { O.stamp(What, this.TimeCard); }*/ });
@@ -1309,8 +1314,9 @@ L.patchItemStyles = (Item) => new Promise(resolve => { // only for reflowable.
         }
         Item.StyleSheets.push(SSEle);
     });
+    let cssWaitTries = 0;
     const checkCSSLoadingAndResolve = () => {
-        if(Item.contentDocument.styleSheets.length < Item.StyleSheets.length) return false;
+        if(Item.contentDocument.styleSheets.length < Item.StyleSheets.length && ++cssWaitTries < 90) return false;
         clearInterval(Item.CSSLoadingTimerID);
         delete Item.CSSLoadingTimerID;
         resolve();
@@ -3622,9 +3628,10 @@ I.Menu = { create: () => {
                         Config.close();
                     }
                 });
-                O.FullscreenTarget.ownerDocument.addEventListener('fullscreenchange', function() { // care multi-embeddeding
+                const onFsChange = function() { // care multi-embeddeding
                     if(!O.FullscreenButton) O.FullscreenButton = document.getElementById('bibi-button-toggle-fullscreen');
-                    if(this.fullscreenElement == O.FullscreenTarget) {
+                    const fsEl = this.fullscreenElement || this.webkitFullscreenElement;
+                    if(fsEl == O.FullscreenTarget) {
                         O.Fullscreen = true;
                         O.HTML.classList.add('fullscreen');
                         I.setUIState(O.FullscreenButton, 'active');
@@ -3633,7 +3640,9 @@ I.Menu = { create: () => {
                         O.HTML.classList.remove('fullscreen');
                         I.setUIState(O.FullscreenButton, 'default');
                     }
-                });
+                };
+                O.FullscreenTarget.ownerDocument.addEventListener('fullscreenchange', onFsChange);
+                O.FullscreenTarget.ownerDocument.addEventListener('webkitfullscreenchange', onFsChange);
             }
             if(Buttons.length) {
                 const Section = Config.WindowSection = Config.addSection({ Labels: { default: { default: `Window Control`, ja: `ウィンドウ制御` } } });
@@ -5471,7 +5480,7 @@ O.download = (Source/*, Opt = {}*/) => {
     if(Source.Retlieving) return Source.Retlieving;
     if(Source.Content) return Promise.resolve(Source);
     const IsBin = O.isBin(Source);
-    const XHR = new XMLHttpRequest(); //if(Opt.MimeType) XHR.overrideMimeType(Opt.MimeType);
+    const XHR = new XMLHttpRequest(); if(!/^https?:\/\//i.test(Source.URI || '') || (Source.URI && Source.URI.indexOf(location.origin) === 0)) XHR.withCredentials = true;
     const RemotePath = Source.URI ? Source.URI : (/^([a-z]+:\/\/|\/)/.test(Source.Path) ? '' : B.Path + '/') + Source.Path;
     return Source.Retlieving = new Promise((resolve, reject) => {
         XHR.open('GET', RemotePath, true);
@@ -5495,6 +5504,7 @@ O.download = (Source/*, Opt = {}*/) => {
 
 O.tryRangeRequest = (Path = Bibi.Script.src, Bytes = '0-0') => new Promise((resolve, reject) => {
     const XHR = new XMLHttpRequest();
+    if(!/^https?:\/\//i.test(Path) || Path.indexOf(location.origin) === 0) XHR.withCredentials = true;
     XHR.onloadend = () => XHR.status != 206 ? reject() : resolve();
     XHR.open('GET', Path, true);
     XHR.setRequestHeader('Range', 'bytes=' + Bytes);
