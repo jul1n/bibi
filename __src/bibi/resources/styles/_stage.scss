@@ -56,7 +56,7 @@ html {
 	&[data-bibi-cursor="top"],
 	&[data-bibi-cursor="bottom"] { cursor: pointer; }
 	user-select: none;
-	&.Blink { touch-action: none; }
+	&.Blink { touch-action: pan-x pan-y; }
 	// @____Bibi:Dress__('-') background: $HTML_Background;
 	overscroll-behavior-x: none;
 	overscroll-behavior-y: none;

@@ -5489,7 +5489,7 @@ O.download = (Source/*, Opt = {}*/) => {
     return Source.Retlieving = new Promise((resolve, reject) => {
         XHR.open('GET', RemotePath, true);
         XHR.responseType = IsBin ? 'blob' : 'text';
-        XHR.onloadend = () => XHR.status == 200 ? resolve() : reject();
+        XHR.onloadend = () => (XHR.status == 200 || (O.Local && XHR.status == 0 && XHR.response)) ? resolve() : reject();
         XHR.onerror = () => reject();
         XHR.send(null);
     }).then(() => {
