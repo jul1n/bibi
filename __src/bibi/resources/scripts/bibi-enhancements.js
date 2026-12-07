@@ -30,7 +30,12 @@
       notePrompt: 'Ajouter une note (optionnel) :',
       del: 'Supprimer',
       cols1: '1 col',
-      cols2: '2 col'
+      cols2: '2 col',
+      exportMd: 'Exporter .md',
+      exportJson: 'Exporter .json',
+      exportedOn: 'Exporté le',
+      noteLabel: 'Note :',
+      colorNames: { '#fef08a': 'Jaune', '#bbf7d0': 'Vert', '#bfdbfe': 'Bleu', '#fbcfe8': 'Rose' }
     },
     en: {
       libTitle: 'Library',
@@ -55,7 +60,12 @@
       notePrompt: 'Add a note (optional):',
       del: 'Delete',
       cols1: '1 col',
-      cols2: '2 cols'
+      cols2: '2 cols',
+      exportMd: 'Export .md',
+      exportJson: 'Export .json',
+      exportedOn: 'Exported on',
+      noteLabel: 'Note:',
+      colorNames: { '#fef08a': 'Yellow', '#bbf7d0': 'Green', '#bfdbfe': 'Blue', '#fbcfe8': 'Pink' }
     }
   };
 
@@ -314,6 +324,69 @@
     notesPanel.id = 'bibi-notes-panel';
     document.body.appendChild(notesPanel);
 
+    function exportHighlights(format) {
+      var list = loadHighlights();
+      if (!list.length) return;
+      var bookId = getBookId();
+      var title = (document.title || bookId || 'bibi-notes').trim();
+      var slug = bookId.replace(/\.epub$/i, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || 'bibi-notes';
+      var colors = t('colorNames') || {};
+      var now = new Date();
+      var content, mime, ext;
+      if (format === 'json') {
+        var payload = {
+          book: title,
+          bookId: bookId,
+          exportedAt: now.toISOString(),
+          highlights: list.map(function (item) {
+            var ts = /^hl-(\d+)$/.exec(item.id || '');
+            return {
+              id: item.id,
+              color: item.color || '#fef08a',
+              colorName: colors[item.color] || item.color || '#fef08a',
+              text: item.text || '',
+              note: item.note || '',
+              createdAt: ts ? new Date(Number(ts[1])).toISOString() : null
+            };
+          })
+        };
+        content = JSON.stringify(payload, null, 2);
+        mime = 'application/json;charset=utf-8';
+        ext = 'json';
+      } else {
+        var lines = [
+          '# ' + t('notes') + ' — ' + title,
+          '_' + t('exportedOn') + ' ' + now.toLocaleString() + '_',
+          ''
+        ];
+        list.forEach(function (item, idx) {
+          var cname = colors[item.color] || item.color || '';
+          var header = '## ' + (idx + 1) + (cname ? ' [' + cname + ']' : '');
+          lines.push(header);
+          lines.push('> ' + String(item.text || '').replace(/\r?\n+/g, '\n> '));
+          if (item.note) {
+            lines.push('');
+            lines.push('**' + t('noteLabel') + '** ' + item.note);
+          }
+          lines.push('');
+          lines.push('---');
+          lines.push('');
+        });
+        content = lines.join('\n');
+        mime = 'text/markdown;charset=utf-8';
+        ext = 'md';
+      }
+      var blob = new Blob([content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = slug + '-notes.' + ext;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
     function renderNotes() {
       var list = loadHighlights();
       notesPanel.innerHTML = '';
@@ -321,6 +394,27 @@
         notesPanel.textContent = t('noNotes');
         return;
       }
+      var header = document.createElement('div');
+      header.className = 'bibi-notes-header';
+      var countEl = document.createElement('span');
+      countEl.textContent = t('notes') + ' (' + list.length + ')';
+      var btns = document.createElement('div');
+      btns.className = 'bibi-notes-export-btns';
+      var btnMd = document.createElement('button');
+      btnMd.type = 'button';
+      btnMd.className = 'bibi-hl-btn';
+      btnMd.textContent = t('exportMd');
+      btnMd.addEventListener('click', function () { exportHighlights('md'); });
+      var btnJson = document.createElement('button');
+      btnJson.type = 'button';
+      btnJson.className = 'bibi-hl-btn';
+      btnJson.textContent = t('exportJson');
+      btnJson.addEventListener('click', function () { exportHighlights('json'); });
+      btns.appendChild(btnMd);
+      btns.appendChild(btnJson);
+      header.appendChild(countEl);
+      header.appendChild(btns);
+      notesPanel.appendChild(header);
       list.forEach(function (item) {
         var row = document.createElement('div');
         row.className = 'bibi-note-item'; row.style.borderLeftColor = item.color || '#fef08a';

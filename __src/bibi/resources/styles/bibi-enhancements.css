@@ -362,3 +362,17 @@ html[data-bibi-theme="sepia"] #bibi-main {
   background: var(--bibi-bg);
   color: var(--bibi-text);
 }
+
+.bibi-notes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--bibi-border);
+  font-weight: 600;
+}
+.bibi-notes-export-btns {
+  display: flex;
+  gap: 4px;
+}
