@@ -1,0 +1,82 @@
+:root {
+  --bibi-lib-bg: #f7f5f0;
+  --bibi-lib-card: #ffffff;
+  --bibi-lib-text: #1c1917;
+  --bibi-lib-muted: #78716c;
+  --bibi-lib-border: #e7e5e4;
+  --bibi-lib-accent: #2563eb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-bibi-theme="light"]):not([data-bibi-theme="sepia"]) {
+    --bibi-lib-bg: #14120f;
+    --bibi-lib-card: #1f1c18;
+    --bibi-lib-text: #e7e2da;
+    --bibi-lib-muted: #a8a29e;
+    --bibi-lib-border: #332e28;
+    --bibi-lib-accent: #60a5fa;
+  }
+}
+html[data-bibi-theme="dark"] {
+  --bibi-lib-bg: #14120f;
+  --bibi-lib-card: #1f1c18;
+  --bibi-lib-text: #e7e2da;
+  --bibi-lib-muted: #a8a29e;
+  --bibi-lib-border: #332e28;
+  --bibi-lib-accent: #60a5fa;
+}
+html[data-bibi-theme="sepia"] {
+  --bibi-lib-bg: #f4ecd8;
+  --bibi-lib-card: #fbf6ea;
+  --bibi-lib-text: #3b2f1e;
+  --bibi-lib-muted: #7a664b;
+  --bibi-lib-border: #e0d3b8;
+  --bibi-lib-accent: #9a5b13;
+}
+#bibi-library-overlay {
+  position: fixed; inset: 0; z-index: 99999; overflow-y: auto;
+  background: var(--bibi-lib-bg); color: var(--bibi-lib-text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  padding: 24px 16px 48px;
+}
+.bibi-lib-wrap { max-width: 880px; margin: 0 auto; }
+.bibi-lib-head {
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+  justify-content: space-between; margin-bottom: 20px;
+}
+.bibi-lib-title { font-size: 1.5rem; font-weight: 700; margin: 0; }
+.bibi-lib-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bibi-lib-search {
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--bibi-lib-border);
+  background: var(--bibi-lib-card); color: var(--bibi-lib-text); min-width: 220px;
+}
+.bibi-lib-btn {
+  padding: 8px 12px; border-radius: 8px; border: 1px solid var(--bibi-lib-border);
+  background: var(--bibi-lib-card); color: var(--bibi-lib-text); cursor: pointer;
+  font-size: 0.9rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.bibi-lib-btn-primary {
+  background: var(--bibi-lib-accent); color: #fff; border-color: transparent; font-weight: 600;
+}
+.bibi-lib-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px;
+}
+.bibi-lib-card {
+  background: var(--bibi-lib-card); border: 1px solid var(--bibi-lib-border);
+  border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column;
+  justify-content: space-between; gap: 10px;
+}
+.bibi-lib-book-title { font-weight: 600; font-size: 1rem; word-break: break-word; }
+.bibi-lib-book-meta { font-size: 0.8rem; color: var(--bibi-lib-muted); }
+#bibi-theme-fab {
+  position: fixed; right: 12px; bottom: 12px; z-index: 99990;
+  padding: 6px 10px; border-radius: 999px; border: 1px solid var(--bibi-lib-border);
+  background: var(--bibi-lib-card); color: var(--bibi-lib-text);
+  font-size: 12px; cursor: pointer; opacity: 0.78; box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+#bibi-theme-fab:hover { opacity: 1; }
+html[data-bibi-theme="dark"] body, html[data-bibi-theme="dark"] #bibi-main {
+  background-color: #14120f !important; color: #e7e2da !important;
+}
+html[data-bibi-theme="sepia"] body, html[data-bibi-theme="sepia"] #bibi-main {
+  background-color: #f4ecd8 !important; color: #3b2f1e !important;
+}

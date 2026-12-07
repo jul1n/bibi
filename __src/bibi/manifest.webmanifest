@@ -1,0 +1,10 @@
+{
+  "name": "Bibi — Lecteur EPUB",
+  "short_name": "Bibi EPUB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14120f",
+  "theme_color": "#1e1b18",
+  "lang": "fr"
+}
