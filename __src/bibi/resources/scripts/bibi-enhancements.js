@@ -2,7 +2,44 @@
   var THEME_KEY = 'bibi-theme';
   var LANG_KEY = 'bibi-lang';
   var COLS_KEY = 'bibi-cols';
+  var FONT_KEY = 'bibi-font';
+  var CALM_KEY = 'bibi-calm';
   var LAST_BOOK_KEY = 'bibi-last-book';
+
+  function setCookie(name, val, days) {
+    try {
+      var maxAge = (days || 365) * 86400;
+      var sec = window.location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = name + '=' + encodeURIComponent(val) + '; path=/; max-age=' + maxAge + '; SameSite=Lax' + sec;
+    } catch (e) {}
+  }
+  function getCookie(name) {
+    try {
+      var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+      return m ? decodeURIComponent(m[1]) : null;
+    } catch (e) { return null; }
+  }
+  function getPref(lsKey, ckName, defVal) {
+    try {
+      var v = localStorage.getItem(lsKey);
+      if (v !== null && v !== '') return v;
+    } catch (e) {}
+    var cv = getCookie(ckName);
+    return (cv !== null && cv !== '') ? cv : defVal;
+  }
+  function setPref(lsKey, ckName, val) {
+    try { localStorage.setItem(lsKey, val); } catch (e) {}
+    setCookie(ckName, val, 365);
+  }
+  function bookSlug(bookId) {
+    return (bookId || 'default').replace(/[^a-zA-Z0-9._-]+/g, '_').slice(0, 64);
+  }
+  function stopAllBubbling(el) {
+    if (!el) return;
+    ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click'].forEach(function (ev) {
+      el.addEventListener(ev, function (e) { e.stopPropagation(); }, ev.indexOf('touch') === 0 ? { passive: true } : false);
+    });
+  }
   var THEMES = ['auto', 'light', 'sepia', 'dark'];
   var SPINES = ['#7b3426', '#284f44', '#314b6e', '#6e4e24', '#504066', '#3d483a'];
 
@@ -35,7 +72,17 @@
       exportJson: 'Exporter .json',
       exportedOn: 'Exporté le',
       noteLabel: 'Note :',
-      colorNames: { '#fef08a': 'Jaune', '#bbf7d0': 'Vert', '#bfdbfe': 'Bleu', '#fbcfe8': 'Rose' }
+      colorNames: { '#fef08a': 'Jaune', '#bbf7d0': 'Vert', '#bfdbfe': 'Bleu', '#fbcfe8': 'Rose' },
+      storeBtn: '← Store',
+      fontBook: 'Police : Livre',
+      fontAccessible: 'Police : Lisible',
+      calmOn: 'Vue calme',
+      calmOff: 'Options',
+      selMode: '🖍️ Sélection',
+      openingBook: 'Ouverture du livre…',
+      importClean: 'Importer (.epub)',
+      importingClean: 'Nettoyage & compression…',
+      importedOk: 'Livre nettoyé et importé'
     },
     en: {
       libTitle: 'Library',
@@ -65,12 +112,22 @@
       exportJson: 'Export .json',
       exportedOn: 'Exported on',
       noteLabel: 'Note:',
-      colorNames: { '#fef08a': 'Yellow', '#bbf7d0': 'Green', '#bfdbfe': 'Blue', '#fbcfe8': 'Pink' }
+      colorNames: { '#fef08a': 'Yellow', '#bbf7d0': 'Green', '#bfdbfe': 'Blue', '#fbcfe8': 'Pink' },
+      storeBtn: '← Library',
+      fontBook: 'Font: Book',
+      fontAccessible: 'Font: Readable',
+      calmOn: 'Calm view',
+      calmOff: 'Options',
+      selMode: '🖍️ Select',
+      openingBook: 'Opening book…',
+      importClean: 'Import (.epub)',
+      importingClean: 'Cleaning & compressing…',
+      importedOk: 'Book cleaned & imported'
     }
   };
 
   function getLang() {
-    var l = localStorage.getItem(LANG_KEY);
+    var l = getPref(LANG_KEY, 'bibi_lang', '');
     if (l && I18N[l]) return l;
     return (navigator.language || '').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en';
   }
@@ -109,8 +166,18 @@
       } else {
         baseFix += 'html,body,p,span,div,h1,h2,h3,h4,h5,h6,li,blockquote,em,strong,a{user-select:text !important;-webkit-user-select:text !important;-webkit-touch-callout:default !important;} ';
       }
-      if (localStorage.getItem(COLS_KEY) === '2' && window.innerWidth >= 900) {
+      if (getPref(COLS_KEY, 'bibi_cols', '1') === '2' && window.innerWidth >= 900) {
         baseFix += 'body{column-count:2;column-gap:2.5em;} ';
+      }
+      if (getPref(FONT_KEY, 'bibi_font', 'book') === 'accessible') {
+        if (!doc.getElementById('bibi-atkinson-font')) {
+          var fl = doc.createElement('link');
+          fl.id = 'bibi-atkinson-font';
+          fl.rel = 'stylesheet';
+          fl.href = 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap';
+          doc.head.appendChild(fl);
+        }
+        baseFix += 'html,body,p,span,div,li,blockquote,td,th,a,h1,h2,h3,h4{font-family:"Atkinson Hyperlegible","Verdana","Tahoma",sans-serif !important;line-height:1.65 !important;letter-spacing:0.02em !important;word-spacing:0.06em !important;} ';
       }
       if (resolved === 'dark') {
         st.textContent = baseFix + 'html,body{background:#161513 !important;color:#e6dfd3 !important;} a{color:#c97b63 !important;} img,svg{opacity:0.92;}';
@@ -134,7 +201,7 @@
   function cycleTheme() {
     var cur = localStorage.getItem(THEME_KEY) || 'auto';
     var next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
-    localStorage.setItem(THEME_KEY, next);
+    setPref(THEME_KEY, 'bibi_theme', next);
     applyTheme(next);
   }
 
@@ -221,20 +288,90 @@
     }
   }
 
+  var selectModeActive = false;
+  var openLoaderDismissed = false;
+  function hideOpenLoader() {
+    if (openLoaderDismissed) return;
+    openLoaderDismissed = true;
+    var ld = document.getElementById('bibi-open-loader');
+    if (ld) {
+      ld.classList.add('done');
+      setTimeout(function () { if (ld.parentNode) ld.parentNode.removeChild(ld); }, 350);
+    }
+  }
+
+  function saveReadingProgress() {
+    var bookId = getBookId();
+    if (!bookId) return;
+    try {
+      var main = document.getElementById('bibi-main');
+      var pctEl = document.querySelector('#bibi-nombre .bibi-nombre-percent, #bibi-nombre');
+      var pct = 0;
+      if (pctEl) {
+        var m = (pctEl.textContent || '').match(/(\d+(?:\.\d+)?)\s*%/);
+        if (m) pct = Math.round(parseFloat(m[1]));
+      }
+      var scrollTop = main ? main.scrollTop : 0;
+      var scrollLeft = main ? main.scrollLeft : 0;
+      if (!pct && main) {
+        var maxY = Math.max(1, main.scrollHeight - main.clientHeight);
+        var maxX = Math.max(1, main.scrollWidth - main.clientWidth);
+        pct = Math.min(100, Math.round(Math.max(scrollTop / maxY, scrollLeft / maxX) * 100));
+      }
+      var payload = JSON.stringify({ pct: pct, y: Math.round(scrollTop), x: Math.round(scrollLeft), ts: Date.now() });
+      setPref('bibi-progress:' + bookId, 'bibi_progress_' + bookSlug(bookId), payload);
+    } catch (e) {}
+  }
+
+  var progressRestored = false;
+  function restoreReadingProgress() {
+    if (progressRestored) return;
+    var bookId = getBookId();
+    if (!bookId) return;
+    try {
+      var raw = getPref('bibi-progress:' + bookId, 'bibi_progress_' + bookSlug(bookId), '');
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      var main = document.getElementById('bibi-main');
+      if (main && (data.y > 0 || data.x > 0)) {
+        progressRestored = true;
+        setTimeout(function () {
+          if (data.y > 0) main.scrollTop = data.y;
+          if (data.x > 0) main.scrollLeft = data.x;
+        }, 350);
+      }
+    } catch (e) {}
+  }
+
   function hookIframe(iframe) {
     if (iframe.dataset.bibiEnhancedHooked) return;
     iframe.dataset.bibiEnhancedHooked = '1';
     var onLoad = function () {
-      var resolved = resolveTheme(localStorage.getItem(THEME_KEY) || 'auto');
+      var resolved = resolveTheme(getPref(THEME_KEY, 'bibi_theme', 'auto'));
       applyIframeStyles(iframe, resolved);
       try {
         var doc = iframe.contentDocument;
         if (!doc) return;
+        if (doc.body && doc.body.textContent && doc.body.textContent.trim().length > 0) {
+          hideOpenLoader();
+          restoreReadingProgress();
+        }
         window.dispatchEvent(new CustomEvent('bibi:before-chapter-display', { detail: { document: doc } }));
         applySavedHighlightsToDoc(doc);
         if (isProtected()) {
           doc.addEventListener('contextmenu', function (e) { e.preventDefault(); });
           doc.addEventListener('copy', function (e) { e.preventDefault(); });
+        } else {
+          // Prevent Bibi FlickObserver from wiping active text selection or blocking handle drags
+          var guardSelectionEvent = function (e) {
+            var sel = doc.getSelection ? doc.getSelection() : null;
+            if (selectModeActive || (sel && !sel.isCollapsed && sel.toString().trim().length > 0)) {
+              e.stopPropagation();
+            }
+          };
+          ['touchstart', 'touchmove', 'pointerdown', 'pointermove', 'mousedown', 'mousemove'].forEach(function (evName) {
+            doc.addEventListener(evName, guardSelectionEvent, true);
+          });
         }
         var selTimer = null;
         var scheduleSelCheck = function () {
@@ -283,11 +420,82 @@
   }
 
   function initReaderTools() {
-    var mode = localStorage.getItem(THEME_KEY) || 'auto';
+    var mode = getPref(THEME_KEY, 'bibi_theme', 'auto');
     applyTheme(mode);
+    if (getPref(CALM_KEY, 'bibi_calm', '0') === '1') {
+      document.documentElement.classList.add('bibi-calm');
+    }
+
+    if (getBookId() && !document.getElementById('bibi-open-loader')) {
+      var loader = document.createElement('div');
+      loader.id = 'bibi-open-loader';
+      loader.innerHTML = '<div class="bibi-open-spinner"></div><span>' + t('openingBook') + '</span>';
+      document.body.appendChild(loader);
+      setTimeout(hideOpenLoader, 6000);
+    }
+
+    var progTimer = null;
+    var mainEl = document.getElementById('bibi-main');
+    if (mainEl) {
+      mainEl.addEventListener('scroll', function () {
+        clearTimeout(progTimer);
+        progTimer = setTimeout(saveReadingProgress, 500);
+      }, { passive: true });
+    }
+    window.addEventListener('beforeunload', saveReadingProgress);
 
     var tools = document.createElement('div');
     tools.id = 'bibi-reader-tools';
+    stopAllBubbling(tools);
+
+    var storeFab = document.createElement('button');
+    storeFab.id = 'bibi-store-fab';
+    storeFab.className = 'bibi-search-btn';
+    storeFab.type = 'button';
+    storeFab.textContent = t('storeBtn');
+    storeFab.addEventListener('click', function () {
+      saveReadingProgress();
+      window.location.href = window.location.pathname;
+    });
+
+    var selModeFab = document.createElement('button');
+    selModeFab.id = 'bibi-sel-mode-fab';
+    selModeFab.className = 'bibi-search-btn';
+    selModeFab.type = 'button';
+    selModeFab.textContent = t('selMode');
+    selModeFab.addEventListener('click', function () {
+      selectModeActive = !selectModeActive;
+      selModeFab.classList.toggle('active', selectModeActive);
+    });
+
+    var fontFab = document.createElement('button');
+    fontFab.id = 'bibi-font-fab';
+    fontFab.className = 'bibi-search-btn';
+    fontFab.type = 'button';
+    var updateFontLabel = function () {
+      fontFab.textContent = getPref(FONT_KEY, 'bibi_font', 'book') === 'accessible' ? t('fontAccessible') : t('fontBook');
+    };
+    updateFontLabel();
+    fontFab.addEventListener('click', function () {
+      var next = getPref(FONT_KEY, 'bibi_font', 'book') === 'accessible' ? 'book' : 'accessible';
+      setPref(FONT_KEY, 'bibi_font', next);
+      updateFontLabel();
+      applyTheme(getPref(THEME_KEY, 'bibi_theme', 'auto'));
+    });
+
+    var calmFab = document.createElement('button');
+    calmFab.id = 'bibi-calm-fab';
+    calmFab.className = 'bibi-search-btn';
+    calmFab.type = 'button';
+    var updateCalmLabel = function () {
+      calmFab.textContent = document.documentElement.classList.contains('bibi-calm') ? t('calmOff') : t('calmOn');
+    };
+    updateCalmLabel();
+    calmFab.addEventListener('click', function () {
+      var isCalm = document.documentElement.classList.toggle('bibi-calm');
+      setPref(CALM_KEY, 'bibi_calm', isCalm ? '1' : '0');
+      updateCalmLabel();
+    });
 
     var searchFab = document.createElement('button');
     searchFab.id = 'bibi-search-fab';
@@ -307,7 +515,7 @@
     colsFab.textContent = localStorage.getItem(COLS_KEY) === '2' ? t('cols2') : t('cols1');
     colsFab.addEventListener('click', function () {
       var next = localStorage.getItem(COLS_KEY) === '2' ? '1' : '2';
-      localStorage.setItem(COLS_KEY, next);
+      setPref(COLS_KEY, 'bibi_cols', next);
       colsFab.textContent = next === '2' ? t('cols2') : t('cols1');
       applyTheme(localStorage.getItem(THEME_KEY) || 'auto');
     });
@@ -317,10 +525,14 @@
     fab.type = 'button';
     fab.addEventListener('click', cycleTheme);
 
+    tools.appendChild(storeFab);
     tools.appendChild(searchFab);
     tools.appendChild(notesFab);
+    tools.appendChild(selModeFab);
+    tools.appendChild(fontFab);
     tools.appendChild(colsFab);
     tools.appendChild(fab);
+    tools.appendChild(calmFab);
     document.body.appendChild(tools);
     updateThemeButtons(mode);
 
@@ -333,11 +545,13 @@
       '<button type="button" class="bibi-hl-btn" data-color="#bfdbfe" title="Bleu" style="background:#bfdbfe;color:#111;">●</button>' +
       '<button type="button" class="bibi-hl-btn" data-color="#fbcfe8" title="Rose" style="background:#fbcfe8;color:#111;">●</button>' +
       '<button type="button" class="bibi-hl-btn" data-color="#fef08a" data-note="1">' + t('addNote') + '</button>';
+    stopAllBubbling(pop);
     document.body.appendChild(pop);
 
     // Notes panel (#63)
     var notesPanel = document.createElement('div');
     notesPanel.id = 'bibi-notes-panel';
+    stopAllBubbling(notesPanel);
     document.body.appendChild(notesPanel);
 
     function exportHighlights(format) {
@@ -524,6 +738,7 @@
       '<button type="button" class="bibi-search-btn" id="bibi-search-prev">↑</button>' +
       '<button type="button" class="bibi-search-btn" id="bibi-search-next">↓</button>' +
       '<button type="button" class="bibi-search-btn" id="bibi-search-close">✕</button>';
+    stopAllBubbling(bar);
     document.body.appendChild(bar);
 
     var input = document.getElementById('bibi-search-input');
@@ -646,7 +861,7 @@
   function initLibrary() {
     var bookParam = getBookId();
     if (bookParam) {
-      try { localStorage.setItem(LAST_BOOK_KEY, bookParam); } catch (e) {}
+      setPref(LAST_BOOK_KEY, 'bibi_last_book', bookParam);
       return;
     }
 
@@ -667,6 +882,8 @@
             '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button">' + t('sortName') + '</button>' +
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
             '<button id="bibi-lib-lang-btn" class="bibi-lib-btn" type="button">' + getLang().toUpperCase() + '</button>' +
+            '<label class="bibi-lib-btn" for="bibi-import-epub">' + t('importClean') + '</label>' +
+            '<input id="bibi-import-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
             '<label class="bibi-lib-btn" for="bibi-local-epub">' + t('openLocal') + '</label>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
           '</div>' +
@@ -684,6 +901,36 @@
       localStorage.setItem(LANG_KEY, next);
       window.location.reload();
     });
+
+    var importInput = document.getElementById('bibi-import-epub');
+    if (importInput) {
+      importInput.addEventListener('change', function () {
+        if (!this.files || !this.files[0]) return;
+        var file = this.files[0];
+        var status = document.getElementById('bibi-lib-status');
+        if (status) status.textContent = t('importingClean');
+        var fd = new FormData();
+        fd.append('epub', file);
+        fetch('sanitize-epub.php', { method: 'POST', body: fd })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.ok && res.book) {
+              var saved = res.originalSize > 0 ? Math.round((1 - res.compressedSize / res.originalSize) * 100) : 0;
+              if (status) status.textContent = t('importedOk') + ' (' + res.book + (saved > 0 ? ', -' + saved + '%' : '') + ')';
+              window.location.href = '?book=' + encodeURIComponent(res.book);
+            } else {
+              throw new Error((res && res.error) || 'Import error');
+            }
+          })
+          .catch(function () {
+            overlay.remove();
+            if (fab) fab.style.display = '';
+            if (window.Bibi && typeof window.Bibi.loadBook === 'function') {
+              window.Bibi.loadBook({ File: file });
+            }
+          });
+      });
+    }
 
     var fileInput = document.getElementById('bibi-local-epub');
     fileInput.addEventListener('change', function () {
@@ -705,7 +952,7 @@
         var sortBtn = document.getElementById('bibi-lib-sort');
         var sortMode = 'name';
 
-        var lastBook = localStorage.getItem(LAST_BOOK_KEY);
+        var lastBook = getPref(LAST_BOOK_KEY, 'bibi_last_book', '');
         if (lastBook && books.some(function (b) { return b.name === lastBook; })) {
           var slot = document.getElementById('bibi-lib-resume-slot');
           var matched = books.filter(function (b) { return b.name === lastBook; })[0];
@@ -714,7 +961,15 @@
               '<span>' + t('resume') + ' <strong id="bibi-resume-name"></strong></span>' +
               '<a class="bibi-lib-btn" href="?book=' + encodeURIComponent(lastBook) + '">' + t('resumeBtn') + '</a>' +
             '</div>';
-          slot.querySelector('#bibi-resume-name').textContent = displayTitle(matched);
+          var progSuffix = '';
+          try {
+            var pRaw = getPref('bibi-progress:' + lastBook, 'bibi_progress_' + bookSlug(lastBook), '');
+            if (pRaw) {
+              var pObj = JSON.parse(pRaw);
+              if (pObj && pObj.pct > 0) progSuffix = ' (' + pObj.pct + '%)';
+            }
+          } catch (e) {}
+          slot.querySelector('#bibi-resume-name').textContent = displayTitle(matched) + progSuffix;
         }
 
         function render() {

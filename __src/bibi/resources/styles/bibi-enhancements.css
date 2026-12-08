@@ -233,15 +233,31 @@ html[data-bibi-theme="sepia"] {
   opacity: 1;
   border-color: var(--bibi-accent);
 }
+html[data-bibi-theme="dark"],
 html[data-bibi-theme="dark"] body,
-html[data-bibi-theme="dark"] #bibi-main {
+html[data-bibi-theme="dark"] #bibi-main,
+html[data-bibi-theme="dark"] #bibi-main-book,
+html[data-bibi-theme="dark"] div.spread-box,
+html[data-bibi-theme="dark"] div.item-box,
+html[data-bibi-theme="dark"] #bibi-menu,
+html[data-bibi-theme="dark"] #bibi-slider,
+html[data-bibi-theme="dark"] #bibi-veil {
   background-color: #161513 !important;
   color: #e6dfd3 !important;
+  border-color: #332e28 !important;
 }
+html[data-bibi-theme="sepia"],
 html[data-bibi-theme="sepia"] body,
-html[data-bibi-theme="sepia"] #bibi-main {
+html[data-bibi-theme="sepia"] #bibi-main,
+html[data-bibi-theme="sepia"] #bibi-main-book,
+html[data-bibi-theme="sepia"] div.spread-box,
+html[data-bibi-theme="sepia"] div.item-box,
+html[data-bibi-theme="sepia"] #bibi-menu,
+html[data-bibi-theme="sepia"] #bibi-slider,
+html[data-bibi-theme="sepia"] #bibi-veil {
   background-color: #efe5cf !important;
   color: #382a1a !important;
+  border-color: #d6c5a3 !important;
 }
 
 #bibi-reader-tools {
@@ -402,4 +418,69 @@ html[data-bibi-theme="sepia"] #bibi-main {
     width: auto;
     min-width: 110px;
   }
+}
+
+/* Hide adjacent left/right spreads in paged mode so only current page shows */
+html.view-paged:not(.slider-sliding) div.spread-box:not(.current) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.12s ease;
+}
+
+/* Calm / simple distraction-free view */
+html.bibi-calm #bibi-reader-tools > *:not(#bibi-calm-fab) {
+  display: none !important;
+}
+html.bibi-calm #bibi-calm-fab {
+  opacity: 0.45;
+}
+html.bibi-calm #bibi-calm-fab:hover {
+  opacity: 1;
+}
+html.bibi-calm #bibi-slider,
+html.bibi-calm #bibi-menu {
+  opacity: 0.25;
+  transition: opacity 0.2s ease;
+}
+html.bibi-calm #bibi-slider:hover,
+html.bibi-calm #bibi-menu:hover {
+  opacity: 1;
+}
+
+.bibi-search-btn.active {
+  background: var(--bibi-accent) !important;
+  color: #fff !important;
+  border-color: var(--bibi-accent) !important;
+}
+
+/* Subtle opening loader animation */
+#bibi-open-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bibi-bg, #f7f4ee);
+  color: var(--bibi-text, #2b2723);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  transition: opacity 0.3s ease;
+}
+#bibi-open-loader.done {
+  opacity: 0;
+  pointer-events: none;
+}
+.bibi-open-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--bibi-border, #d8d0c4);
+  border-top-color: var(--bibi-accent, #8b3a2b);
+  border-radius: 50%;
+  animation: bibiSpin 0.8s linear infinite;
+}
+@keyframes bibiSpin {
+  to { transform: rotate(360deg); }
 }
