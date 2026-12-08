@@ -1,7 +1,10 @@
-const CACHE_NAME = 'bibi-reader-v13';
+const CACHE_NAME = 'bibi-reader-v14';
 const SHELL_ASSETS = [
   './',
   './index.html',
+  './manifest.webmanifest',
+  './resources/icons/icon-192.png',
+  './resources/icons/icon-512.png',
   './resources/styles/bibi.css',
   './resources/styles/bibi-enhancements.css',
   './wardrobe/everyday/bibi.dress.css',

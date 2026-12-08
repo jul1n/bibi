@@ -82,7 +82,9 @@
       openingBook: 'Ouverture du livre…',
       importClean: 'Importer (.epub)',
       importingClean: 'Nettoyage & compression…',
-      importedOk: 'Livre nettoyé et importé'
+      importedOk: 'Livre nettoyé et importé',
+      installApp: '📲 Installer',
+      installIosHint: 'Sur iPhone/iPad : appuyez sur Partager puis « Sur l’écran d’accueil ».'
     },
     en: {
       libTitle: 'Library',
@@ -122,7 +124,9 @@
       openingBook: 'Opening book…',
       importClean: 'Import (.epub)',
       importingClean: 'Cleaning & compressing…',
-      importedOk: 'Book cleaned & imported'
+      importedOk: 'Book cleaned & imported',
+      installApp: '📲 Install App',
+      installIosHint: 'On iPhone/iPad: tap Share then "Add to Home Screen".'
     }
   };
 
@@ -923,6 +927,7 @@
             '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button" aria-label="' + t('sortName') + '">' + t('sortName') + '</button>' +
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
             '<button id="bibi-lib-lang-btn" class="bibi-lib-btn" type="button" aria-label="Language">' + getLang().toUpperCase() + '</button>' +
+            '<button id="bibi-install-btn" class="bibi-lib-btn" type="button" style="display:none" aria-label="' + t('installApp') + '">' + t('installApp') + '</button>' +
             '<label class="bibi-lib-btn" for="bibi-import-epub" tabindex="0">' + t('importClean') + '</label>' +
             '<input id="bibi-import-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
             '<label class="bibi-lib-btn" for="bibi-local-epub" tabindex="0">' + t('openLocal') + '</label>' +
@@ -944,6 +949,34 @@
       localStorage.setItem(LANG_KEY, next);
       window.location.reload();
     });
+
+    var installBtn = document.getElementById('bibi-install-btn');
+    var deferredPrompt = null;
+    var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+    if (installBtn && !isStandalone) {
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.style.display = '';
+      });
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        installBtn.style.display = 'none';
+      });
+      if (isIos) installBtn.style.display = '';
+      installBtn.addEventListener('click', function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function () {
+            deferredPrompt = null;
+            installBtn.style.display = 'none';
+          });
+        } else if (isIos) {
+          window.alert(t('installIosHint'));
+        }
+      });
+    }
 
     var importInput = document.getElementById('bibi-import-epub');
     if (importInput) {
