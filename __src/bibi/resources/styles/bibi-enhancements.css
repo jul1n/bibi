@@ -484,3 +484,46 @@ html.bibi-calm #bibi-menu:hover {
 @keyframes bibiSpin {
   to { transform: rotate(360deg); }
 }
+
+/* Fix #bibi-slider white bar and mobile Dark mode link contrast */
+html[data-bibi-theme="dark"] #bibi-slider,
+html[data-bibi-theme="dark"] #bibi-slider *,
+html[data-bibi-theme="dark"] #bibi-slider-rail,
+html[data-bibi-theme="dark"] #bibi-slider-bar {
+  background-color: #201e1b !important;
+  color: #e6dfd3 !important;
+  border-color: #3a342c !important;
+}
+html[data-bibi-theme="dark"] #bibi-slider-thumb,
+html[data-bibi-theme="dark"] #bibi-slider .bibi-slider-thumb {
+  background-color: var(--bibi-accent, #c97b63) !important;
+}
+html[data-bibi-theme="dark"] #bibi-menu a,
+html[data-bibi-theme="dark"] #bibi-menu button,
+html[data-bibi-theme="dark"] #bibi-nombre,
+html[data-bibi-theme="dark"] #bibi-nombre *,
+html[data-bibi-theme="dark"] #bibi-library-overlay a {
+  color: #e6dfd3 !important;
+}
+html[data-bibi-theme="sepia"] #bibi-slider,
+html[data-bibi-theme="sepia"] #bibi-slider *,
+html[data-bibi-theme="sepia"] #bibi-slider-rail,
+html[data-bibi-theme="sepia"] #bibi-slider-bar {
+  background-color: #e5d8bc !important;
+  color: #382a1a !important;
+  border-color: #cbb894 !important;
+}
+html[data-bibi-theme="sepia"] #bibi-slider-thumb,
+html[data-bibi-theme="sepia"] #bibi-slider .bibi-slider-thumb {
+  background-color: var(--bibi-accent, #7c4a15) !important;
+}
+
+/* Hide Bibi top bar while library overlay is open to prevent 36px top clipping */
+html.bibi-lib-open #bibi-menu,
+html.bibi-lib-open #bibi-slider,
+html.bibi-lib-open #bibi-veil {
+  display: none !important;
+}
+#bibi-library-overlay {
+  top: 0 !important;
+}

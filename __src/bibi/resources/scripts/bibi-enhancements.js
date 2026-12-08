@@ -193,9 +193,9 @@
     var dict = I18N[getLang()] || I18N.fr;
     var label = dict.themePrefix + (dict.themes[mode] || dict.themes.auto);
     var fab = document.getElementById('bibi-theme-fab');
-    if (fab) fab.textContent = label;
+    if (fab) { fab.textContent = label; fab.setAttribute('aria-label', label); fab.title = label; }
     var libBtn = document.getElementById('bibi-lib-theme-btn');
-    if (libBtn) libBtn.textContent = label;
+    if (libBtn) { libBtn.textContent = label; libBtn.setAttribute('aria-label', label); libBtn.title = label; }
   }
 
   function cycleTheme() {
@@ -446,6 +446,8 @@
 
     var tools = document.createElement('div');
     tools.id = 'bibi-reader-tools';
+    tools.setAttribute('role', 'toolbar');
+    tools.setAttribute('aria-label', t('notes') + ' / ' + t('search'));
     stopAllBubbling(tools);
 
     var storeFab = document.createElement('button');
@@ -453,6 +455,8 @@
     storeFab.className = 'bibi-search-btn';
     storeFab.type = 'button';
     storeFab.textContent = t('storeBtn');
+    storeFab.setAttribute('aria-label', t('storeBtn'));
+    storeFab.title = t('storeBtn');
     storeFab.addEventListener('click', function () {
       saveReadingProgress();
       window.location.href = window.location.pathname;
@@ -463,9 +467,13 @@
     selModeFab.className = 'bibi-search-btn';
     selModeFab.type = 'button';
     selModeFab.textContent = t('selMode');
+    selModeFab.setAttribute('aria-label', t('selMode'));
+    selModeFab.setAttribute('aria-pressed', 'false');
+    selModeFab.title = t('selMode');
     selModeFab.addEventListener('click', function () {
       selectModeActive = !selectModeActive;
       selModeFab.classList.toggle('active', selectModeActive);
+      selModeFab.setAttribute('aria-pressed', selectModeActive ? 'true' : 'false');
     });
 
     var fontFab = document.createElement('button');
@@ -473,7 +481,12 @@
     fontFab.className = 'bibi-search-btn';
     fontFab.type = 'button';
     var updateFontLabel = function () {
-      fontFab.textContent = getPref(FONT_KEY, 'bibi_font', 'book') === 'accessible' ? t('fontAccessible') : t('fontBook');
+      var isAcc = getPref(FONT_KEY, 'bibi_font', 'book') === 'accessible';
+      var lbl = isAcc ? t('fontAccessible') : t('fontBook');
+      fontFab.textContent = lbl;
+      fontFab.setAttribute('aria-label', lbl);
+      fontFab.setAttribute('aria-pressed', isAcc ? 'true' : 'false');
+      fontFab.title = lbl;
     };
     updateFontLabel();
     fontFab.addEventListener('click', function () {
@@ -488,7 +501,12 @@
     calmFab.className = 'bibi-search-btn';
     calmFab.type = 'button';
     var updateCalmLabel = function () {
-      calmFab.textContent = document.documentElement.classList.contains('bibi-calm') ? t('calmOff') : t('calmOn');
+      var isCalm = document.documentElement.classList.contains('bibi-calm');
+      var lbl = isCalm ? t('calmOff') : t('calmOn');
+      calmFab.textContent = lbl;
+      calmFab.setAttribute('aria-label', lbl);
+      calmFab.setAttribute('aria-pressed', isCalm ? 'true' : 'false');
+      calmFab.title = lbl;
     };
     updateCalmLabel();
     calmFab.addEventListener('click', function () {
@@ -501,23 +519,37 @@
     searchFab.id = 'bibi-search-fab';
     searchFab.type = 'button';
     searchFab.textContent = t('search');
+    searchFab.setAttribute('aria-label', t('search'));
+    searchFab.setAttribute('aria-expanded', 'false');
+    searchFab.title = t('search');
 
     var notesFab = document.createElement('button');
     notesFab.id = 'bibi-notes-fab';
     notesFab.className = 'bibi-search-btn';
     notesFab.type = 'button';
     notesFab.textContent = t('notes');
+    notesFab.setAttribute('aria-label', t('notes'));
+    notesFab.setAttribute('aria-expanded', 'false');
+    notesFab.title = t('notes');
 
     var colsFab = document.createElement('button');
     colsFab.id = 'bibi-cols-fab';
     colsFab.className = 'bibi-search-btn';
     colsFab.type = 'button';
-    colsFab.textContent = localStorage.getItem(COLS_KEY) === '2' ? t('cols2') : t('cols1');
+    var is2Col = getPref(COLS_KEY, 'bibi_cols', '1') === '2';
+    colsFab.textContent = is2Col ? t('cols2') : t('cols1');
+    colsFab.setAttribute('aria-label', colsFab.textContent);
+    colsFab.setAttribute('aria-pressed', is2Col ? 'true' : 'false');
+    colsFab.title = colsFab.textContent;
     colsFab.addEventListener('click', function () {
-      var next = localStorage.getItem(COLS_KEY) === '2' ? '1' : '2';
+      var next = getPref(COLS_KEY, 'bibi_cols', '1') === '2' ? '1' : '2';
       setPref(COLS_KEY, 'bibi_cols', next);
-      colsFab.textContent = next === '2' ? t('cols2') : t('cols1');
-      applyTheme(localStorage.getItem(THEME_KEY) || 'auto');
+      var lbl = next === '2' ? t('cols2') : t('cols1');
+      colsFab.textContent = lbl;
+      colsFab.setAttribute('aria-label', lbl);
+      colsFab.setAttribute('aria-pressed', next === '2' ? 'true' : 'false');
+      colsFab.title = lbl;
+      applyTheme(getPref(THEME_KEY, 'bibi_theme', 'auto'));
     });
 
     var fab = document.createElement('button');
@@ -551,6 +583,8 @@
     // Notes panel (#63)
     var notesPanel = document.createElement('div');
     notesPanel.id = 'bibi-notes-panel';
+    notesPanel.setAttribute('role', 'region');
+    notesPanel.setAttribute('aria-label', t('notes'));
     stopAllBubbling(notesPanel);
     document.body.appendChild(notesPanel);
 
@@ -683,8 +717,9 @@
     }
 
     notesFab.addEventListener('click', function () {
-      notesPanel.classList.toggle('open');
-      if (notesPanel.classList.contains('open')) renderNotes();
+      var open = notesPanel.classList.toggle('open');
+      notesFab.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) renderNotes();
     });
 
     pop.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); });
@@ -733,7 +768,7 @@
     var bar = document.createElement('div');
     bar.id = 'bibi-search-bar';
     bar.innerHTML =
-      '<input id="bibi-search-input" type="search" placeholder="' + t('searchInBook') + '" />' +
+      '<input id="bibi-search-input" type="search" aria-label="' + t('searchInBook') + '" placeholder="' + t('searchInBook') + '" />' +
       '<span id="bibi-search-count">0/0</span>' +
       '<button type="button" class="bibi-search-btn" id="bibi-search-prev">↑</button>' +
       '<button type="button" class="bibi-search-btn" id="bibi-search-next">↓</button>' +
@@ -817,12 +852,14 @@
     }
 
     searchFab.addEventListener('click', function () {
-      bar.classList.toggle('open');
-      if (bar.classList.contains('open')) input.focus();
+      var open = bar.classList.toggle('open');
+      searchFab.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) input.focus();
       else clearHits();
     });
     document.getElementById('bibi-search-close').addEventListener('click', function () {
       bar.classList.remove('open');
+      searchFab.setAttribute('aria-expanded', 'false');
       clearHits();
     });
     document.getElementById('bibi-search-next').addEventListener('click', function () { jump(idx + 1); });
@@ -865,6 +902,10 @@
       return;
     }
 
+    document.documentElement.classList.add('bibi-lib-open');
+    var existingH1 = document.querySelectorAll('h1');
+    for (var h = 0; h < existingH1.length; h++) existingH1[h].setAttribute('aria-hidden', 'true');
+
     var fab = document.getElementById('bibi-reader-tools');
     if (fab) fab.style.display = 'none';
 
@@ -872,24 +913,26 @@
     overlay.id = 'bibi-library-overlay';
     overlay.innerHTML =
       '<div class="bibi-lib-wrap">' +
-        '<div class="bibi-lib-head">' +
+        '<header class="bibi-lib-head" role="banner">' +
           '<div>' +
             '<h1 class="bibi-lib-title">' + t('libTitle') + '</h1>' +
-            '<div id="bibi-lib-status" class="bibi-lib-sub">' + t('loading') + '</div>' +
+            '<div id="bibi-lib-status" class="bibi-lib-sub" aria-live="polite">' + t('loading') + '</div>' +
           '</div>' +
-          '<div class="bibi-lib-controls">' +
-            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" placeholder="' + t('searchPlaceholder') + '" />' +
-            '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button">' + t('sortName') + '</button>' +
+          '<nav class="bibi-lib-controls" aria-label="' + t('libTitle') + '">' +
+            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" aria-label="' + t('searchPlaceholder') + '" placeholder="' + t('searchPlaceholder') + '" />' +
+            '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button" aria-label="' + t('sortName') + '">' + t('sortName') + '</button>' +
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
-            '<button id="bibi-lib-lang-btn" class="bibi-lib-btn" type="button">' + getLang().toUpperCase() + '</button>' +
-            '<label class="bibi-lib-btn" for="bibi-import-epub">' + t('importClean') + '</label>' +
+            '<button id="bibi-lib-lang-btn" class="bibi-lib-btn" type="button" aria-label="Language">' + getLang().toUpperCase() + '</button>' +
+            '<label class="bibi-lib-btn" for="bibi-import-epub" tabindex="0">' + t('importClean') + '</label>' +
             '<input id="bibi-import-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
-            '<label class="bibi-lib-btn" for="bibi-local-epub">' + t('openLocal') + '</label>' +
+            '<label class="bibi-lib-btn" for="bibi-local-epub" tabindex="0">' + t('openLocal') + '</label>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" />' +
-          '</div>' +
-        '</div>' +
-        '<div id="bibi-lib-resume-slot"></div>' +
-        '<div id="bibi-lib-grid" class="bibi-lib-grid"></div>' +
+          '</nav>' +
+        '</header>' +
+        '<main role="main">' +
+          '<div id="bibi-lib-resume-slot"></div>' +
+          '<div id="bibi-lib-grid" class="bibi-lib-grid"></div>' +
+        '</main>' +
       '</div>';
     document.body.appendChild(overlay);
 
@@ -935,6 +978,7 @@
     var fileInput = document.getElementById('bibi-local-epub');
     fileInput.addEventListener('change', function () {
       if (!this.files || !this.files[0]) return;
+      document.documentElement.classList.remove('bibi-lib-open');
       overlay.remove();
       if (fab) fab.style.display = '';
       if (window.Bibi && typeof window.Bibi.loadBook === 'function') {
