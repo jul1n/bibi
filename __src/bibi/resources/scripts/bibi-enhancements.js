@@ -403,42 +403,60 @@
     if (!doc || !doc.body) return;
     var list = loadHighlights();
     if (!list.length) return;
+    var pending = [];
     for (var i = 0; i < list.length; i++) {
       var item = list[i];
-      if (!item.text || doc.querySelector('[data-bibi-hl-id="' + item.id + '"]')) continue;
+      if (!item.text) continue;
       if (item.chapter && chapterKey && item.chapter !== chapterKey) continue;
-      var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
-      var allNodes = [];
-      var fullText = '';
-      var n;
-      while ((n = walker.nextNode())) {
-        allNodes.push({ node: n, start: fullText.length, end: fullText.length + n.nodeValue.length });
-        fullText += n.nodeValue;
-      }
-      var idx = fullText.indexOf(item.text);
-      var matchLen = item.text.length;
-      if (idx === -1 && item.text.length > 48) {
-        var snippet = item.text.slice(0, 48);
+      if (doc.querySelector('[data-bibi-hl-id="' + item.id + '"]')) continue;
+      pending.push(item);
+    }
+    if (!pending.length) return;
+
+    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, null, false);
+    var allNodes = [];
+    var fullText = '';
+    var n;
+    while ((n = walker.nextNode())) {
+      allNodes.push({ node: n, start: fullText.length, end: fullText.length + n.nodeValue.length });
+      fullText += n.nodeValue;
+    }
+    if (!allNodes.length) return;
+
+    var matches = [];
+    for (var p = 0; p < pending.length; p++) {
+      var it = pending[p];
+      var idx = fullText.indexOf(it.text);
+      var matchLen = it.text.length;
+      if (idx === -1 && it.text.length > 48) {
+        var snippet = it.text.slice(0, 48);
         idx = fullText.indexOf(snippet);
         matchLen = snippet.length;
       }
       if (idx !== -1) {
-        var targetEnd = idx + matchLen;
-        var range = doc.createRange();
-        var started = false;
-        for (var j = 0; j < allNodes.length; j++) {
-          var seg = allNodes[j];
-          if (!started && seg.end > idx) {
-            range.setStart(seg.node, Math.max(0, idx - seg.start));
-            started = true;
-          }
-          if (started && seg.end >= targetEnd) {
-            range.setEnd(seg.node, Math.min(seg.node.nodeValue.length, targetEnd - seg.start));
-            break;
-          }
-        }
-        if (started) wrapRangeTextNodes(doc, range, item.id, item.color);
+        matches.push({ item: it, start: idx, end: idx + matchLen });
       }
+    }
+    if (!matches.length) return;
+
+    // Apply in reverse document order so earlier text node offsets stay valid without re-walking the DOM
+    matches.sort(function (a, b) { return b.start - a.start; });
+    for (var m = 0; m < matches.length; m++) {
+      var cur = matches[m];
+      var range = doc.createRange();
+      var started = false;
+      for (var j = 0; j < allNodes.length; j++) {
+        var seg = allNodes[j];
+        if (!started && seg.end > cur.start) {
+          range.setStart(seg.node, Math.max(0, cur.start - seg.start));
+          started = true;
+        }
+        if (started && seg.end >= cur.end) {
+          range.setEnd(seg.node, Math.min(seg.node.nodeValue.length, cur.end - seg.start));
+          break;
+        }
+      }
+      if (started) wrapRangeTextNodes(doc, range, cur.item.id, cur.item.color);
     }
   }
 
@@ -1004,11 +1022,26 @@
       }
     });
 
-    var obs = new MutationObserver(function () {
-      var iframes = document.querySelectorAll('iframe');
-      for (var i = 0; i < iframes.length; i++) hookIframe(iframes[i]);
+    var initialFrames = document.querySelectorAll('iframe');
+    for (var f = 0; f < initialFrames.length; f++) hookIframe(initialFrames[f]);
+
+    var obs = new MutationObserver(function (mutations) {
+      for (var m = 0; m < mutations.length; m++) {
+        var added = mutations[m].addedNodes;
+        for (var a = 0; a < added.length; a++) {
+          var node = added[a];
+          if (node.nodeType !== 1) continue;
+          if (node.tagName === 'IFRAME') {
+            hookIframe(node);
+          } else if (node.querySelectorAll) {
+            var nested = node.querySelectorAll('iframe');
+            for (var n = 0; n < nested.length; n++) hookIframe(nested[n]);
+          }
+        }
+      }
     });
-    obs.observe(document.body, { childList: true, subtree: true });
+    var obsTarget = document.getElementById('bibi-main') || document.body;
+    obs.observe(obsTarget, { childList: true, subtree: true });
 
     // Public JS API
     window.BibiPlus = {

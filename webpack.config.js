@@ -7,6 +7,7 @@
 'use strict';
 
 const Webpack = require('webpack');
+const fs = require('fs');
 const Path = require('path'), resolvePath = (..._) => Path.resolve(__dirname, _.join('/'));
 
 const Package = require('./package.json');
@@ -31,7 +32,10 @@ const Config = {
     optimization: { minimizer: [] },
     output: { path: resolvePath(Bibi.ForPack ? Bibi.ARCHIVETMP : Bibi.DIST), filename: '[name].js' },
     entry: (PathLists => { const Entries = {};
-        for(const SrcDir in PathLists) PathLists[SrcDir].forEach(P => Entries[P.replace(/\.js$/, '')] = resolvePath(SrcDir, P.replace(/\.css$/, '.scss')));
+        for(const SrcDir in PathLists) PathLists[SrcDir].forEach(P => {
+            const scssCandidate = resolvePath(SrcDir, P.replace(/\.css$/, '.scss'));
+            Entries[P.replace(/\.js$/, '')] = (P.endsWith('.css') && fs.existsSync(scssCandidate)) ? scssCandidate : resolvePath(SrcDir, P);
+        });
         return Entries;
     })({
         [Bibi.SRC]: [
@@ -44,10 +48,12 @@ const Config = {
             'bibi/extensions/unaccessibilizer.js',
             'bibi/extensions/zine.js',
             'bibi/resources/scripts/bibi.js',
+            'bibi/resources/scripts/bibi-enhancements.js',
             'bibi/resources/scripts/polyfills/bundle.js',
             'bibi/resources/scripts/polyfills/encoding.js',
             'bibi/resources/scripts/polyfills/intersection-observer.js',
             'bibi/resources/styles/bibi.css',
+            'bibi/resources/styles/bibi-enhancements.css',
             'bibi-demo/embedding/index.css'
         ].concat(Bibi.Dresses['custom-made'].map(D => 'bibi/wardrobe/' + D + '/bibi.dress.css')),
         [Bibi.SRCBC]: !Bibi.WithBCK ? [] : [
@@ -73,8 +79,6 @@ const Config = {
             'bibi/covers/.htaccess',
             'bibi/resources/icons/**',
             'bibi/resources/fonts/**',
-            'bibi/resources/scripts/bibi-enhancements.js',
-            'bibi/resources/styles/bibi-enhancements.css',
             'bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.*',
             'bibi/presets/**',
             'bibi-bookshelf/.htaccess',
@@ -145,6 +149,22 @@ const Config = {
             sourceMap: IsDev
         }}
     ];
+    Config.module.rules.push({
+        test: /\.css$/,
+        use: [
+            MiniCSSExtractPlugin.loader,
+            { loader: 'css-loader', options: { url: false, import: true, sourceMap: IsDev, importLoaders: 1 } },
+            { loader: 'postcss-loader', options: {
+                config: {
+                    ctx: {
+                        'postcss-cssnext': BrowsersList,
+                        'cssnano': { zindex: false }
+                    }
+                },
+                sourceMap: IsDev
+            }}
+        ]
+    });
     Config.module.rules.push({
         test: /\.scss$/,
         exclude: [
