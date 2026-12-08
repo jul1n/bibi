@@ -58,7 +58,8 @@ const Config = {
         for(const SrcDir in PathLists) if(PathLists[SrcDir].length) PathLists[SrcDir].forEach(P => Patterns.push({
             context: resolvePath(SrcDir),
             from: P,
-            to: P.includes('*') ? '.' : P
+            to: P.includes('*') ? '.' : P,
+            toType: P.includes('*') ? 'dir' : 'file'
         }));
         return [new CopyPlugin(Patterns)]; // for CopyWebpackPlugin v5.1.1
     //  return [new CopyPlugin({ patterns: Patterns })]; // for CopyWebpackPlugin v6.x.x
