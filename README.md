@@ -1,4 +1,24 @@
-Bibi
+Bibi (`jul1n/bibi`)
+================================================================================================================================
+
+Fork de [Bibi](https://github.com/satorumurmur/bibi) enrichi pour un usage personnel auto-hébergé (bibliothèque PHP, PWA hors-ligne, thèmes, annotations et import d'EPUB nettoyés).
+
+### Ajouts de ce fork
+
+* **Bibliothèque (`bibi/bookshelf.php`)** : indexation automatique des fichiers `.epub` et dossiers EPUB décompressés dans `bibi-bookshelf/`, extraction des métadonnées OPF et génération de miniatures JPEG sécurisées dans `bibi/covers/` (avec purge automatique du cache orphelin).
+* **Interface lecteur (`bibi/resources/scripts/bibi-enhancements.js`)** : thèmes Clair / Sépia / Sombre / Auto, vue calme, 1 ou 2 colonnes, police accessible **Atkinson Hyperlegible** auto-hébergée (100 % hors-ligne), recherche dans le livre, surlignages et notes exportables en Markdown / JSON, bilingue FR / EN.
+* **PWA hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** : mise en cache du lecteur, des extensions, des polices et des ouvrages consultés.
+* **Import & nettoyage d'EPUB (`bibi/sanitize-epub.php`)** : nettoyage DOM des contenus HTML/SVG, réencodage GD des images, protection anti Zip-Bomb / Image-Bomb et vérification CSRF.
+
+### Prérequis serveur (PHP / Apache)
+
+* PHP 7.4+ (ou PHP 8.x) avec les extensions `zip` (`ZipArchive`), `gd`, `dom` (`DOMDocument`) et `simplexml`.
+* Droits d'écriture du serveur web sur `bibi/covers/` (et sur `bibi-bookshelf/` uniquement si l'import serveur est activé).
+* **Activation de l'import serveur (`sanitize-epub.php`)** : désactivé par défaut par sécurité. Pour l'activer, définir la variable d'environnement `BIBI_UPLOAD_TOKEN` ou copier `bibi/.bibi-secret.php.example` vers `bibi/.bibi-secret.php` (ignoré par git) avec un jeton aléatoire robuste.
+
+---
+
+Bibi (Upstream)
 ================================================================================================================================
 
 EPUB Reader on your website.

@@ -12,18 +12,18 @@
     "Books-in-Browsers"
   ],
   "license": "MIT",
-  "homepage": "https://bibi.epub.link",
+  "homepage": "https://github.com/jul1n/bibi",
   "repository": {
     "type": "git",
-    "url": "git://github.com/satorumurmur/bibi.git"
+    "url": "https://github.com/jul1n/bibi.git"
   },
-  "bugs": "https://github.com/satorumurmur/bibi/issues",
+  "bugs": "https://github.com/jul1n/bibi/issues",
   "readmeFilename": "README.md",
   "scripts": {
-    "develop": "NODE_OPTIONS=--openssl-legacy-provider gulp reset && NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode development",
-    "develop+watch": "NODE_OPTIONS=--openssl-legacy-provider gulp reset && NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode development --watch",
-    "build": "NODE_OPTIONS=--openssl-legacy-provider gulp reset && NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode production",
-    "build+watch": "NODE_OPTIONS=--openssl-legacy-provider gulp reset && NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode production --watch",
+    "develop": "cross-env NODE_OPTIONS=--openssl-legacy-provider gulp reset && cross-env NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode development",
+    "develop+watch": "cross-env NODE_OPTIONS=--openssl-legacy-provider gulp reset && cross-env NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode development --watch",
+    "build": "cross-env NODE_OPTIONS=--openssl-legacy-provider gulp reset && cross-env NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode production",
+    "build+watch": "cross-env NODE_OPTIONS=--openssl-legacy-provider gulp reset && cross-env NODE_OPTIONS=--openssl-legacy-provider webpack --progress --mode production --watch",
     "make:dress-template": "gulp make:dress-template",
     "serve": "browser-sync start --config bs-config.js",
     "start": "npm run develop+watch"
@@ -37,6 +37,7 @@
     "browser-sync-webpack-plugin": "^2.2.2",
     "copy-webpack-plugin": "^5.1.1",
     "core-js": "^3.6.5",
+    "cross-env": "^7.0.3",
     "css-loader": "^3.6.0",
     "cssnano": "^4.1.10",
     "del": "^5.1.0",
@@ -65,10 +66,10 @@
     "classlist-polyfill": "^1.2.0",
     "current-script-polyfill": "^1.0.0",
     "custom-event-polyfill": "^1.0.7",
-    "dompurify": "^2.5.8",
+    "dompurify": "^3.2.4",
     "es6-object-assign": "^1.1.0",
     "intersection-observer": "^0.11.0",
-    "js-yaml": "^3.14.0",
+    "js-yaml": "^4.1.0",
     "jszip": "^3.10.1",
     "jszip-utils": "0.1.0",
     "material-icons": "^0.3.1",

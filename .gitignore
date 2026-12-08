@@ -1,6 +1,9 @@
 /__archives
 /__dist
 /__src/bibi/wardrobe/DRESS-TEMPLATE-*
+/__src/bibi/covers/*.jpg
+/__src/bibi/covers/meta_*.json
+/__src/bibi/.bibi-secret.php
 
 /archives
 /bib

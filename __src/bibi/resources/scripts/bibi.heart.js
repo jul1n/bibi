@@ -961,7 +961,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
         B.FullTitle = FullTitleFragments.join(' - ').replace(/&amp;?/gi, '&').replace(/&lt;?/gi, '<').replace(/&gt;?/gi, '>');
         O.Title.innerHTML = '';
         O.Title.appendChild(document.createTextNode(B.FullTitle + ' | ' + (S['website-name-in-title'] ? S['website-name-in-title'] : 'Published with Bibi')));
-        try { O.Info.querySelector('h1').innerHTML = document.title; } catch(_) {}
+        try { O.Info.querySelector('h1').textContent = document.title; } catch(_) {}
         B.WritingMode =                                                                                   /^(zho?|chi|kor?|ja|jpn)$/.test(B.Language) ? (B.PPD == 'rtl' ? 'tb-rl' : 'lr-tb')
             : /^(aze?|ara?|ui?g|urd?|kk|kaz|ka?s|ky|kir|kur?|sn?d|ta?t|pu?s|bal|pan?|fas?|per|ber|msa?|may|yid?|heb?|arc|syr|di?v)$/.test(B.Language) ?                             'rl-tb'
             :                                                                                                             /^(mo?n)$/.test(B.Language) ?                   'tb-lr'
@@ -1000,7 +1000,8 @@ L.createCover = () => {
         PCover.insertBefore(I.getBookIcon(), PCover.Info);
     }));
 };
-    L.createCover.optimizeString = (Str) => `<span>` + Str.replace(
+    L.createCover.escapeHTML = (Str) => String(Str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    L.createCover.optimizeString = (Str) => `<span>` + L.createCover.escapeHTML(Str).replace(
         /([ 　・／]+)/g, '</span><span>$1'
     ) + `</span>`;
 
@@ -1017,6 +1018,23 @@ L.loadNavigation = () => O.openDocument(B.Nav.Source).then(Doc => {
                 case 'page-list': Nav.classList.add('bibi-nav-page-list'); break;
             }
             sML.forEach(Nav.getElementsByTagName('*'))(Ele => Ele.removeAttribute('style'));
+            if(!S['allow-scripts-in-content']) {
+                if(typeof O.sanitizeItemSource == 'function' && O.sanitizeItemSource.Settings && O.sanitizeItemSource.Settings['NAV']) {
+                    const Wrapper = document.createElement('div');
+                    Wrapper.innerHTML = O.sanitizeItemSource({ Content: Nav.outerHTML }, { As: 'NAV' });
+                    if(Wrapper.firstElementChild) Nav = Wrapper.firstElementChild;
+                } else {
+                    sML.forEach(Nav.querySelectorAll('script, iframe, object, embed, form, base, meta, link'))(El => El.parentNode && El.parentNode.removeChild(El));
+                    sML.forEach(Nav.getElementsByTagName('*'))(El => {
+                        for(let a = El.attributes.length - 1; a >= 0; a--) {
+                            const Attr = El.attributes[a];
+                            if(/^on/i.test(Attr.name) || (/^(href|src|xlink:href)$/i.test(Attr.name) && /^\s*(javascript|vbscript|data):/i.test(Attr.value))) {
+                                El.removeAttribute(Attr.name);
+                            }
+                        }
+                    });
+                }
+            }
             NavContent.appendChild(Nav);
         });
     } else {
@@ -1031,7 +1049,9 @@ L.loadNavigation = () => O.openDocument(B.Nav.Source).then(Doc => {
                 const Text = NavPoint.getElementsByTagName('text')[0];
                 if(!UL) UL = document.createElement('ul');
                 const LI = sML.create('li', { id: NavPoint.getAttribute('id') }); LI.setAttribute('playorder', NavPoint.getAttribute('playorder'));
-                const A  = sML.create('a', { href: Content.getAttribute('src'), innerHTML: Text.innerHTML.trim() });
+                const RawHref = Content ? (Content.getAttribute('src') || '') : '';
+                const SafeHref = /^\s*(javascript|vbscript|data):/i.test(RawHref) ? '#' : RawHref;
+                const A  = sML.create('a', { href: SafeHref, textContent: Text ? Text.textContent.trim() : '' });
                 UL.appendChild(LI).appendChild(A);
                 const ChildUL = makeNavULTree(NavPoint);
                 if(ChildUL) LI.appendChild(ChildUL);

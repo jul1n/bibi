@@ -48,7 +48,6 @@ const Config = {
             'bibi/resources/scripts/polyfills/encoding.js',
             'bibi/resources/scripts/polyfills/intersection-observer.js',
             'bibi/resources/styles/bibi.css',
-            'bibi/resources/scripts/bibi.js',
             'bibi-demo/embedding/index.css'
         ].concat(Bibi.Dresses['custom-made'].map(D => 'bibi/wardrobe/' + D + '/bibi.dress.css')),
         [Bibi.SRCBC]: !Bibi.WithBCK ? [] : [
@@ -56,14 +55,29 @@ const Config = {
         ]
     }),
     plugins: (PathLists => { const Patterns = [];
-        for(const SrcDir in PathLists) if(PathLists[SrcDir].length) PathLists[SrcDir].forEach(P => Patterns.push({ context: resolvePath(SrcDir), from: P, to: '.' }));
+        for(const SrcDir in PathLists) if(PathLists[SrcDir].length) PathLists[SrcDir].forEach(P => Patterns.push({
+            context: resolvePath(SrcDir),
+            from: P,
+            to: P.includes('*') ? '.' : P
+        }));
         return [new CopyPlugin(Patterns)]; // for CopyWebpackPlugin v5.1.1
     //  return [new CopyPlugin({ patterns: Patterns })]; // for CopyWebpackPlugin v6.x.x
     })({
         [Bibi.SRC]: [
             'bibi/*.html',
+            'bibi/*.php',
+            'bibi/.htaccess',
+            'bibi/.bibi-secret.php.example',
+            'bibi/sw.js',
+            'bibi/manifest.webmanifest',
+            'bibi/covers/.htaccess',
+            'bibi/resources/icons/**',
+            'bibi/resources/fonts/**',
+            'bibi/resources/scripts/bibi-enhancements.js',
+            'bibi/resources/styles/bibi-enhancements.css',
             'bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.*',
             'bibi/presets/**',
+            'bibi-bookshelf/.htaccess',
             'bibi-bookshelf/__samples/**/*.epub',
             'bibi-demo/**/*.html'
         ],
