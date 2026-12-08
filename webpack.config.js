@@ -21,7 +21,7 @@ const TerserPlugin = require('terser-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin')
 const BrowserSyncPlugin = require('browser-sync-webpack-plugin');
 
-const BrowsersList = ['last 1 version', 'ie 11'];
+const BrowsersList = ['last 2 versions', 'not dead', 'not IE 11'];
 
 const IsDev = (Bibi.Arguments['mode'] === 'development');
 
@@ -40,18 +40,12 @@ const Config = {
     })({
         [Bibi.SRC]: [
             'bibi/and/jo.js',
-            'bibi/extensions/analytics.js',
             'bibi/extensions/epubcfi.js',
             'bibi/extensions/extractor/at-once.js',
             'bibi/extensions/extractor/on-the-fly.js',
             'bibi/extensions/sanitizer.js',
-            'bibi/extensions/unaccessibilizer.js',
-            'bibi/extensions/zine.js',
             'bibi/resources/scripts/bibi.js',
             'bibi/resources/scripts/bibi-enhancements.js',
-            'bibi/resources/scripts/polyfills/bundle.js',
-            'bibi/resources/scripts/polyfills/encoding.js',
-            'bibi/resources/scripts/polyfills/intersection-observer.js',
             'bibi/resources/styles/bibi.css',
             'bibi/resources/styles/bibi-enhancements.css',
             'bibi-demo/embedding/index.css'
@@ -79,8 +73,8 @@ const Config = {
             'bibi/covers/.htaccess',
             'bibi/resources/icons/**',
             'bibi/resources/fonts/**',
-            'bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.*',
-            'bibi/presets/**',
+            'bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.js',
+            'bibi/presets/*.js',
             'bibi-bookshelf/.htaccess',
             'bibi-bookshelf/__samples/**/*.epub',
             'bibi-demo/**/*.html'
@@ -228,7 +222,7 @@ if(IsDev) {
         parallel: true,
         extractComments: false,
         terserOptions: {
-            ecma: 5,
+            ecma: 2018,
             compress: true,
             output: {
                 comments: /^\!\n \*( +\(.+\))?\n \* +# +(?!sML)/,

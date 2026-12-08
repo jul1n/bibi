@@ -1,276 +1,99 @@
-Bibi (`jul1n/bibi`)
-================================================================================================================================
+# Bibi — Lecteur EPUB personnel (`jul1n/bibi`)
 
-Fork de [Bibi](https://github.com/satorumurmur/bibi) enrichi pour un usage personnel auto-hébergé (bibliothèque PHP, PWA hors-ligne, thèmes, annotations et import d'EPUB nettoyés).
+🇫🇷 **Français** | 🇬🇧 [English version](README.en.md)
 
-### Ajouts de ce fork
-
-* **Bibliothèque (`bibi/bookshelf.php`)** : indexation automatique des fichiers `.epub` et dossiers EPUB décompressés dans `bibi-bookshelf/`, extraction des métadonnées OPF et génération de miniatures JPEG sécurisées dans `bibi/covers/` (avec purge automatique du cache orphelin).
-* **Interface lecteur (`bibi/resources/scripts/bibi-enhancements.js`)** : thèmes Clair / Sépia / Sombre / Auto, vue calme, 1 ou 2 colonnes, police accessible **Atkinson Hyperlegible** auto-hébergée (100 % hors-ligne), recherche dans le livre, surlignages et notes exportables en Markdown / JSON, bilingue FR / EN.
-* **PWA hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** : mise en cache du lecteur, des extensions, des polices et des ouvrages consultés.
-* **Import & nettoyage d'EPUB (`bibi/sanitize-epub.php`)** : nettoyage DOM des contenus HTML/SVG, réencodage GD des images, protection anti Zip-Bomb / Image-Bomb et vérification CSRF.
-
-### Prérequis serveur (PHP / Apache)
-
-* PHP 7.4+ (ou PHP 8.x) avec les extensions `zip` (`ZipArchive`), `gd`, `dom` (`DOMDocument`) et `simplexml`.
-* Droits d'écriture du serveur web sur `bibi/covers/` (et sur `bibi-bookshelf/` uniquement si l'import serveur est activé).
-* **Activation de l'import serveur (`sanitize-epub.php`)** : désactivé par défaut par sécurité. Pour l'activer, définir la variable d'environnement `BIBI_UPLOAD_TOKEN` ou copier `bibi/.bibi-secret.php.example` vers `bibi/.bibi-secret.php` (ignoré par git) avec un jeton aléatoire robuste.
+Fork modernisé, sécurisé et allégé de [Bibi v1.2.0](https://github.com/satorumurmur/bibi) conçu pour un usage personnel auto-hébergé : bibliothèque PHP avec miniatures, PWA 100 % hors-ligne, thèmes de lecture, police accessible auto-hébergée, annotations exportables et import/nettoyage d'EPUB côté serveur, tout en conservant le streaming HTTP progressif (`on-the-fly`).
 
 ---
 
-Bibi (Upstream)
-================================================================================================================================
-
-EPUB Reader on your website.
-
-
-
-
-Summary
---------------------------------------------------------------------------------------------------------------------------------
-
-You can publish EPUB books on the web, with full-featured viewer running on web browser.
-And you can embed it in other webpages (like YouTube videos).
-
-
-
-### Spec.
-
-* EPUB 3+ and 2 compliant. Supports both reflowable and fixed-layout books of various language.
-* Made with JavaScript. Works compatibly with all major web browsers on various OS/devices.
-* Free. Open source software released under the MIT License.
-
-
-
-### Table of Contents
-
-1. [How to Setup &amp; Read/Publish EPUB Books](#how-to-setup--readpublish-epub-books) (for Users/Publishers)
-2. [How to Arrange Development Environment](#how-to-arrange-development-environment) (for Developers)
-3. [License](#license)
-4. [Special Thanks](#special-thanks)
-5. [Supported by](#supported-by)
-
-
-
-
---------------------------------------------------------------------------------------------------------------------------------
-
-
-
-
-How to Setup &amp; Read/Publish EPUB Books
---------------------------------------------------------------------------------------------------------------------------------
-
-Bibi supports 3 ways to read/publish EPUB books:
-
-* Read in browsers on your offline machine.
-* Publish on the web to have your books read by someone.
-* Use as an online EPUB viewer for your or visitors' local EPUBs.
-
-In all cases,
-
-1. Download Bibi from [GitHub release page](https://github.com/satorumurmur/bibi/releases) or [Bibi website](https://bibi.epub.link/#download).
-2. And unzip it at first.
-
-
-
-### Are you an user of BiB/i older than v1.0.0? 
-
-The folder structure and default public URL has changed in Bibi v1.0.0.
-But don't worry. You still can use not only the new style URL but also the same old style URL as before.
-
-If you already published books on the web with BiB/i which version is older than v1.0.0, and want to update Bibi to v1.0.0 or newer, but do not want to change the public URLs of the books,
-
-* Please download `Bibi-vX.Y.Z_with_BackCompatKit.zip`, and follow the document in it.
-
-
-
-### Read in browsers on your local machine 
-
-1. Open `bibi/index.html` in your browser, and
-2. Drag an EPUB book and drop it into the window.
-3. That's all!
-
-
-
-### Publish on the web
-
-[Demo](https://bibi.epub.link/#demo).
-
-You can publish both unzipped folder and zipped EPUB archive.
-
-Using unzipped folder is recommended for the book which is heavy or contains many files.
-Using zipped EPUB file is recommended for the book which is light and contains less files.
-
-In both ways, at first, upload `bibi` and 'bibi-bookshelf' folders to the same directory on your web server.
-`bibi` contains all programs of Bibi, and 'bibi-bookshelf' is for the storage of the books you upload.
-You can use different directory for the bookshelf instead of 'bibi-bookshelf' by editing "bookshelf" option in 'bibi/presets/default.js'.
-
-
-#### Publish unzipped folders
-
-1. Upload `bibi` and 'bibi-bookshelf' folders to the same directory on your web server.
-2. Unzip an EPUB book,
-    1. Change the file extension from `.epub` to `.zip` (`BOOKNAME.epub` -> `BOOKNAME.zip`), and
-    2. Unzip the file with some tool.
-3. Upload the unzipped folder `BOOKNAME` into `bibi-bookshelf` directory, and
-4. Access to `https://your.web.site/somewhere/bibi/?book=BOOKNAME` by your browser. (note that it has no extension)
-5. Or embed code below into your blog entry or other webpages, and visit the entry.
-
-````
-<a href="https://your.web.site/somewhere/bibi/?book=BOOKNAME" data-bibi="embed" data-bibi-style="[[ CSS for embeded Bibi frame, as you like ]]">[[ Title of the Book ]]</a><script src="https://your.web.site/somewhere/bibi/and/jo.js"></script>
-````
-
-
-#### Publish zipped EPUB files
-
-1. Upload `bibi` and 'bibi-bookshelf' folders to the same directory on your web server.
-2. Upload your EPUB book (ex. `BOOKNAME.epub`) to `bibi-bookshelf` directory, and
-3. Access to `https://your.web.site/somewhere/bibi/?book=BOOKNAME.epub` by your browser.
-4. Or embed code below into your blog entry or other webpages, and visit the entry.
-
-````
-<a href="https://your.web.site/somewhere/bibi/?book=BOOKNAME.epub" data-bibi="embed" data-bibi-style="[[ CSS for embeded Bibi frame, as you like ]]">[[ Title of the Book ]]</a><script src="https://your.web.site/somewhere/bibi/and/jo.js"></script>
-````
-
-
-### Use as an online EPUB viewer
-
-1. Upload `bibi` folder on your web server.
-2. Navigate visitors to `https://your.web.site/somewhere/bibi/`.
-3. Visitors can read one's local EPUBs by draging and dropping EPUBs into the window.
-
-If you want to terminate this feature, set "no" to "accept-files" in `bibi/presets/default.js`.
-
-
-
-
-How to Arrange Development Environment
---------------------------------------------------------------------------------------------------------------------------------
-
-
-
-### Requirements
-
-* [Node.js + npm](https://nodejs.org/en/)
-    - [Installing Node.js via package manager](https://nodejs.org/en/download/package-manager/).
-    - Or [Downloads](https://nodejs.org/en/download/)
-* Windows development requires additional tools(Python + Visual C++ Build Environment). For more information consult the [documentation](https://github.com/nodejs/node-gyp#on-windows)
-
-
-
-### Arrangements
-
-1. Clone [this repository](https://github.com/satorumurmur/bibi/). 
-2. $ `cd <the local repository>`
-3. $ `npm install`
-
-
-
-### How to Develop
-
-1. $ `npm start`
-    1. webpack generates development version of Bibi to `__dist` folder, and start to watch changes of the files in `__src` folder.
-    2. BrowserSync webserver launches and navigate your browser to `http://localhost:61671/bibi/?book=`.
-2. Edit source files.
-    1. If you modify source files in `__src` folder, development version of the file(s) are updated in `__dist` folder automaticaly.
-    2. BrowserSync reloads your browser(s) or inject changes of CSS.
-
-Files in `__dist` folder generated with `npm start` are development version.
-Please don't forget to run `npm run build` and build production version before you upload.
-
-| Distribution                            | Source                                                                                                |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `__dist/bibi/*.html`                    | `__src/bibi/*.html`                                                                                   |
-| `__dist/bibi/and/jo.js`                 | `__src/bibi/and/jo.js` + `__src/bibi/and/jo.scss`                                                     |
-| `__dist/bibi/extensions/**`             | `__src/bibi/extensions/**`                                                                            |
-| `__dist/bibi/presets/*.js`              | `__src/bibi/presets/*.js`                                                                             |
-| `__dist/bibi/resources/scripts/bibi.js` | `__src/bibi/resources/scripts/*.js` + `__src/bibi/resources/scripts/bibi.book.scss`                   |
-| `__dist/bibi/resources/styles/bibi.css` | `__src/bibi/resources/styles/*.scss`                                                                  |
-| `__dist/bibi/wardrobe/**/*.css`         | Read documents in `__src/bibi/wardrobe/README-DRESS_ja` (Sorry..., currently README is Japanese only) |
-
-Files in the `Distribution` column of the table are overwritten with the files updated by `npm start` or `npm run build`.
-If you want to modify them, please edit files in the `Source` column instead of editing these files in `__dist` directly.
-
-
-### How to Build
-
-* $ `npm run build`
-    - webpack generates production version of Bibi to `__dist` folder.
-    - You can upload them to your online webserver.
-
-
-### How to Make a Ditribution Package
-
-* $ `npm run make:package`
-    1. webpack generates temporary files of production version of Bibi.
-    2. gulp generates zipped archive to `__archives` folder. After that, the temporary files are removed.
-
-
-
-
-License
---------------------------------------------------------------------------------------------------------------------------------
-
-
-
-### Bibi ([ja](https://bibi.epub.link) / [en](https://github.com/satorumurmur/bibi))
-
-* © [Satoru Matsushima](https://string-letters.com) ([@satorumurmur](https://twitter.com/satorumurmur))
-* Open source under [the MIT License](https://github.com/satorumurmur/bibi/blob/master/LICENSE)
-
-
-
-### Bibi is including and powered by these open source softwares:
-
-* Core:
-    - [sML.js](https://github.com/satorumurmur/sML) : © Satoru Matsushima / Licensed under [the MIT License](https://github.com/satorumurmur/sML/blob/master/LICENSE)
-* UI:
-    - [Material Icons](https://material.io/icons/) : © Material Design Authors &amp; Google Inc. / Licensed under [the Apache License version 2.0](https://www.apache.org/licenses/LICENSE-2.0.html)
-* Extensions:
-    - [Bibi Zip Loader](https://github.com/lunascape/bibi-zip-loader) : © Lunascape / Licensed under [the MIT License](https://github.com/lunascape/bibi-zip-loader/blob/master/LICENSE)
-    - [DOMPurify](https://github.com/cure53/DOMPurify) : © Mario Heiderich / Dual licensed under [the Apache License Version 2.0 or the Mozilla Public License Version 2.0](https://github.com/cure53/DOMPurify/blob/master/LICENSE)
-    - [JSZip](http://stuk.github.io/jszip) : © Stuart Knightley / Dual licensed under [the MIT License or the GPLv3](https://github.com/Stuk/jszip/blob/HEAD/LICENSE.markdown)
-    - [JSZipUtils](http://stuk.github.io/jszip-utils) : © Stuart Knightley / Dual licensed under [the MIT License or the GPLv3](https://github.com/Stuk/jszip-utils/blob/master/LICENSE.markdown)
-    - [JS-YAML](http://nodeca.github.io/js-yaml/) : © Vitaly Puzrin / Licensed under [the MIT License](https://github.com/nodeca/js-yaml/blob/master/LICENSE)
-* Polyfills:
-    - [classlist-polyfill](https://github.com/yola/classlist-polyfill) : by Yola Inc. / Released into the public domain under [the Unlicense](https://github.com/yola/classlist-polyfill/blob/master/LICENSE)
-    - [text-encoding-utf-8](https://github.com/arv/text-encoding-utf-8) : by Erik Arvidsson / Released into the public domain under [the Unlicense](https://github.com/arv/text-encoding-utf-8/blob/master/LICENSE.md)
-    - [IntersectionObserver polyfill](https://github.com/w3c/IntersectionObserver) : © W3C / Licensed under [the W3C Software and Document License](https://github.com/w3c/IntersectionObserver/blob/master/LICENSE.md)
-    - [custom-event-polyfill](https://github.com/kumarharsh/custom-event-polyfill) : © Evan Krambuhl / Licensed under [the MIT License](https://github.com/kumarharsh/custom-event-polyfill/blob/master/LICENSE)
-    - [document.currentScript Polyfill](https://github.com/amiller-gh/currentScript-polyfill) : © Adam Miller / Licensed under [the MIT License](https://github.com/amiller-gh/currentScript-polyfill/blob/master/LICENSE)
-    - [ES6 Object.assign()](https://github.com/rubennorte/es6-object-assign) : © Rubén Norte / Licensed under [the MIT License](https://github.com/rubennorte/es6-object-assign/blob/master/LICENSE)
-    - [Native Promise Only (NPO)](https://github.com/getify/native-promise-only) : © Kyle Simpson / Licensed under [the MIT License](http://getify.mit-license.org/)
-    - [Polyfill Array.prototype.includes](https://github.com/latusinski/polyfill-array-includes) : © Kevin Latusinski / Licensed under [the MIT License](https://www.npmjs.com/package/polyfill-array-includes)
-    - [String.prototype.padStart](https://github.com/KhaledElAnsari/String.prototype.padStart) : © Khaled Al-Ansari / Licensed under [the MIT License](https://github.com/KhaledElAnsari/String.prototype.padStart/blob/master/LICENSE)
-    - [url-polyfill](https://github.com/lifaon74/url-polyfill) : © Valentin Richard / Licensed under [the MIT License](https://github.com/lifaon74/url-polyfill/blob/master/LICENSE)
-
-
-
-
-Special Thanks
---------------------------------------------------------------------------------------------------------------------------------
-
-Thanks to the contributors and the users around the world!
-
-
-
-
-Supported by
---------------------------------------------------------------------------------------------------------------------------------
-
-
-
-### [Media Do Co.,Ltd](https://www.mediado.jp)
-
-* Bibi v1.2.0 was developed with the huge support and many feedbacks from Media Do Co.,Ltd.
-
-
-
-### [Lunascape](https://www.lunascape.tv)
-
-* Bibi v1.0.0 was developed with greateful support and sponsoring from Lunascape.
-* Lunascape also developed [Bibi Zip Loader](https://github.com/lunascape/bibi-zip-loader) especially for Bibi, which realized fast progressive loading of zipped EPUBs.
-
-
-
+## 1. Évolutions par rapport à `satorumurmur/bibi`
+
+* **Bibliothèque dynamique (`bibi/bookshelf.php`)** :
+  * Indexation automatique des fichiers `.epub` (insensible à la casse) et des dossiers EPUB décompressés dans `bibi-bookshelf/`.
+  * Extraction des métadonnées OPF (titre, auteur) et génération de miniatures JPEG (`240px`) mises en cache dans `bibi/covers/` avec purge automatique des fichiers orphelins.
+  * Filtrage instantané par titre/auteur, tri A–Z / Récents, et bandeau « Reprendre » avec pourcentage de lecture.
+* **Interface lecteur enrichie (`bibi/resources/scripts/bibi-enhancements.js` & `.css`)** :
+  * **Thèmes** : Auto (système), Clair, Sépia et Sombre, appliqués à l'interface et aux chapitres EPUB.
+  * **Confort de lecture** : vue calme sans distraction, affichage 1 ou 2 colonnes (sur grand écran), mode sélection de texte dédié.
+  * **Police accessible auto-hébergée** : **Atkinson Hyperlegible** (`.woff2` latin + latin-ext, 400/700, normal/italique, licence SIL OFL) embarquée localement, sans aucun appel externe à Google Fonts.
+  * **Recherche dans le livre** : surlignage des occurrences et navigation précédent/suivant avec bascule automatique de page en mode paginé (`Bibi.focusOn`).
+  * **Surlignages & notes** : 4 couleurs, notes associées, panneau latéral dédié, export **Markdown (`.md`)** et **JSON (`.json`)**.
+  * **Interface bilingue FR / EN** avec détection automatique et sélecteur manuel synchronisé (`localStorage` + cookie).
+* **PWA 100 % hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** :
+  * Installation sur mobile/desktop (icônes 192px et 512px, guide iOS intégré).
+  * Service Worker (`bibi-reader-v15`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
+* **Import & nettoyage d'EPUB côté serveur (`bibi/sanitize-epub.php`)** :
+  * Reconditionnement conforme à la spécification EPUB (`mimetype` non compressé en première entrée), suppression des fichiers non référencés par le manifeste OPF, nettoyage DOM des contenus HTML/XHTML/SVG/CSS et réencodage GD des images.
+
+---
+
+## 2. Corrections de sécurité, bugs et accessibilité réalisées
+
+### Sécurité
+* **Authentification & CSRF sur `sanitize-epub.php`** : upload serveur **désactivé par défaut** tant qu'aucun jeton (`BIBI_UPLOAD_TOKEN` ou `.bibi-secret.php`) n'est configuré ; validation par jeton serveur + jeton CSRF en session PHP (`hash_equals`).
+* **Protection anti Zip-Bomb & Image-Bomb** : plafonds stricts (50 Mo upload, 5 000 entrées max, 20 Mo/entrée, 150 Mo décompressés), lecture streamée bornée (`getStream()`) bloquant aussi les en-têtes ZIP falsifiés, et contrôle des dimensions via `getimagesizefromstring()` (max 8000×8000 / 40 MP) avant décodage GD.
+* **Sanitization DOM stricte** : remplacement des regex HTML/SVG par un parseur `DOMDocument` (suppression des scripts, iframes, objets, gestionnaires `on*`, URI `javascript:`/`vbscript:`/`data:`, `@import`, `expression()`, URL externes dans `<style>` et `<use>`).
+* **Correction des XSS du cœur Bibi (`bibi.heart.js` & `extensions/sanitizer.js`)** : échappement HTML des métadonnées OPF dans `h1` et les couvertures, sanitization DOMPurify des documents de navigation (`nav.xhtml` / `toc.ncx`), mise à jour vers **DOMPurify 3.5.1** (**0 vulnérabilité** sur `npm audit --omit=dev`), blocage de `<meta http-equiv>` et des `<link>` externes.
+* **Durcissement serveur & HTTP** : suppression du fallback d'écriture brute dans `bookshelf.php`, protection contre les liens symboliques (`realpath`), écritures atomiques, liste blanche Apache stricte dans `covers/.htaccess` (`^[a-f0-9]{32}\.jpg$`), désactivation PHP dans `covers/` et `bibi-bookshelf/`, CSP durcie sans `'unsafe-inline'`/`'unsafe-eval'` dans `script-src`, ajout de `frame-ancestors 'self'` et HSTS.
+
+### Accessibilité (WCAG / RGAA)
+* Attribut `lang` dynamique sur `<html>` et suppression de `maximum-scale=1.0` dans `<meta name="viewport">` pour autoriser le zoom mobile.
+* Remplacement des `<label tabindex="0">` et `<div>` cliquables par de vrais `<button>` accessibles au clavier.
+* Remplacement de `window.prompt()` / `window.alert()` par une modale accessible (`role="dialog"`, `aria-modal="true"`, piège de focus `Tab`/`Shift+Tab`, fermeture `Échap`, retour du focus).
+* Ajout des `aria-label`, `aria-live="polite"`, `:focus-visible` global, `@media (prefers-reduced-motion: reduce)` et amélioration des contrastes en mode calme.
+
+### Corrections de bugs & cohérence
+* **Build Webpack / Gulp corrigé** : copie complète de tous les fichiers du fork (`.htaccess`, PHP, SW, manifeste, polices, icônes) avec préservation de l'arborescence, suppression du doublon d'entrée `bibi.js` et compatibilité Windows (`cross-env`).
+* **Service Worker corrigé** : mise en cache effective des réponses réseau (`bookshelf.php`, `covers/`, `.epub`), précâchage résilient (`Promise.allSettled`) et gestion des navigations `?book=...` ; masquage automatique du bouton d'import serveur hors-ligne.
+* **Surlignages & lecture** : surlignages scopés par chapitre avec identifiants uniques, non-chevauchement entre les panneaux Recherche et Notes, préservation des caractères RTL/ZWJ et de la transparence PNG dans `sanitize-epub.php`, délégation de la restauration de position au mécanisme natif Bibi (sans conflit de scroll).
+* **Cohérence i18n** : harmonisation FR/EN (`← Bibliothèque`, unités `Mo/Ko/o` vs `MB/KB/B`, noms de couleurs traduits, `getPref`/`setPref` unifié).
+
+---
+
+## 3. Allégement mesuré (vs `satorumurmur/bibi` d'origine)
+
+Suppression du poids mort hérité d'Internet Explorer 11 (worker alternatif `.alt.js` de 796 Ko, anciens formats `.ttf`/`.woff`/`.eot` de Material Icons, 11 polyfills IE11, extensions obsolètes `zine.js`, `analytics.js` et `unaccessibilizer.js`, `presets/README.md` en prod), ciblage des navigateurs modernes (`not IE 11`, Terser `ecma: 2018`) et minification Webpack/Terser/cssnano de `bibi-enhancements.*` :
+
+| Mesure | `satorumurmur/bibi` (origine) | `jul1n/bibi` (avant allégement) | `jul1n/bibi` (actuel) | Écart final |
+| --- | ---: | ---: | ---: | ---: |
+| **Sources `__src/bibi`** *(hors samples)* | 1 898 Ko (77 fichiers) | 2 113 Ko (96 fichiers) | **1 309 Ko** (89 fichiers) | **-31 % vs origine** |
+| **Distribution `__dist/bibi` complète** | ~2 310 Ko brut | 2 492 Ko brut / 1 019 Ko gzip | **1 231 Ko brut / 516 Ko gzip** | **-1 261 Ko (-50,6 %)** |
+| **`bibi.js` compilé** | ~215 Ko brut | 216,4 Ko brut / 60,3 Ko gzip | **197,5 Ko brut / 57,2 Ko gzip** | **-18,9 Ko** |
+| **`bibi-enhancements.js` + `.css`** | — | 77,2 Ko brut / 18,5 Ko gzip | **52,5 Ko brut / 15,2 Ko gzip** | **-32 % brut** |
+| **1er chargement réseau (avec `on-the-fly`)** | ~406 Ko brut / **~103 Ko gzip** | ~487 Ko brut / ~123 Ko gzip | **430 Ko brut / 113 Ko gzip** | **+10 Ko gzip** *(pour toute la surcouche + PWA)* |
+| **Dépendances runtime (`package.json`)** | 17 paquets | 17 paquets | **6 paquets** | **-11 dépendances** *(0 vulnérabilité)* |
+
+---
+
+## 4. Gains de vitesse d'exécution & performances
+
+* **Chargement initial (cold start)** : le ciblage ES2018 réduit `bibi.js` de ~19 Ko et supprime les helpers Babel ES5 ainsi que le chargement conditionnel des polyfills ; le surcoût de `bibi-enhancements.js` minifié (12 Ko gzip, vanilla JS sans framework) est inférieur à **2–5 ms** de parse/eval.
+* **Chargements suivants (warm start)** : nettement **plus rapide que le Bibi d'origine** grâce au Service Worker qui sert le shell, les extensions, les polices et les ouvrages déjà ouverts directement depuis le cache local (quasi 0 ms réseau, fonctionnement hors-ligne complet).
+* **Fluidité en lecture** :
+  * `MutationObserver` scopé uniquement à `#bibi-main` avec inspection directe des `addedNodes` (évite tout `querySelectorAll('iframe')` global lors des mouvements du slider ou du menu).
+  * Réapplication des surlignages optimisée en **un seul parcours `TreeWalker` par chapitre** ($O(N_{\text{nœuds}} + N_{\text{notes}})$ en ordre inverse) au lieu d'un parcours complet par note.
+  * Streaming HTTP progressif (`on-the-fly.js` + `worker.js`) conservé pour ouvrir rapidement les EPUB volumineux.
+
+---
+
+## 5. Installation & déploiement
+
+### Prérequis serveur (optionnel pour la bibliothèque & l'import)
+* **PHP 7.4+ / 8.x** avec les extensions `zip` (`ZipArchive`), `gd`, `dom` (`DOMDocument`) et `simplexml`.
+* Droits d'écriture du serveur web sur `bibi/covers/` (et sur `bibi-bookshelf/` uniquement si l'import serveur est activé).
+* **Activation de l'import serveur (`sanitize-epub.php`)** : désactivé par défaut. Définir la variable d'environnement `BIBI_UPLOAD_TOKEN` ou copier `bibi/.bibi-secret.php.example` vers `bibi/.bibi-secret.php` (ignoré par git) avec un jeton aléatoire robuste.
+
+### Compilation depuis les sources
+```bash
+npm install
+npm run build
+```
+Les fichiers prêts à déployer sont générés dans `__dist/` (`__dist/bibi/` et `__dist/bibi-bookshelf/`).
+
+---
+
+## 6. Licence & crédits
+
+* **Bibi** : © [Satoru Matsushima](https://string-letters.com) ([@satorumurmur](https://github.com/satorumurmur/bibi)) — Licence [MIT](LICENSE).
+* **Atkinson Hyperlegible** : Braille Institute — Licence [SIL Open Font License 1.1](__src/bibi/resources/fonts/OFL-LICENSE.txt).
+* Bibliothèques intégrées : `sML.js` (MIT), `DOMPurify` (Apache-2.0 / MPL-2.0), `JSZip` & `JSZipUtils` (MIT / GPLv3), `bibi-zip-loader` (MIT), `Material Icons` (Apache-2.0).

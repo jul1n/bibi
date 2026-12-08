@@ -63,21 +63,10 @@
   },
   "dependencies": {
     "bibi-zip-loader": "^0.9.0",
-    "classlist-polyfill": "^1.2.0",
-    "current-script-polyfill": "^1.0.0",
-    "custom-event-polyfill": "^1.0.7",
     "dompurify": "^3.2.4",
-    "es6-object-assign": "^1.1.0",
-    "intersection-observer": "^0.11.0",
-    "js-yaml": "^4.1.0",
     "jszip": "^3.10.1",
     "jszip-utils": "0.1.0",
     "material-icons": "^0.3.1",
-    "native-promise-only": "^0.8.1",
-    "polyfill-array-includes": "^2.0.0",
-    "sml.js": "^1.0.28",
-    "string.padstart": "^0.1.1",
-    "text-encoding-utf-8": "^1.0.2",
-    "url-polyfill": "^1.1.9"
+    "sml.js": "^1.0.28"
   }
 }
