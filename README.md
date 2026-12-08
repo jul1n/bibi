@@ -18,7 +18,7 @@ Fork modernisé, sécurisé et allégé de [Bibi v1.2.0](https://github.com/sato
   * **Police accessible auto-hébergée** : **Atkinson Hyperlegible** (`.woff2` latin + latin-ext, 400/700, normal/italique, licence SIL OFL) embarquée localement, sans aucun appel externe à Google Fonts.
   * **Recherche dans le livre** : surlignage des occurrences et navigation précédent/suivant avec bascule automatique de page en mode paginé (`Bibi.focusOn`).
   * **Surlignages & notes** : 4 couleurs, notes associées, panneau latéral dédié, export **Markdown (`.md`)** et **JSON (`.json`)**.
-  * **Interface bilingue FR / EN** avec détection automatique et sélecteur manuel synchronisé (`localStorage` + cookie).
+  * **Interface multilingue (12 langues)** centralisée dans `__src/bibi/resources/locales/translations.json` (FR, EN, ZH, ES, HI, AR avec RTL, PT, RU, JA, DE, KO, IT) avec détection automatique, sélecteur intégré et traduction des menus natifs Bibi.
 * **PWA 100 % hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** :
   * Installation sur mobile/desktop (icônes 192px et 512px, guide iOS intégré).
   * Service Worker (`bibi-reader-v15`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.

@@ -1,3 +1,5 @@
+import I18N from '../locales/translations.json';
+
 (function () {
   var THEME_KEY = 'bibi-theme';
   var LANG_KEY = 'bibi-lang';
@@ -44,131 +46,56 @@
   var THEMES = ['auto', 'light', 'sepia', 'dark'];
   var SPINES = ['#7b3426', '#284f44', '#314b6e', '#6e4e24', '#504066', '#3d483a'];
 
-  var I18N = {
-    fr: {
-      libTitle: 'Bibliothèque',
-      loading: 'Chargement du catalogue…',
-      searchPlaceholder: 'Filtrer par titre ou auteur…',
-      sortName: 'Tri : A–Z',
-      sortDate: 'Tri : Récents',
-      openLocal: 'Ouvrir un .epub',
-      resume: 'Dernière lecture :',
-      resumeBtn: 'Reprendre →',
-      bookOne: 'ouvrage disponible',
-      bookMany: 'ouvrages disponibles',
-      unavailable: 'Catalogue indisponible. Ouvrez un fichier .epub local ou utilisez ?book=nom.epub.',
-      themePrefix: 'Thème : ',
-      themes: { auto: 'Auto', light: 'Clair', sepia: 'Sépia', dark: 'Sombre' },
-      search: 'Rechercher',
-      searchInBook: 'Rechercher dans le livre…',
-      searchPrev: 'Résultat précédent',
-      searchNext: 'Résultat suivant',
-      close: 'Fermer',
-      notes: 'Notes',
-      noNotes: 'Aucun surlignage pour ce livre.',
-      highlight: 'Surligner',
-      highlightToolbar: 'Options de surlignage',
-      highlightColor: 'Surligner en',
-      addNote: '+ Note',
-      notePrompt: 'Ajouter une note (optionnel) :',
-      del: 'Supprimer',
-      delHighlight: 'Supprimer le surlignage',
-      cols1: '1 col',
-      cols2: '2 col',
-      exportMd: 'Exporter .md',
-      exportJson: 'Exporter .json',
-      exportedOn: 'Exporté le',
-      noteLabel: 'Note :',
-      colorNames: { '#fef08a': 'Jaune', '#bbf7d0': 'Vert', '#bfdbfe': 'Bleu', '#fbcfe8': 'Rose' },
-      storeBtn: '← Bibliothèque',
-      fontBook: 'Police : Livre',
-      fontAccessible: 'Police : Lisible',
-      calmOn: 'Vue calme',
-      calmOff: 'Options',
-      selMode: 'Sélection',
-      openingBook: 'Ouverture du livre…',
-      importClean: 'Importer (.epub)',
-      importingClean: 'Nettoyage & compression…',
-      importedOk: 'Livre nettoyé et importé',
-      importFailed: 'Échec de l’import serveur :',
-      importTokenTitle: 'Jeton d’import serveur',
-      importTokenPrompt: 'Saisissez le jeton configuré sur le serveur (BIBI_UPLOAD_TOKEN) :',
-      ok: 'Valider',
-      cancel: 'Annuler',
-      installApp: 'Installer',
-      installIosTitle: 'Installer l’application',
-      installIosHint: 'Sur iPhone/iPad : appuyez sur Partager puis « Sur l’écran d’accueil ».',
-      langLabel: 'Changer la langue (FR / EN)',
-      unitB: 'o',
-      unitKB: 'Ko',
-      unitMB: 'Mo'
-    },
-    en: {
-      libTitle: 'Library',
-      loading: 'Loading catalog…',
-      searchPlaceholder: 'Filter by title or author…',
-      sortName: 'Sort: A–Z',
-      sortDate: 'Sort: Recent',
-      openLocal: 'Open local .epub',
-      resume: 'Last read:',
-      resumeBtn: 'Resume →',
-      bookOne: 'book available',
-      bookMany: 'books available',
-      unavailable: 'Catalog unavailable. Open a local .epub or use ?book=file.epub.',
-      themePrefix: 'Theme: ',
-      themes: { auto: 'Auto', light: 'Light', sepia: 'Sepia', dark: 'Dark' },
-      search: 'Search',
-      searchInBook: 'Search inside book…',
-      searchPrev: 'Previous result',
-      searchNext: 'Next result',
-      close: 'Close',
-      notes: 'Notes',
-      noNotes: 'No highlights for this book yet.',
-      highlight: 'Highlight',
-      highlightToolbar: 'Highlight options',
-      highlightColor: 'Highlight in',
-      addNote: '+ Note',
-      notePrompt: 'Add a note (optional):',
-      del: 'Delete',
-      delHighlight: 'Delete highlight',
-      cols1: '1 col',
-      cols2: '2 cols',
-      exportMd: 'Export .md',
-      exportJson: 'Export .json',
-      exportedOn: 'Exported on',
-      noteLabel: 'Note:',
-      colorNames: { '#fef08a': 'Yellow', '#bbf7d0': 'Green', '#bfdbfe': 'Blue', '#fbcfe8': 'Pink' },
-      storeBtn: '← Library',
-      fontBook: 'Font: Book',
-      fontAccessible: 'Font: Readable',
-      calmOn: 'Calm view',
-      calmOff: 'Options',
-      selMode: 'Select',
-      openingBook: 'Opening book…',
-      importClean: 'Import (.epub)',
-      importingClean: 'Cleaning & compressing…',
-      importedOk: 'Book cleaned & imported',
-      importFailed: 'Server import failed:',
-      importTokenTitle: 'Server upload token',
-      importTokenPrompt: 'Enter the token configured on the server (BIBI_UPLOAD_TOKEN):',
-      ok: 'Confirm',
-      cancel: 'Cancel',
-      installApp: 'Install App',
-      installIosTitle: 'Install App',
-      installIosHint: 'On iPhone/iPad: tap Share then "Add to Home Screen".',
-      langLabel: 'Switch language (FR / EN)',
-      unitB: 'B',
-      unitKB: 'KB',
-      unitMB: 'MB'
-    }
-  };
-
+  function getLanguages() {
+    return Array.isArray(I18N._languages) ? I18N._languages : [];
+  }
   function getLang() {
     var l = getPref(LANG_KEY, 'bibi_lang', '');
     if (l && I18N[l]) return l;
-    return (navigator.language || '').toLowerCase().indexOf('fr') === 0 ? 'fr' : 'en';
+    var nav = (navigator.language || '').toLowerCase();
+    var prefix = nav.split('-')[0];
+    if (prefix && I18N[prefix]) return prefix;
+    return 'en';
   }
-  function t(key) { return (I18N[getLang()] || I18N.fr)[key]; }
+  function getLangMeta(code) {
+    var langs = getLanguages();
+    var target = code || getLang();
+    for (var i = 0; i < langs.length; i++) {
+      if (langs[i].code === target) return langs[i];
+    }
+    return { code: 'en', name: 'English', locale: 'en-US', dir: 'ltr' };
+  }
+  function t(key) {
+    var dict = I18N[getLang()] || I18N.en;
+    return (dict && dict[key] !== undefined) ? dict[key] : (I18N.en ? I18N.en[key] : key);
+  }
+
+  function translateBibiMenus() {
+    var menuMap = t('menu');
+    if (!menuMap || typeof menuMap !== 'object' || !Object.keys(menuMap).length) return;
+    var roots = document.querySelectorAll('#bibi-menu, #bibi-subpanels, #bibi-slider, #bibi-panel');
+    for (var r = 0; r < roots.length; r++) {
+      var els = roots[r].querySelectorAll('.bibi-h-label, .bibi-button-label, [title]');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        var titleAttr = el.getAttribute('title');
+        if (titleAttr && menuMap[titleAttr.trim()]) {
+          el.setAttribute('title', menuMap[titleAttr.trim()]);
+        }
+        if (el.classList.contains('bibi-h-label') || el.classList.contains('bibi-button-label')) {
+          for (var c = 0; c < el.childNodes.length; c++) {
+            var cn = el.childNodes[c];
+            if (cn.nodeType === 3) {
+              var trimmed = cn.nodeValue.trim();
+              if (trimmed && menuMap[trimmed]) {
+                cn.nodeValue = cn.nodeValue.replace(trimmed, menuMap[trimmed]);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 
   function getBookId() {
     var p = new URLSearchParams(window.location.search);
@@ -194,6 +121,7 @@
 
     var dialog = document.createElement('div');
     dialog.className = 'bibi-modal';
+    dialog.dir = getLangMeta().dir;
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'bibi-modal-title');
@@ -784,6 +712,7 @@
     // Notes panel
     var notesPanel = document.createElement('div');
     notesPanel.id = 'bibi-notes-panel';
+    notesPanel.dir = getLangMeta().dir;
     notesPanel.setAttribute('role', 'region');
     notesPanel.setAttribute('aria-label', t('notes'));
     stopAllBubbling(notesPanel);
@@ -1070,6 +999,7 @@
   function initBookSearch(searchFab, onBeforeOpen) {
     var bar = document.createElement('div');
     bar.id = 'bibi-search-bar';
+    bar.dir = getLangMeta().dir;
     bar.setAttribute('role', 'search');
     bar.setAttribute('aria-label', t('search'));
 
@@ -1279,6 +1209,7 @@
 
     var overlay = document.createElement('div');
     overlay.id = 'bibi-library-overlay';
+    overlay.dir = getLangMeta().dir;
     overlay.innerHTML =
       '<div class="bibi-lib-wrap">' +
         '<header class="bibi-lib-head" role="banner">' +
@@ -1290,7 +1221,7 @@
             '<input id="bibi-lib-search" class="bibi-lib-search" type="search" />' +
             '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button"></button>' +
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
-            '<button id="bibi-lib-lang-btn" class="bibi-lib-btn" type="button"></button>' +
+            '<select id="bibi-lib-lang-select" class="bibi-lib-btn"></select>' +
             '<button id="bibi-install-btn" class="bibi-lib-btn" type="button" style="display:none"></button>' +
             '<button id="bibi-import-btn" class="bibi-lib-btn" type="button" style="display:none"></button>' +
             '<input id="bibi-import-epub" type="file" accept=".epub,application/epub+zip" style="display:none" tabindex="-1" aria-hidden="true" />' +
@@ -1317,10 +1248,17 @@
     sortBtnEl.textContent = t('sortName');
     sortBtnEl.setAttribute('aria-label', t('sortName'));
 
-    var langBtn = document.getElementById('bibi-lib-lang-btn');
-    langBtn.textContent = getLang().toUpperCase();
-    langBtn.setAttribute('aria-label', t('langLabel'));
-    langBtn.title = t('langLabel');
+    var langSelect = document.getElementById('bibi-lib-lang-select');
+    langSelect.setAttribute('aria-label', t('langLabel'));
+    langSelect.title = t('langLabel');
+    var currentLang = getLang();
+    getLanguages().forEach(function (entry) {
+      var opt = document.createElement('option');
+      opt.value = entry.code;
+      opt.textContent = entry.name;
+      if (entry.code === currentLang) opt.selected = true;
+      langSelect.appendChild(opt);
+    });
 
     var installBtn = document.getElementById('bibi-install-btn');
     installBtn.textContent = t('installApp');
@@ -1339,10 +1277,12 @@
     document.getElementById('bibi-lib-theme-btn').addEventListener('click', cycleTheme);
     updateThemeButtons(getPref(THEME_KEY, 'bibi_theme', 'auto'));
 
-    langBtn.addEventListener('click', function () {
-      var next = getLang() === 'fr' ? 'en' : 'fr';
-      setPref(LANG_KEY, 'bibi_lang', next);
-      window.location.reload();
+    langSelect.addEventListener('change', function () {
+      var next = this.value;
+      if (I18N[next]) {
+        setPref(LANG_KEY, 'bibi_lang', next);
+        window.location.reload();
+      }
     });
 
     var deferredPrompt = null;
@@ -1514,7 +1454,7 @@
             card.href = '?book=' + encodeURIComponent(b.name);
             card.title = ti + (a ? ' — ' + a : '');
             card.style.backgroundColor = spineColor(b.name);
-            var d = new Date(b.mtime * 1000).toLocaleDateString(getLang() === 'fr' ? 'fr-FR' : 'en-US');
+            var d = new Date(b.mtime * 1000).toLocaleDateString(getLangMeta().locale);
 
             if (isSafeCoverPath(b.cover)) {
               var img = document.createElement('img');
@@ -1569,6 +1509,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     initReaderTools();
     initLibrary();
+    setTimeout(translateBibiMenus, 600);
+    setTimeout(translateBibiMenus, 1800);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }

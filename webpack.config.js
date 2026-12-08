@@ -73,6 +73,7 @@ const Config = {
             'bibi/covers/.htaccess',
             'bibi/resources/icons/**',
             'bibi/resources/fonts/**',
+            'bibi/resources/locales/**',
             'bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.js',
             'bibi/presets/*.js',
             'bibi-bookshelf/.htaccess',

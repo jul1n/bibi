@@ -18,7 +18,7 @@ A modernized, hardened, and slimmed-down fork of [Bibi v1.2.0](https://github.co
   * **Self-hosted accessible font**: **Atkinson Hyperlegible** (`.woff2` latin + latin-ext, 400/700, normal/italic, SIL OFL) bundled locally — zero external Google Fonts requests.
   * **In-book search**: match highlighting and previous/next navigation with automatic page switching in paged mode (`Bibi.focusOn`).
   * **Highlights & notes**: 4 highlight colors, attached notes, dedicated side panel, **Markdown (`.md`)** and **JSON (`.json`)** export.
-  * **Bilingual FR / EN UI** with auto-detection and manual switcher synced via `localStorage` + cookie.
+  * **Multilingual UI (12 languages)** centralized in `__src/bibi/resources/locales/translations.json` (FR, EN, ZH, ES, HI, AR with RTL, PT, RU, JA, DE, KO, IT) with auto-detection, built-in language selector, and translation of Bibi's native menus.
 * **100% Offline PWA (`bibi/sw.js` & `bibi/manifest.webmanifest`)**:
   * Installable on mobile and desktop (192px & 512px icons, built-in iOS install guide).
   * Service Worker (`bibi-reader-v15`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
