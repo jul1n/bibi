@@ -8,6 +8,7 @@ $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
 
 if (session_status() === PHP_SESSION_NONE) {
+    @session_cache_limiter('');
     @session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -293,7 +294,7 @@ if (!is_dir($cacheDir)) {
 if (is_dir($cacheDir) && !is_file($cacheDir . '/.htaccess')) {
     @file_put_contents(
         $cacheDir . '/.htaccess',
-        "Options -Indexes\n<FilesMatch \"\\.(?!(jpe?g|png|webp)$)[^.]+$\">\n    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Deny from all\n    </IfModule>\n</FilesMatch>\n",
+        "Options -Indexes\n<Files \"*\">\n    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Deny from all\n    </IfModule>\n</Files>\n<FilesMatch \"^[a-f0-9]{32}\\.jpg$\">\n    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n</FilesMatch>\n",
         LOCK_EX
     );
 }
@@ -308,6 +309,9 @@ if ($dir && is_dir($dir)) {
             if ($name === '.' || $name === '..' || $name[0] === '.') continue;
             if ($name === '__samples') continue;
             $path = $dir . DIRECTORY_SEPARATOR . $name;
+            $realPath = realpath($path);
+            if ($realPath === false || strpos($realPath, $dir . DIRECTORY_SEPARATOR) !== 0) continue;
+            $path = $realPath;
 
             $isZipEpub = is_file($path) && preg_match('/\.epub$/i', $name);
             $isDirEpub = is_dir($path) && is_file($path . DIRECTORY_SEPARATOR . 'META-INF' . DIRECTORY_SEPARATOR . 'container.xml');

@@ -10,12 +10,22 @@ Options -Indexes
     php_flag engine off
 </IfModule>
 
-<FilesMatch "\.(?!(jpe?g|png|webp)$)[^.]+$">
+<Files "*">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
     <IfModule !mod_authz_core.c>
         Order allow,deny
         Deny from all
+    </IfModule>
+</Files>
+
+<FilesMatch "^[a-f0-9]{32}\.jpg$">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
     </IfModule>
 </FilesMatch>

@@ -259,6 +259,19 @@
       if (e.key === 'Escape') {
         e.preventDefault();
         close(null);
+      } else if (e.key === 'Tab') {
+        var focusables = dialog.querySelectorAll('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])');
+        if (focusables.length) {
+          var first = focusables[0];
+          var last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       } else if (e.key === 'Enter' && inputEl && !opts.multiline) {
         e.preventDefault();
         close(inputEl.value);
@@ -433,18 +446,12 @@
     if (!el) return;
     try {
       var spreadBox = iframe ? iframe.closest('div.spread-box') : null;
-      if (spreadBox && !spreadBox.classList.contains('current')) {
-        var allSpreads = document.querySelectorAll('div.spread-box');
-        for (var s = 0; s < allSpreads.length; s++) {
-          if (allSpreads[s] === spreadBox) {
-            if (window.Bibi && window.Bibi.R && typeof window.Bibi.R.focusOn === 'function') {
-              window.Bibi.R.focusOn({ Destination: spreadBox });
-            } else {
-              spreadBox.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-            }
-            break;
-          }
-        }
+      if (window.Bibi && typeof window.Bibi.focusOn === 'function') {
+        window.Bibi.focusOn({ Destination: { Element: el } }).catch(function () {
+          if (spreadBox) spreadBox.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        });
+      } else if (spreadBox && !spreadBox.classList.contains('current')) {
+        spreadBox.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
       }
     } catch (e) {}
     try { el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }); } catch (e) { el.scrollIntoView(); }
@@ -1337,6 +1344,14 @@
     }
 
     var csrfToken = '';
+    var serverUploadEnabled = false;
+    function syncImportBtnVisibility() {
+      if (!importBtn) return;
+      var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
+      importBtn.style.display = (serverUploadEnabled && online) ? '' : 'none';
+    }
+    window.addEventListener('online', syncImportBtnVisibility);
+    window.addEventListener('offline', syncImportBtnVisibility);
 
     function uploadSanitizedEpub(file, token) {
       var status = document.getElementById('bibi-lib-status');
@@ -1408,9 +1423,8 @@
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
         if (data && typeof data.csrfToken === 'string') csrfToken = data.csrfToken;
-        if (data && data.uploadEnabled === true && importBtn) {
-          importBtn.style.display = '';
-        }
+        serverUploadEnabled = !!(data && data.uploadEnabled === true);
+        syncImportBtnVisibility();
 
         var books = (data && data.books) || [];
         var status = document.getElementById('bibi-lib-status');

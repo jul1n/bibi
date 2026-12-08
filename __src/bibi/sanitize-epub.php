@@ -60,6 +60,7 @@ if (!is_string($providedToken) || !hash_equals($expectedToken, trim($providedTok
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
 if (session_status() === PHP_SESSION_NONE) {
+    @session_cache_limiter('');
     @session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
@@ -163,7 +164,7 @@ if (!$opf) {
 if (isset($opf->manifest->item)) {
     $opfDir = dirname($opfPath);
     foreach ($opf->manifest->item as $item) {
-        $href = urldecode((string) $item['href']);
+        $href = urldecode((string) preg_replace('/[?#].*$/', '', (string) $item['href']));
         $full = ($opfDir === '.' || $opfDir === '') ? $href : $opfDir . '/' . $href;
         $full = preg_replace('#^\./#', '', $full);
         $parts = [];
@@ -198,6 +199,38 @@ function isDangerousUri(string $value, bool $allowSafeDataImage = false): bool {
         return true;
     }
     return false;
+}
+
+function sanitizeCssContent(string $css): string {
+    $css = stripStegoChars($css);
+    $css = (string) preg_replace('/@import\s+[^;]+;?/i', '', $css);
+    $css = (string) preg_replace('/expression\s*\([^)]*\)/i', '', $css);
+    $css = (string) preg_replace('/url\s*\(\s*[\'"]?\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?!image\/(?:png|jpe?g|gif|webp)))[^)]*\)/i', 'none', $css);
+    return $css;
+}
+
+function readZipEntryBounded(ZipArchive $zip, string $name, int $maxBytes): ?string {
+    $stream = $zip->getStream($name);
+    if (!is_resource($stream)) {
+        return null;
+    }
+    $buf = '';
+    $total = 0;
+    while (!feof($stream)) {
+        $chunk = fread($stream, 8192);
+        if ($chunk === false) {
+            fclose($stream);
+            return null;
+        }
+        $total += strlen($chunk);
+        if ($total > $maxBytes) {
+            fclose($stream);
+            return null;
+        }
+        $buf .= $chunk;
+    }
+    fclose($stream);
+    return $buf;
 }
 
 function sanitizeDomTree(DOMNode $node): void {
@@ -235,6 +268,17 @@ function sanitizeDomTree(DOMNode $node): void {
                 if ($rel !== 'stylesheet' || $href === '' || preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', $href)) {
                     $toRemove[] = $child;
                     continue;
+                }
+            }
+            if ($tag === 'style') {
+                $child->textContent = sanitizeCssContent((string) $child->textContent);
+                continue;
+            }
+            if ($tag === 'use') {
+                foreach (['href', 'xlink:href'] as $uAttr) {
+                    if ($child->hasAttribute($uAttr) && preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', trim($child->getAttribute($uAttr)))) {
+                        $child->removeAttribute($uAttr);
+                    }
                 }
             }
             if ($child->hasAttributes()) {
@@ -387,7 +431,17 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
         @unlink($tmpOut);
         failJson(413, 'EPUB entry exceeds uncompressed size limit');
     }
-    $totalUncompressed += $entrySize;
+
+    $remaining = BIBI_MAX_TOTAL_UNCOMPRESSED - $totalUncompressed;
+    $readCap = min(BIBI_MAX_ENTRY_UNCOMPRESSED, $remaining);
+    $data = readZipEntryBounded($inZip, $name, $readCap);
+    if ($data === null) {
+        $inZip->close();
+        $outZip->close();
+        @unlink($tmpOut);
+        failJson(413, 'EPUB entry unreadable or exceeds uncompressed size limit');
+    }
+    $totalUncompressed += strlen($data);
     if ($totalUncompressed > BIBI_MAX_TOTAL_UNCOMPRESSED) {
         $inZip->close();
         $outZip->close();
@@ -396,8 +450,6 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
     }
 
     $ext = strtolower(pathinfo($norm, PATHINFO_EXTENSION));
-    $data = $inZip->getFromIndex($i);
-    if (!is_string($data)) continue;
 
     if (in_array($ext, ['xhtml', 'html', 'htm', 'xml', 'opf', 'ncx', 'svg'], true)) {
         if ($ext !== 'opf' && $ext !== 'ncx' && !$isMetaInf) {
@@ -407,9 +459,7 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
             $data = (string) preg_replace('/<!--[\s\S]*?-->/', '', $data);
         }
     } elseif ($ext === 'css') {
-        $data = stripStegoChars($data);
-        // Strip dangerous CSS directives while avoiding naive comment regex that breaks strings
-        $data = (string) preg_replace('/@import\s+[^;]+;/i', '', $data);
+        $data = sanitizeCssContent($data);
     } elseif (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
         $newData = reencodeImage($data, $ext);
         if ($newData !== $data) $reencodedImages++;

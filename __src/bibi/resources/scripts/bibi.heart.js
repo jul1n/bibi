@@ -555,6 +555,7 @@ Bibi.openBook = (LayoutOption) => new Promise(resolve => {
     E.add('bibi:commands:move-by',     R.moveBy);
     E.add('bibi:commands:scroll-by',   R.scrollBy);
     E.add('bibi:commands:focus-on',    R.focusOn);
+    Bibi.focusOn = (Par) => R.focusOn(Par);
     E.add('bibi:commands:change-view', R.changeView);
     (Bibi.Dev && location.hostname != 'localhost') ? Bibi.createDevNote() : delete Bibi.createDevNote;
     /*
