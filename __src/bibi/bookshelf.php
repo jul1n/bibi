@@ -7,26 +7,6 @@ header('Cache-Control: no-cache, must-revalidate');
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
 
-if (session_status() === PHP_SESSION_NONE) {
-    @session_cache_limiter('');
-    @session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => $isHttps,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    @session_start();
-}
-
-if (empty($_SESSION['bibi_csrf_token']) || !is_string($_SESSION['bibi_csrf_token'])) {
-    try {
-        $_SESSION['bibi_csrf_token'] = bin2hex(random_bytes(32));
-    } catch (Throwable $e) {
-        $_SESSION['bibi_csrf_token'] = hash('sha256', uniqid('bibi', true) . microtime(true));
-    }
-}
-
 function getConfiguredUploadToken(): string {
     $envToken = getenv('BIBI_UPLOAD_TOKEN');
     if (is_string($envToken) && trim($envToken) !== '') {
@@ -40,6 +20,42 @@ function getConfiguredUploadToken(): string {
         }
     }
     return '';
+}
+
+function freeImage($img): void {
+    // imagedestroy() is a no-op since PHP 8.0 and deprecated since PHP 8.5.
+    if (PHP_VERSION_ID < 80000) {
+        imagedestroy($img);
+    }
+}
+
+/**
+ * A session (and its CSRF token) is only needed when server upload is enabled:
+ * otherwise the listing stays cookie-less and does not lock a session file.
+ */
+function getCsrfToken(bool $isHttps): string {
+    if (session_status() === PHP_SESSION_NONE) {
+        @session_cache_limiter('');
+        @session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => $isHttps,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        @session_start();
+    }
+    if (empty($_SESSION['bibi_csrf_token']) || !is_string($_SESSION['bibi_csrf_token'])) {
+        try {
+            $_SESSION['bibi_csrf_token'] = bin2hex(random_bytes(32));
+        } catch (Throwable $e) {
+            $_SESSION['bibi_csrf_token'] = hash('sha256', uniqid('bibi', true) . microtime(true));
+        }
+    }
+    $token = (string) $_SESSION['bibi_csrf_token'];
+    // Release the session lock right away: the scan below can be slow.
+    session_write_close();
+    return $token;
 }
 
 function safeLoadXml(string $xml) {
@@ -104,17 +120,17 @@ function saveThumbnail(string $rawBytes, string $destPath): bool {
         $white = imagecolorallocate($dst, 255, 255, 255);
         imagefill($dst, 0, 0, $white);
         imagecopyresampled($dst, $img, 0, 0, 0, 0, $newW, $newH, $w, $h);
-        imagedestroy($img);
+        freeImage($img);
         $img = $dst;
     }
 
     $tmp = @tempnam(dirname($destPath), '.cov_');
     if ($tmp === false) {
-        imagedestroy($img);
+        freeImage($img);
         return false;
     }
     $ok = @imagejpeg($img, $tmp, 82);
-    imagedestroy($img);
+    freeImage($img);
     if (!$ok) {
         @unlink($tmp);
         return false;
@@ -376,8 +392,9 @@ if ($dir && is_dir($dir)) {
     });
 }
 
+$uploadEnabled = getConfiguredUploadToken() !== '';
 echo json_encode([
     'books' => $books,
-    'uploadEnabled' => getConfiguredUploadToken() !== '',
-    'csrfToken' => $_SESSION['bibi_csrf_token'],
+    'uploadEnabled' => $uploadEnabled,
+    'csrfToken' => $uploadEnabled ? getCsrfToken($isHttps) : '',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

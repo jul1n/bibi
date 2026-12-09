@@ -1,4 +1,6 @@
-const RangeLoader = new (require('./on-the-fly.bibi-zip-loader.js'))({ url: S['book'], worker: document.currentScript.src.replace(/\.js$/, '.bibi-zip-loader.worker.js') });
+import ZipLoader from './bibi-zip-loader/loader.js';
+
+const RangeLoader = new ZipLoader({ url: S['book'], worker: document.currentScript.src.replace(/\.js$/, '.bibi-zip-loader.worker.js') });
 
 Bibi.x({
 

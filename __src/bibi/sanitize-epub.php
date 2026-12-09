@@ -41,6 +41,46 @@ function safeLoadXml(string $xml) {
     return $doc;
 }
 
+const BIBI_MAX_AUTH_FAILURES = 10;
+const BIBI_AUTH_FAILURE_WINDOW = 900; // 15 minutes
+
+function freeImage($img): void {
+    // imagedestroy() is a no-op since PHP 8.0 and deprecated since PHP 8.5.
+    if (PHP_VERSION_ID < 80000) {
+        imagedestroy($img);
+    }
+}
+
+/**
+ * Per-IP counter of failed authentication attempts, kept in the system temp dir.
+ * Only REMOTE_ADDR is used: forwarded headers can be forged by the client.
+ */
+function authFailureFile(): string {
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'bibi-auth-' . hash('sha256', $ip) . '.json';
+}
+
+function recentAuthFailures(): array {
+    $raw = @file_get_contents(authFailureFile());
+    $list = is_string($raw) ? json_decode($raw, true) : null;
+    if (!is_array($list)) return [];
+    $since = time() - BIBI_AUTH_FAILURE_WINDOW;
+    return array_values(array_filter($list, static function ($ts) use ($since): bool {
+        return is_int($ts) && $ts > $since;
+    }));
+}
+
+function recordAuthFailure(): void {
+    $list = recentAuthFailures();
+    $list[] = time();
+    @file_put_contents(authFailureFile(), json_encode(array_slice($list, -50)), LOCK_EX);
+}
+
+function clearAuthFailures(): void {
+    $file = authFailureFile();
+    if (is_file($file)) @unlink($file);
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     failJson(405, 'Method not allowed');
 }
@@ -51,8 +91,14 @@ if ($expectedToken === '') {
     failJson(403, 'Server upload is disabled (configure BIBI_UPLOAD_TOKEN or .bibi-secret.php)');
 }
 
+if (count(recentAuthFailures()) >= BIBI_MAX_AUTH_FAILURES) {
+    header('Retry-After: ' . BIBI_AUTH_FAILURE_WINDOW);
+    failJson(429, 'Too many failed attempts, try again later');
+}
+
 $providedToken = $_SERVER['HTTP_X_BIBI_TOKEN'] ?? ($_POST['token'] ?? '');
 if (!is_string($providedToken) || !hash_equals($expectedToken, trim($providedToken))) {
+    recordAuthFailure();
     failJson(401, 'Unauthorized');
 }
 
@@ -73,8 +119,10 @@ if (session_status() === PHP_SESSION_NONE) {
 $expectedCsrf = $_SESSION['bibi_csrf_token'] ?? '';
 $providedCsrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
 if (!is_string($expectedCsrf) || $expectedCsrf === '' || !is_string($providedCsrf) || !hash_equals($expectedCsrf, $providedCsrf)) {
+    recordAuthFailure();
     failJson(403, 'Invalid CSRF token');
 }
+clearAuthFailures();
 
 // 3. Upload presence and size validation
 if (empty($_FILES['epub']) || !isset($_FILES['epub']['error']) || $_FILES['epub']['error'] !== UPLOAD_ERR_OK) {
@@ -93,6 +141,10 @@ if ($origSize <= 0 || $origSize > BIBI_MAX_UPLOAD_BYTES) {
 
 if (!class_exists('ZipArchive')) {
     failJson(500, 'ZipArchive unavailable');
+}
+// Fail closed: without DOMDocument the markup cannot be sanitized.
+if (!class_exists('DOMDocument')) {
+    failJson(500, 'DOM extension unavailable: cannot sanitize EPUB content');
 }
 
 $bookshelfDir = realpath(__DIR__ . '/../bibi-bookshelf');
@@ -151,6 +203,7 @@ if (!is_array($opfStat) || ($opfStat['size'] ?? 0) > 5 * 1024 * 1024) {
 }
 
 $allowedManifest = [strtolower($opfPath) => true];
+$manifestTypes = []; // lower-cased path => declared media-type
 $opfRaw = $inZip->getFromName($opfPath);
 if (!is_string($opfRaw)) {
     $inZip->close();
@@ -173,8 +226,64 @@ if (isset($opf->manifest->item)) {
             if ($seg === '..') array_pop($parts);
             else $parts[] = $seg;
         }
-        $allowedManifest[strtolower(implode('/', $parts))] = true;
+        $key = strtolower(implode('/', $parts));
+        $allowedManifest[$key] = true;
+        $manifestTypes[$key] = strtolower(trim((string) $item['media-type']));
     }
+}
+
+/** Files allowed under META-INF/ by the EPUB OCF specification. Anything else there is dropped. */
+const BIBI_META_INF_ALLOWED = [
+    'meta-inf/container.xml' => true,
+    'meta-inf/encryption.xml' => true,
+    'meta-inf/manifest.xml' => true,
+    'meta-inf/metadata.xml' => true,
+    'meta-inf/rights.xml' => true,
+    'meta-inf/signatures.xml' => true,
+    'meta-inf/com.apple.ibooks.display-options.xml' => true,
+];
+
+const BIBI_MARKUP_EXTENSIONS = ['xhtml', 'xht', 'html', 'htm', 'xml', 'svg', 'smil', 'mathml', 'mml'];
+const BIBI_XML_MARKUP_EXTENSIONS = ['xhtml', 'xht', 'xml', 'svg', 'smil', 'mathml', 'mml'];
+const BIBI_SCRIPT_EXTENSIONS = ['js', 'mjs', 'cjs', 'jsm'];
+
+/**
+ * Decides how an entry must be handled, from its declared media-type, its extension
+ * AND its content: an extension or a media-type can lie, the bytes cannot.
+ * Returns one of: 'opf', 'meta', 'markup-xml', 'markup-html', 'css', 'image', 'drop', 'binary'.
+ */
+function classifyEntry(string $norm, string $mediaType, string $data, string $opfPath): string {
+    $lower = strtolower($norm);
+    $ext = strtolower(pathinfo($norm, PATHINFO_EXTENSION));
+
+    if (strpos($lower, 'meta-inf/') === 0) {
+        return isset(BIBI_META_INF_ALLOWED[$lower]) ? 'meta' : 'drop';
+    }
+    if ($lower === strtolower($opfPath) || $mediaType === 'application/x-dtbncx+xml' || ($ext === 'ncx' && $mediaType === '')) {
+        return 'opf';
+    }
+    if (in_array($ext, BIBI_SCRIPT_EXTENSIONS, true) || preg_match('#(?:java|ecma)script#', $mediaType)) {
+        return 'drop';
+    }
+    $isCss = $mediaType === 'text/css' || $ext === 'css';
+    $declaredHtml = $mediaType === 'text/html' || in_array($ext, ['html', 'htm'], true);
+    $declaredXml = in_array($mediaType, ['application/xhtml+xml', 'image/svg+xml', 'application/xml', 'text/xml', 'application/smil+xml', 'application/mathml+xml'], true)
+        || in_array($ext, BIBI_XML_MARKUP_EXTENSIONS, true);
+    // Content sniffing: anything that starts like markup is treated as markup,
+    // whatever its name or declared type (e.g. HTML hidden in "cover.png"),
+    // so it cannot slip through unsanitized.
+    $head = ltrim(substr($data, 0, 1024), "\xEF\xBB\xBF \t\r\n");
+    $looksLikeMarkup = $head !== '' && $head[0] === '<';
+    if ($looksLikeMarkup && !$isCss) {
+        return ($declaredHtml && !$declaredXml) ? 'markup-html' : 'markup-xml';
+    }
+    if ($declaredXml) return 'markup-xml';
+    if ($declaredHtml) return 'markup-html';
+    if ($isCss) return 'css';
+    if (in_array($mediaType, ['image/png', 'image/jpeg', 'image/webp'], true) || in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+        return 'image';
+    }
+    return 'binary';
 }
 
 /**
@@ -233,14 +342,24 @@ function readZipEntryBounded(ZipArchive $zip, string $name, int $maxBytes): ?str
     return $buf;
 }
 
-function sanitizeDomTree(DOMNode $node): void {
+function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
     static $blockedTags = [
         'script' => true, 'iframe' => true, 'frame' => true, 'frameset' => true,
         'object' => true, 'embed' => true, 'applet' => true, 'base' => true,
         'form' => true, 'input' => true, 'button' => true, 'textarea' => true,
         'select' => true, 'foreignobject' => true, 'animate' => true, 'set' => true,
         'animatemotion' => true, 'animatetransform' => true, 'handler' => true,
+        // Elements whose content browsers parse differently from libxml
+        // (raw text / foreign content): classic mutation-XSS vectors.
+        'noscript' => true, 'template' => true, 'noembed' => true, 'noframes' => true,
+        'xmp' => true, 'plaintext' => true, 'listing' => true, 'portal' => true,
     ];
+    // MathML is legitimate in EPUB 3 (XHTML), but in HTML serialization it is a
+    // known mutation-XSS vector (<math><mtext><table><mglyph><style>...).
+    static $htmlOnlyBlockedTags = ['math' => true];
+    // Raw-text elements kept: their text must never contain "<", otherwise a browser
+    // parsing the HTML serialization (e.g. <svg><style>) could see new tags in it.
+    static $rawTextTags = ['style' => true, 'title' => true];
     static $uriAttrs = [
         'href' => false, 'xlink:href' => false, 'src' => true, 'poster' => true,
         'action' => false, 'formaction' => false, 'background' => true, 'data' => false,
@@ -248,13 +367,15 @@ function sanitizeDomTree(DOMNode $node): void {
 
     $toRemove = [];
     for ($child = $node->firstChild; $child !== null; $child = $child->nextSibling) {
-        if ($child instanceof DOMComment) {
+        // Comments, and processing instructions: an xml-stylesheet PI of type text/xsl
+        // would let an XSLT generate scripts after sanitization.
+        if ($child instanceof DOMComment || $child instanceof DOMProcessingInstruction) {
             $toRemove[] = $child;
             continue;
         }
         if ($child instanceof DOMElement) {
             $tag = strtolower($child->localName ?? $child->tagName);
-            if (isset($blockedTags[$tag])) {
+            if (isset($blockedTags[$tag]) || ($htmlMode && isset($htmlOnlyBlockedTags[$tag]))) {
                 $toRemove[] = $child;
                 continue;
             }
@@ -270,9 +391,11 @@ function sanitizeDomTree(DOMNode $node): void {
                     continue;
                 }
             }
-            if ($tag === 'style') {
-                $child->textContent = sanitizeCssContent((string) $child->textContent);
-                continue;
+            if (isset($rawTextTags[$tag])) {
+                $text = (string) $child->textContent;
+                if ($tag === 'style') $text = sanitizeCssContent($text);
+                $child->textContent = str_replace('<', '', $text);
+                if ($tag === 'style') continue;
             }
             if ($tag === 'use') {
                 foreach (['href', 'xlink:href'] as $uAttr) {
@@ -298,7 +421,7 @@ function sanitizeDomTree(DOMNode $node): void {
                     $child->removeAttribute($rmAttr);
                 }
             }
-            sanitizeDomTree($child);
+            sanitizeDomTree($child, $htmlMode);
         }
     }
     foreach ($toRemove as $rm) {
@@ -308,13 +431,23 @@ function sanitizeDomTree(DOMNode $node): void {
     }
 }
 
-function sanitizeMarkupContent(string $raw, bool $isXml): string {
+/**
+ * Returns the sanitized markup, or null when it cannot be sanitized (fail closed:
+ * the caller must reject the file rather than keep it as is).
+ */
+function sanitizeMarkupContent(string $raw, bool $isXml): ?string {
     $raw = stripStegoChars($raw);
+    if (trim($raw) === '') {
+        return '';
+    }
     if (!class_exists('DOMDocument')) {
-        return $raw;
+        return null;
     }
     // Strip DOCTYPE / ENTITY declarations before DOM loading
-    $cleanInput = (string) preg_replace('/<!DOCTYPE[^>]*>/i', '', $raw);
+    $cleanInput = (string) preg_replace('/<!DOCTYPE[^>\[]*(\[[\s\S]*?\])?\s*>/i', '', $raw);
+    if (preg_match('/<!ENTITY\b/i', $cleanInput)) {
+        return null;
+    }
 
     $prev = libxml_use_internal_errors(true);
     $dom = new DOMDocument();
@@ -333,10 +466,10 @@ function sanitizeMarkupContent(string $raw, bool $isXml): string {
     libxml_use_internal_errors($prev);
 
     if (!$loaded) {
-        return $raw;
+        return null;
     }
 
-    sanitizeDomTree($dom);
+    sanitizeDomTree($dom, !$isXml);
     if ($isXml) {
         $out = $dom->saveXML();
     } else {
@@ -345,10 +478,58 @@ function sanitizeMarkupContent(string $raw, bool $isXml): string {
             $out = str_replace('<?xml encoding="utf-8" ?>', '', $out);
         }
     }
-    return is_string($out) && $out !== '' ? $out : $raw;
+    return is_string($out) && $out !== '' ? $out : null;
 }
 
-function reencodeImage(string $raw, string $ext): string {
+/**
+ * OPF, NCX and META-INF files: their own vocabularies are kept intact, but any
+ * XHTML / SVG / MathML element (never legitimate there, potentially scriptable when
+ * the file is rendered), event attribute, comment or processing instruction is removed.
+ * Returns null when the file is not well-formed XML (fail closed).
+ */
+function sanitizeStructuralXml(string $raw): ?string {
+    $raw = stripStegoChars($raw);
+    if (trim($raw) === '') return '';
+    if (preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $raw)) {
+        $raw = (string) preg_replace('/<!DOCTYPE[^>\[]*(\[[\s\S]*?\])?\s*>/i', '', $raw);
+        if (preg_match('/<!ENTITY\b/i', $raw)) return null;
+    }
+    $prev = libxml_use_internal_errors(true);
+    $dom = new DOMDocument();
+    $dom->resolveExternals = false;
+    $dom->substituteEntities = false;
+    $loaded = @$dom->loadXML($raw, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    if (!$loaded) return null;
+
+    static $foreignNs = [
+        'http://www.w3.org/1999/xhtml' => true,
+        'http://www.w3.org/2000/svg' => true,
+        'http://www.w3.org/1998/Math/MathML' => true,
+    ];
+    $xpath = new DOMXPath($dom);
+    $toRemove = [];
+    foreach ($xpath->query('//comment() | //processing-instruction()') as $n) $toRemove[] = $n;
+    foreach ($xpath->query('//*') as $el) {
+        if ($el->namespaceURI !== null && isset($foreignNs[$el->namespaceURI])) {
+            $toRemove[] = $el;
+            continue;
+        }
+        $attrs = [];
+        foreach ($el->attributes as $attr) {
+            if (stripos($attr->nodeName, 'on') === 0) $attrs[] = $attr->nodeName;
+        }
+        foreach ($attrs as $a) $el->removeAttribute($a);
+    }
+    foreach ($toRemove as $n) {
+        if ($n->parentNode) $n->parentNode->removeChild($n);
+    }
+    $out = $dom->saveXML();
+    return is_string($out) && $out !== '' ? $out : null;
+}
+
+function reencodeImage(string $raw): string {
     if (!function_exists('imagecreatefromstring') || !function_exists('getimagesizefromstring')) {
         return $raw;
     }
@@ -362,6 +543,9 @@ function reencodeImage(string $raw, string $ext): string {
     if ($w <= 0 || $h <= 0 || $w > 8000 || $h > 8000 || ($w * $h) > 40000000) {
         return $raw;
     }
+    // Output format follows the real content, not the file name.
+    $ext = [IMAGETYPE_PNG => 'png', IMAGETYPE_JPEG => 'jpg', IMAGETYPE_WEBP => 'webp'][(int) ($meta[2] ?? 0)] ?? '';
+    if ($ext === '') return $raw;
     $img = @imagecreatefromstring($raw);
     if ($img === false) return $raw;
 
@@ -379,7 +563,7 @@ function reencodeImage(string $raw, string $ext): string {
         $ok = @imagewebp($img, null, 82);
     }
     $out = ob_get_clean();
-    imagedestroy($img);
+    freeImage($img);
     return ($ok && is_string($out) && strlen($out) > 0) ? $out : $raw;
 }
 
@@ -418,7 +602,7 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
     }
 
     $isMetaInf = stripos($norm, 'META-INF/') === 0;
-    if (!empty($allowedManifest) && !$isMetaInf && empty($allowedManifest[strtolower($norm)])) {
+    if ($isMetaInf ? !isset(BIBI_META_INF_ALLOWED[strtolower($norm)]) : empty($allowedManifest[strtolower($norm)])) {
         $strippedFiles++;
         continue;
     }
@@ -449,22 +633,36 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
         failJson(413, 'EPUB exceeds total uncompressed size limit');
     }
 
-    $ext = strtolower(pathinfo($norm, PATHINFO_EXTENSION));
-
-    if (in_array($ext, ['xhtml', 'html', 'htm', 'xml', 'opf', 'ncx', 'svg'], true)) {
-        if ($ext !== 'opf' && $ext !== 'ncx' && !$isMetaInf) {
-            $data = sanitizeMarkupContent($data, in_array($ext, ['xhtml', 'xml', 'svg'], true));
-        } else {
-            $data = stripStegoChars($data);
-            $data = (string) preg_replace('/<!--[\s\S]*?-->/', '', $data);
-        }
-    } elseif ($ext === 'css') {
-        $data = sanitizeCssContent($data);
-    } elseif (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-        $newData = reencodeImage($data, $ext);
-        if ($newData !== $data) $reencodedImages++;
-        $data = $newData;
+    $kind = classifyEntry($norm, $manifestTypes[strtolower($norm)] ?? '', $data, $opfPath);
+    $clean = $data;
+    switch ($kind) {
+        case 'drop':
+            $strippedFiles++;
+            continue 2;
+        case 'opf':
+        case 'meta':
+            $clean = sanitizeStructuralXml($data);
+            break;
+        case 'markup-xml':
+        case 'markup-html':
+            $clean = sanitizeMarkupContent($data, $kind === 'markup-xml');
+            break;
+        case 'css':
+            $clean = sanitizeCssContent($data);
+            break;
+        case 'image':
+            $clean = reencodeImage($data);
+            if ($clean !== $data) $reencodedImages++;
+            break;
     }
+    if ($clean === null) {
+        // Fail closed: a file that cannot be sanitized rejects the whole book.
+        $inZip->close();
+        $outZip->close();
+        @unlink($tmpOut);
+        failJson(422, 'Cannot sanitize EPUB entry: ' . substr($norm, 0, 200));
+    }
+    $data = $clean;
 
     $outZip->addFromString($norm, $data);
     if (method_exists($outZip, 'setCompressionName')) {

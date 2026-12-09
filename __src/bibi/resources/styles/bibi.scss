@@ -7,7 +7,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url('~material-icons/iconfont/MaterialIcons-Regular.woff2') format('woff2');
+  src: url('fonts/MaterialIcons-Regular.woff2') format('woff2');
 }
 .material-icons {
   font-family: 'Material Icons';
@@ -33,5 +33,5 @@
  */
 
 $images-path: './images';
-@import "#globals";
+@import "hash-globals";
 @import "@parts";

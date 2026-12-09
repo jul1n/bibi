@@ -97,6 +97,79 @@ import I18N from '../locales/translations.json';
     }
   }
 
+  /**
+   * Translates a Bibi label (HTML with author-controlled markup such as
+   * <span class="non-visual-in-label">Font Size:</span> Large <small>(default)</small>)
+   * segment by segment, keeping the markup.
+   */
+  function translateBibiLabel(html) {
+    var menuMap = t('menu');
+    if (typeof html !== 'string' || !html || !menuMap || typeof menuMap !== 'object') return html;
+    if (menuMap[html]) return menuMap[html];
+    return html.split(/(<[^>]+>)/).map(function (part) {
+      if (!part || part.charAt(0) === '<') return part;
+      var trimmed = part.trim();
+      if (!trimmed) return part;
+      var tr = menuMap[trimmed];
+      if (!tr) {
+        var m = trimmed.match(/^Bookmark #(\d+)$/);
+        if (m && menuMap.Bookmark) tr = menuMap.Bookmark + ' #' + m[1];
+      }
+      return tr ? part.replace(trimmed, tr) : part;
+    }).join('');
+  }
+
+  /**
+   * Bibi only knows English and Japanese: hook its label resolution so that every
+   * label, including those swapped when a button changes state, uses the reader's
+   * language. Installed before Bibi builds its interface (on DOMContentLoaded).
+   */
+  (function hookBibiLabels() {
+    var I = window.I, O = window.O;
+    if (!I || !I.distillLabels || typeof I.distillLabels.distillLanguage !== 'function' || !O) return;
+    if (getLang() === 'en') return;
+    var original = I.distillLabels.distillLanguage;
+    I.distillLabels.distillLanguage = function (label) {
+      var out = original.apply(this, arguments);
+      if (out && typeof out[O.Language] === 'string') {
+        var base = typeof out['default'] === 'string' ? out['default'] : out[O.Language];
+        var tr = translateBibiLabel(base);
+        if (tr !== base) out[O.Language] = tr;
+      }
+      return out;
+    };
+  })();
+
+  /** Every page of the book lives in an <iframe>: give each one an accessible name. */
+  function titleBookFrames() {
+    var frames = document.querySelectorAll('#bibi-main iframe.item');
+    for (var i = 0; i < frames.length; i++) {
+      var title = t('bookPage') + ' ' + (i + 1);
+      if (frames[i].getAttribute('title') !== title) frames[i].setAttribute('title', title);
+    }
+  }
+
+  /** Skip link: first focusable element, jumps over the menus straight to the book. */
+  function addSkipLink() {
+    if (document.getElementById('bibi-skip-link')) return;
+    var link = document.createElement('a');
+    link.id = 'bibi-skip-link';
+    link.href = '#bibi-main';
+    link.textContent = t('skipToBook');
+    link.addEventListener('click', function (e) {
+      var main = document.getElementById('bibi-main');
+      if (!main) return;
+      e.preventDefault();
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.focus();
+    });
+    document.body.insertBefore(link, document.body.firstChild);
+    // #bibi-info is a no-script fallback that Bibi collapses to 0 x 0 px:
+    // its links must not receive an invisible keyboard focus.
+    var info = document.getElementById('bibi-info');
+    if (info) info.inert = true;
+  }
+
   function getBookId() {
     var p = new URLSearchParams(window.location.search);
     return p.get('book') || (document.body && document.body.getAttribute('data-bibi-book')) || '';
@@ -1507,6 +1580,19 @@ import I18N from '../locales/translations.json';
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    addSkipLink();
+    if (window.MutationObserver) {
+      var framesTimer = null;
+      new MutationObserver(function () {
+        clearTimeout(framesTimer);
+        framesTimer = setTimeout(function () {
+          titleBookFrames();
+          // Bibi prepends its own elements to <body>: keep the skip link first in tab order.
+          var skip = document.getElementById('bibi-skip-link');
+          if (skip && document.body.firstElementChild !== skip) document.body.insertBefore(skip, document.body.firstChild);
+        }, 100);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
     initReaderTools();
     initLibrary();
     setTimeout(translateBibiMenus, 600);

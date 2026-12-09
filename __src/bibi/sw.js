@@ -1,4 +1,10 @@
-const CACHE_NAME = 'bibi-reader-v16';
+const CACHE_NAME = 'bibi-reader-v17';
+// Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
+// origin's storage quota is shared. Only the most recently opened books are kept
+// for offline reading.
+const BOOKS_CACHE_NAME = 'bibi-books-v1';
+const MAX_CACHED_BOOKS = 3;
+const MAX_CACHED_BOOK_BYTES = 60 * 1024 * 1024;
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -41,11 +47,41 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== BOOKS_CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
+
+async function cacheBook(request, response) {
+  // Partial (206) responses cannot be stored; huge files are not worth it.
+  if (response.status !== 200) return;
+  const length = Number(response.headers.get('Content-Length') || 0);
+  if (length > MAX_CACHED_BOOK_BYTES) return;
+  const cache = await caches.open(BOOKS_CACHE_NAME);
+  // Delete then put, so that the key order reflects the last use (LRU).
+  await cache.delete(request, { ignoreSearch: true });
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  for (let i = 0; i < keys.length - MAX_CACHED_BOOKS; i++) {
+    await cache.delete(keys[i]);
+  }
+}
+
+async function networkFirstBook(request) {
+  try {
+    const response = await fetch(request);
+    if (response && response.ok && response.type === 'basic') {
+      cacheBook(request, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch (err) {
+    const cache = await caches.open(BOOKS_CACHE_NAME);
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    throw err;
+  }
+}
 
 async function networkFirstAndCache(request) {
   const cache = await caches.open(CACHE_NAME);
@@ -71,10 +107,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  if (url.pathname.endsWith('.epub')) {
+    // Range requests (on-the-fly extraction) go straight to the network.
+    if (event.request.headers.has('Range')) return;
+    event.respondWith(networkFirstBook(event.request));
+    return;
+  }
+
   const isDynamic =
     event.request.mode === 'navigate' ||
     url.pathname.endsWith('bookshelf.php') ||
-    url.pathname.endsWith('.epub') ||
     url.pathname.includes('/covers/');
 
   if (isDynamic) {

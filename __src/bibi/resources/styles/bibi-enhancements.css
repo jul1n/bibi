@@ -633,3 +633,49 @@ textarea.bibi-modal-input {
     animation: none !important;
   }
 }
+
+/* --- Accessibility: keyboard access to Bibi's own menus ------------------- */
+#bibi-menu .bibi-button:focus-visible,
+#bibi-subpanels .bibi-button:focus-visible,
+.bibi-subpanel .bibi-button:focus-visible,
+#bibi-panel .bibi-button:focus-visible,
+#bibi-panel a:focus-visible,
+#bibi-slider .bibi-button:focus-visible {
+  outline: 3px solid var(--bibi-accent, #8b3a2b);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* The menu bar only shows its buttons on mouse hover: show them on keyboard focus too. */
+#bibi-menu:focus-within ul.bibi-buttongroup,
+#bibi-menu:focus-within ul.bibi-buttongroup.sticky {
+  opacity: 1 !important;
+}
+
+/* Skip link: hidden until focused. */
+#bibi-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2147483647;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: var(--bibi-surface, #fff);
+  color: var(--bibi-text, #111);
+  border: 2px solid var(--bibi-accent, #8b3a2b);
+  font-size: 14px;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+#bibi-skip-link:focus,
+#bibi-skip-link:focus-visible {
+  transform: none;
+  outline: none;
+}
+
+/* Target size (WCAG 2.5.8): reader tools at least 24 x 24 px, 28 px high. */
+#bibi-reader-tools button,
+#bibi-search-bar button,
+#bibi-sel-popover button {
+  min-height: 28px;
+  min-width: 28px;
+}

@@ -1,6 +1,6 @@
 /*!
  *                                                                                                                         (℠)
- *  # Webpack Config for Bibi
+ *  # Webpack Config for Bibi (webpack 5)
  *
  */
 
@@ -10,31 +10,38 @@ const Webpack = require('webpack');
 const fs = require('fs');
 const Path = require('path'), resolvePath = (..._) => Path.resolve(__dirname, _.join('/'));
 
-const Package = require('./package.json');
 const Bibi = require('./bibi.info.js');
 
-const HardSourcePlugin = require('hard-source-webpack-plugin');
-const FixStyleOnlyEntriesPlugin = require('webpack-fix-style-only-entries');
+const RemoveEmptyScriptsPlugin = require('webpack-remove-empty-scripts');
 const MiniCSSExtractPlugin = require('mini-css-extract-plugin');
-const StringReplacePlugin = require('string-replace-webpack-plugin');
 const TerserPlugin = require('terser-webpack-plugin');
-const CopyPlugin = require('copy-webpack-plugin')
+const CopyPlugin = require('copy-webpack-plugin');
 const BrowserSyncPlugin = require('browser-sync-webpack-plugin');
 
-const BrowsersList = ['last 2 versions', 'not dead', 'not IE 11'];
+const ReplaceLoader = resolvePath('build/replace-loader.js');
 
 const IsDev = (Bibi.Arguments['mode'] === 'development');
+const IsWatching = !!Bibi.Arguments['watch'];
+
+// Targets come from "browserslist" in package.json (modern browsers only: no transpilation, no polyfill).
 
 const Config = {
     mode: IsDev ? 'development' : 'production',
-    stats: 'errors-warnings',//IsDev ? 'errors-warnings' : 'normal',
-    performance: { maxEntrypointSize: 1000000, maxAssetSize: 1000000, hints: false  },
+    target: 'browserslist',
+    stats: 'errors-warnings',
+    performance: { maxEntrypointSize: 1000000, maxAssetSize: 1000000, hints: false },
     optimization: { minimizer: [] },
-    output: { path: resolvePath(Bibi.ForPack ? Bibi.ARCHIVETMP : Bibi.DIST), filename: '[name].js' },
+    output: {
+        path: resolvePath(Bibi.ForPack ? Bibi.ARCHIVETMP : Bibi.DIST),
+        filename: '[name].js',
+        publicPath: '',
+        globalObject: 'self'
+    },
     entry: (PathLists => { const Entries = {};
         for(const SrcDir in PathLists) PathLists[SrcDir].forEach(P => {
-            const scssCandidate = resolvePath(SrcDir, P.replace(/\.css$/, '.scss'));
-            Entries[P.replace(/\.js$/, '')] = (P.endsWith('.css') && fs.existsSync(scssCandidate)) ? scssCandidate : resolvePath(SrcDir, P);
+            const [Out, Src] = Array.isArray(P) ? P : [P, P];
+            const scssCandidate = resolvePath(SrcDir, Src.replace(/\.css$/, '.scss'));
+            Entries[Out.replace(/\.js$/, '')] = (Src.endsWith('.css') && fs.existsSync(scssCandidate)) ? scssCandidate : resolvePath(SrcDir, Src);
         });
         return Entries;
     })({
@@ -43,6 +50,7 @@ const Config = {
             'bibi/extensions/epubcfi.js',
             'bibi/extensions/extractor/at-once.js',
             'bibi/extensions/extractor/on-the-fly.js',
+            ['bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.js', 'bibi/extensions/extractor/bibi-zip-loader/worker.js'],
             'bibi/extensions/sanitizer.js',
             'bibi/resources/scripts/bibi.js',
             'bibi/resources/scripts/bibi-enhancements.js',
@@ -54,95 +62,83 @@ const Config = {
             'bib/i.js'
         ]
     }),
-    plugins: (PathLists => { const Patterns = [];
-        for(const SrcDir in PathLists) if(PathLists[SrcDir].length) PathLists[SrcDir].forEach(P => Patterns.push({
-            context: resolvePath(SrcDir),
-            from: P,
-            to: P.includes('*') ? '.' : P,
-            toType: P.includes('*') ? 'dir' : 'file'
-        }));
-        return [new CopyPlugin(Patterns)]; // for CopyWebpackPlugin v5.1.1
-    //  return [new CopyPlugin({ patterns: Patterns })]; // for CopyWebpackPlugin v6.x.x
-    })({
-        [Bibi.SRC]: [
-            'bibi/*.html',
-            'bibi/*.php',
-            'bibi/.htaccess',
-            'bibi/.bibi-secret.php.example',
-            'bibi/sw.js',
-            'bibi/manifest.webmanifest',
-            'bibi/covers/.htaccess',
-            'bibi/resources/icons/**',
-            'bibi/resources/fonts/**',
-            'bibi/resources/locales/**',
-            'bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.js',
-            'bibi/presets/*.js',
-            'bibi-bookshelf/.htaccess',
-            'bibi-bookshelf/__samples/**/*.epub',
-            'bibi-demo/**/*.html'
-        ],
-        [Bibi.SRCBC]: !Bibi.WithBCK ? [] : [
-            'bib/i/*.html',
-            'README.BackCompatKit.md'
-        ],
-        '.': [
-            'LICENSE',
-            'README.md'
-        ]
-    }).concat([
-        new FixStyleOnlyEntriesPlugin({ extensions: ['scss', 'css'] }),
-        new MiniCSSExtractPlugin({ filename: '[name]' }),
-        new BrowserSyncPlugin(require('./bs-config.js'), { reload: true, injectCss: true }),
-        new StringReplacePlugin()
-    ]),
+    plugins: [
+        new CopyPlugin({ patterns: (PathLists => { const Patterns = [];
+            for(const SrcDir in PathLists) PathLists[SrcDir].forEach(P => { const [From, To] = Array.isArray(P) ? P : [P, P]; Patterns.push({
+                context: resolvePath(SrcDir),
+                from: From,
+                to: P.includes('*') ? '.' : To,
+                toType: P.includes('*') ? 'dir' : 'file',
+                globOptions: { dot: true },
+                noErrorOnMissing: SrcDir === Bibi.SRCBC,
+                info: { minimized: true } // copied as-is (presets keep their comments)
+            }); });
+            return Patterns;
+        })({
+            [Bibi.SRC]: [
+                'bibi/*.html',
+                'bibi/*.php',
+                'bibi/.htaccess',
+                'bibi/.bibi-secret.php.example',
+                'bibi/sw.js',
+                'bibi/manifest.webmanifest',
+                'bibi/covers/.htaccess',
+                'bibi/resources/icons/**',
+                'bibi/resources/fonts/**',
+                'bibi/resources/locales/**',
+                'bibi/presets/*.js',
+                'bibi-bookshelf/.htaccess',
+                'bibi-bookshelf/__samples/**/*.epub',
+                'bibi-demo/**/*.html'
+            ],
+            [Bibi.SRCBC]: !Bibi.WithBCK ? [] : [
+                'bib/i/*.html',
+                'README.BackCompatKit.md'
+            ],
+            'node_modules/material-icons/iconfont': [
+                ['material-icons.woff2', 'bibi/resources/styles/fonts/MaterialIcons-Regular.woff2']
+            ],
+            '.': [
+                'LICENSE',
+                'README.md'
+            ]
+        }) }),
+        new RemoveEmptyScriptsPlugin({ extensions: ['scss', 'css'] }),
+        new MiniCSSExtractPlugin({ filename: '[name]' })
+    ].concat(IsWatching ? [
+        new BrowserSyncPlugin(require('./bs-config.js'), { reload: true, injectCss: true })
+    ] : []),
     module: { rules: [{
-        test: /\.m?js$/,
-        use: [
-            { loader: 'babel-loader', options: {
-                babelrc: false,
-                presets: [
-                    ['@babel/preset-env', {
-                        targets: BrowsersList,
-                        useBuiltIns: false//, corejs: 3
-                    }]
-                ]
-            }}
-        ]
-    }, {
         include: [
             resolvePath(Bibi.SRC, 'bibi/and/jo.js'),
             resolvePath(Bibi.SRC, 'bibi/resources/scripts/bibi.heart.js')
         ],
-        use: [
-            StringReplacePlugin.replace({ replacements: [{
-                pattern: /____Bibi-Version____/ig,
-                replacement: () => Bibi.version
-            }]})
-        ]
+        use: [{ loader: ReplaceLoader, options: { replacements: [
+            { pattern: /____Bibi-Version____/ig, replacement: () => Bibi.version }
+        ].concat(IsDev ? [
+            { pattern: /$/, replacement: () => '\nBibi.Dev = true;' }
+        ] : []) } }]
     }]}
 };
 
 {
-    if(Bibi.Arguments['watch']) Config.watch = true;
+    if(IsWatching) Config.watch = true;
     if(IsDev) Config.devtool = 'inline-source-map';
-    const getCommonLoadersForCSS = (Opt = {}) => [
-        { loader: 'css-loader', options: {
-            url: Opt.url ? true : false,
-            import: Opt.import ? true : false,
-            sourceMap: IsDev,
-            importLoaders: 2
-        }},
-        { loader: 'postcss-loader', options: {
-            config: {
-                ctx: {
-                    'postcss-cssnext': BrowsersList,//'autoprefixer': { grid: true },
-                    'cssnano': { zindex: false }
-                }
-            },
-            sourceMap: IsDev
-        }},
+    const PostCSSLoader = { loader: 'postcss-loader', options: {
+        postcssOptions: {
+            plugins: [
+                ['postcss-preset-env', {}], // targets: browserslist from package.json
+                ['cssnano', {}] // the default preset no longer rebases z-index
+            ]
+        },
+        sourceMap: IsDev
+    }};
+    const getCommonLoadersForSCSS = () => [
+        { loader: 'css-loader', options: { url: { filter: Url => !/^fonts\//.test(Url) }, import: true, sourceMap: IsDev, importLoaders: 2 } }, // fonts/ is copied as-is (see CopyPlugin)
+        PostCSSLoader,
         { loader: 'sass-loader', options: {
-            sourceMap: IsDev
+            sourceMap: IsDev,
+            sassOptions: { charset: false, silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'slash-div'] }
         }}
     ];
     Config.module.rules.push({
@@ -150,15 +146,7 @@ const Config = {
         use: [
             MiniCSSExtractPlugin.loader,
             { loader: 'css-loader', options: { url: false, import: true, sourceMap: IsDev, importLoaders: 1 } },
-            { loader: 'postcss-loader', options: {
-                config: {
-                    ctx: {
-                        'postcss-cssnext': BrowsersList,
-                        'cssnano': { zindex: false }
-                    }
-                },
-                sourceMap: IsDev
-            }}
+            PostCSSLoader
         ]
     });
     Config.module.rules.push({
@@ -167,66 +155,30 @@ const Config = {
             resolvePath(Bibi.SRC, 'bibi/and/jo.scss'),
             resolvePath(Bibi.SRC, 'bibi/resources/scripts/bibi.book.scss')
         ],
-        use: [
-            MiniCSSExtractPlugin.loader,
-            StringReplacePlugin.replace({ replacements: [{
-                pattern: IsDev ? null : /@charset \\"UTF-8\\";\\n?/ig,
-                replacement: () => ''
-            }]})
-        ].concat(getCommonLoadersForCSS({ url: true, import: true }))
+        use: [MiniCSSExtractPlugin.loader].concat(getCommonLoadersForSCSS())
     });
     Config.module.rules.push({
         include: [
             resolvePath(Bibi.SRC, 'bibi/and/jo.scss'),
             resolvePath(Bibi.SRC, 'bibi/resources/scripts/bibi.book.scss')
         ],
-        use: [
-            { loader: 'style-loader' }
-        ].concat(getCommonLoadersForCSS({ url: true, import: true }))
-    });
-    Config.module.rules.push({
-        test: /\.(eot|svg|ttf|otf|wof|woff|woff2)$/,
-        include: [
-            resolvePath('node_modules/material-icons/iconfont/MaterialIcons-Regular')
-        ],
-        use: [
-            { loader: 'file-loader', options: {
-                outputPath: 'bibi/resources/styles/fonts',
-                publicPath:                     './fonts',
-                name: '[name].[ext]'
-            }}
-        ]
+        use: [{ loader: 'style-loader' }].concat(getCommonLoadersForSCSS())
     });
     Config.module.rules.push({
         test: /\.(gif|png|jpg|svg)$/,
-        use: [
-            { loader: 'url-loader' }
-        ]
+                type: 'asset/inline'
     });
 }
 
-if(IsDev) {
-    Config.module.rules.push({
-        include: [
-            resolvePath(Bibi.SRC, 'bibi/resources/scripts/bibi.heart.js')
-        ],
-        use: [
-            StringReplacePlugin.replace({ replacements: [{
-                pattern: /$/,
-                replacement: () => '\n' + `Bibi.Dev = true;`
-            }]})
-        ]
-    });
-} else {
+if(!IsDev) {
     for(const B in Bibi.Banners) if(B && Bibi.Banners[B]) Config.plugins.push(new Webpack.BannerPlugin({ test: B, banner: Bibi.Banners[B], raw: true }));
     Config.optimization.minimizer.push(new TerserPlugin({
-        cache: true,
         parallel: true,
         extractComments: false,
         terserOptions: {
-            ecma: 2018,
+            ecma: 2020,
             compress: true,
-            output: {
+            format: {
                 comments: /^\!\n \*( +\(.+\))?\n \* +# +(?!sML)/,
                 beautify: false
             }

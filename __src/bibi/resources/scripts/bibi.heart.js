@@ -3701,9 +3701,10 @@ I.Menu = { create: () => {
 
 I.Panel = { create: () => {
     const Panel = I.Panel = O.Body.appendChild(sML.create('div', { id: 'bibi-panel' }));
+    Panel.inert = true; // Accessibility: the hidden index must not catch keyboard focus.
     I.setToggleAction(Panel, {
-        onopened: () => { O.HTML.classList.add(   'panel-opened'); E.dispatch('bibi:opened-panel'); },
-        onclosed: () => { O.HTML.classList.remove('panel-opened'); E.dispatch('bibi:closed-panel'); }
+        onopened: () => { Panel.inert = false; O.HTML.classList.add(   'panel-opened'); E.dispatch('bibi:opened-panel'); },
+        onclosed: () => { Panel.inert = true;  O.HTML.classList.remove('panel-opened'); E.dispatch('bibi:closed-panel'); }
     });
     E.add('bibi:commands:open-panel',   Panel.open);
     E.add('bibi:commands:close-panel',  Panel.close);
@@ -4778,6 +4779,18 @@ I.createButton = (Par = {}) => {
         Button.IconBox.Button = Button.Icon.Button = Button;
     }
     Button.Label = Button.appendChild(sML.create('span', { className: 'bibi-button-label' }));
+    { // Accessibility: buttons are <span>s driven by pointer events; make them reachable and operable from the keyboard.
+        if(Button.tagName != 'A') Button.setAttribute('role', 'button');
+        Button.tabIndex = 0;
+        if(Button.IconBox) Button.IconBox.setAttribute('aria-hidden', 'true');
+        Button.addEventListener('keydown', Eve => {
+            if(Eve.key != 'Enter' && Eve.key != ' ' && Eve.key != 'Spacebar') return;
+            Eve.preventDefault();
+            Eve.stopPropagation();
+            if(Button.tagName == 'A') return Button.click();
+            E.dispatch(Button, 'bibi:tapped', Eve);
+        });
+    }
     I.setFeedback(Button, {
         Help: Par.Help,
         Checked: Par.Checked,
@@ -4805,6 +4818,7 @@ I.createSubpanel = (Par = {}) => {
     delete Par.Sections;
     delete Par.Section;
     const Subpanel = O.Body.appendChild(sML.create('div', Par));
+    Subpanel.inert = true;
     Subpanel.Sections = [];
     Subpanel.addEventListener(E['pointerdown'], Eve => Eve.stopPropagation());
     Subpanel.addEventListener(E['pointerup'],   Eve => Eve.stopPropagation());
@@ -4813,12 +4827,14 @@ I.createSubpanel = (Par = {}) => {
             I.Subpanels.forEach(Sp => Sp == Subpanel ? true : Sp.close({ ForAnotherSubpanel: true }));
             I.OpenedSubpanel = this;
             this.classList.add('opened');
+            this.inert = false; // Accessibility: reachable only while opened.
             O.HTML.classList.add('subpanel-opened');
             if(Subpanel.Opener) I.setUIState(Subpanel.Opener, 'active');
             if(Par.onopened) Par.onopened.apply(Subpanel, arguments);
         },
         onclosed: function(Opt) {
             this.classList.remove('opened');
+            this.inert = true; // Accessibility: a closed (scaled to 0) subpanel must not catch keyboard focus.
             if(I.OpenedSubpanel == this) setTimeout(() => I.OpenedSubpanel = null, 222);
             if(!Opt || !Opt.ForAnotherSubpanel) {
                 O.HTML.classList.remove('subpanel-opened');
@@ -4951,6 +4967,10 @@ I.setUIState = (UI, UIState) => {
             if(UI.Label) UI.Label.innerHTML = UI.Labels[UI.UIState][O.Language];
         }
         sML.replaceClass(UI, UI.PreviousUIState, UI.UIState);
+        if(UI.getAttribute('role') == 'button') { // Accessibility: expose the state to assistive technologies.
+            if(UI.Type == 'toggle' || UI.Type == 'radio') UI.setAttribute('aria-pressed', UI.UIState == 'active' ? 'true' : 'false');
+            if(UI.UIState == 'disabled') UI.setAttribute('aria-disabled', 'true'); else UI.removeAttribute('aria-disabled');
+        }
     }
     return UI.UIState;
 };
