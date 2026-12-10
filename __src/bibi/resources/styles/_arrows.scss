@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Arrows
 // --------------------------------------------------------------------------------
@@ -8,7 +10,7 @@ div.bibi-arrow {
 		pointer-events: none;
 		display: none; html.arrows-active & { display: block; }
 		position: absolute;
-		z-index: $INVARIABLE__Arrow_ZIndex;
+		z-index: globals.$INVARIABLE__Arrow_ZIndex;
 		margin: auto;
 		line-height: 1;
 		&:before, &:after {

@@ -1,3 +1,6 @@
+@use "../_dress-codes/main";
+@use "../_dress-codes/menu";
+
 // ================================================================================
 // + Main
 // --------------------------------------------------------------------------------
@@ -5,20 +8,20 @@
 
 main#bibi-main {
 	html.appearance-horizontal:not(.book-full-height) & {
-		top: $Menu_Height;
-		height: calc(100% - #{$Menu_Height});
+		top: menu.$Menu_Height;
+		height: calc(100% - #{menu.$Menu_Height});
 	}
 	html.appearance-vertical:not(.book-full-height) & {
-		padding-top: $Menu_Height;
-		height: calc(100% - #{$Menu_Height});
+		padding-top: menu.$Menu_Height;
+		height: calc(100% - #{menu.$Menu_Height});
 	}
 	html.subpanel-opened & {
-		@include Main__SubpanelOpened();
+		@include main.Main__SubpanelOpened();
 	}
 }
 	div#bibi-main-book {
 		html.subpanel-opened & {
-			@include Main-Book__SubpanelOpened();
+			@include main.Main-Book__SubpanelOpened();
 		}
 	}
 		div.spread-box {
@@ -28,7 +31,7 @@ main#bibi-main {
 				div.item-box {
 					html.book-pre-paginated & {
 						&:not(.placeholder):not(.loaded):after {
-							@include ItemBox-Loading();
+							@include main.ItemBox-Loading();
 						}
 					}
 				}

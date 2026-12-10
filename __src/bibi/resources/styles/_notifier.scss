@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Notifier
 // --------------------------------------------------------------------------------
@@ -9,7 +11,7 @@ div#bibi-notifier {
 	align-items: center;
 	box-sizing: border-box;
 	position: absolute;
-	z-index: $INVARIABLE__Notifier_ZIndex;
+	z-index: globals.$INVARIABLE__Notifier_ZIndex;
 	top: 0;
 	padding: 0 8px;
 	width: 100%;

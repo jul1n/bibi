@@ -1,10 +1,13 @@
+@use "../../resources/styles/globals";
+@use "stage";
+
 // ================================================================================
 // + Main
 // --------------------------------------------------------------------------------
 
 @mixin ItemBox-Loading() { // [NOTE] It is for `::before` pseudo element. You can use an image by `background` instead of string.
 	content: "Loading...";
-	@include size(100%, 2em);
+	@include globals.size(100%, 2em);
 	text-align: center;
 	font-family: sans-serif;
 	font-size: 18px;
@@ -13,7 +16,7 @@
 }
 
 @mixin Main__SubpanelOpened() {
-	background: $HTML_Background;
+	background: stage.$HTML_Background;
 	filter: brightness(87.5%);
 }
 

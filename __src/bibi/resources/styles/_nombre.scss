@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Nombre
 // --------------------------------------------------------------------------------
@@ -9,7 +11,7 @@ div#bibi-nombre {
 		box-sizing: border-box;
 		overflow: hidden;
 		position: absolute;
-		z-index: $INVARIABLE__Nombre_ZIndex;
+		z-index: globals.$INVARIABLE__Nombre_ZIndex;
 		margin: auto;
 		// @____Bibi:Dress__('-') border-radius: $Nombre_Height * 0.5;
 		// @____Bibi:Dress__('-') @include size($Nombre_Width, $Nombre_Height);
@@ -34,11 +36,11 @@ div#bibi-nombre {
 		bottom: 2px;
 	}
 	html.view-horizontal & {
-		bottom: $TEMPORARY__Scrollbar-Track_Size + 2px; // TO BE OVERWRITTEN ... (O.ScrollBars.Height + 2) + "px"
+		bottom: globals.$TEMPORARY__Scrollbar-Track_Size + 2px; // TO BE OVERWRITTEN ... (O.ScrollBars.Height + 2) + "px"
 	}
 	html.view-vertical & {
 		top: -100%;
-		right: $TEMPORARY__Scrollbar-Track_Size + 2px; // TO BE OVERWRITTEN ... (O.ScrollBars.Width  + 2) + "px"
+		right: globals.$TEMPORARY__Scrollbar-Track_Size + 2px; // TO BE OVERWRITTEN ... (O.ScrollBars.Width  + 2) + "px"
 		bottom: -100%;
 		left: auto;
 		// @____Bibi:Dress__('-') transform: rotate(90deg) translateY(($Nombre_Width - $Nombre_Height) * -0.5);

@@ -359,7 +359,8 @@ Bibi.loadExtensions = () => {
         } else {
             if(S['accept-local-file'] || S['accept-blob-converted-data']) ReadyForExtraction = ReadyForBibiZine = true;
         }
-        if(ReadyForBibiZine) AdditionalExtensions.unshift('zine.js');
+        // Bibi Zine support (extensions/zine.js) is not shipped in this build: requesting it would only 404.
+        //if(ReadyForBibiZine) AdditionalExtensions.unshift('zine.js');
         (ReadyForExtraction ? (S['book'] ? O.tryRangeRequest().then(() => 'on-the-fly') : Promise.reject()).catch(() => 'at-once').then(_ => AdditionalExtensions.unshift('extractor/' + _ + '.js')) : Promise.resolve()).then(() => {
             if(AdditionalExtensions.length) AdditionalExtensions.forEach(AX => S['extensions'].unshift({ 'src': new URL('../../extensions/' + AX, Bibi.Script.src).href }));
             if(S['extensions'].length == 0) return reject();
@@ -6148,7 +6149,7 @@ X.load = (Xtn) => new Promise((resolve, reject) => {
     if(!Xtn['src'] || typeof Xtn['src'] != 'string') return reject(`"path" of the Extension Seems to Be Invalid. ("${ Xtn['src'] }")`);
     const XO = new URL(Xtn['src']).origin;
     if(!S['trustworthy-origins'].includes(XO)) return reject(`The Origin Is Not Allowed. ("${ Xtn['src'] }")`);
-    Xtn.Script = document.head.appendChild(sML.create('script', { className: 'bibi-extension-script', src: Xtn['src'], Extension: Xtn, resolve: resolve, reject: function() { reject(); document.head.removeChild(this); } }));
+    Xtn.Script = document.head.appendChild(sML.create('script', { className: 'bibi-extension-script', src: Xtn['src'], Extension: Xtn, resolve: resolve, reject: function(Msg) { reject(Msg); if(this.parentNode) this.parentNode.removeChild(this); }, onerror: function() { this.reject(`Failed to Load the Extension. ("${ Xtn['src'] }")`); } }));
 });
 
 X.add = (XMeta) => {

@@ -1,18 +1,20 @@
+@use "../_dress-codes/notifier";
+
 // ================================================================================
 // + Notifier
 // --------------------------------------------------------------------------------
 
 
 div#bibi-notifier {
-	height: $Notifier_Height;
-	color: $Notifier_Color;
-	background: $Notifier_Background;
-	box-shadow: $Notifier_BoxShadow;
+	height: notifier.$Notifier_Height;
+	color: notifier.$Notifier_Color;
+	background: notifier.$Notifier_Background;
+	box-shadow: notifier.$Notifier_BoxShadow;
 	p {
-		font-family: $Notifier_FontFamily;
+		font-family: notifier.$Notifier_FontFamily;
 		&.error {
-			font-family: $Notifier_FontFamily__Error;
-			color: $Notifier_Color__Error;
+			font-family: notifier.$Notifier_FontFamily__Error;
+			color: notifier.$Notifier_Color__Error;
 		}
 	}
 }

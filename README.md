@@ -79,9 +79,13 @@ Suppression du poids mort hérité d'Internet Explorer 11 (worker alternatif `.a
 ## 5. Installation & déploiement
 
 ### Prérequis serveur (optionnel pour la bibliothèque & l'import)
-* **PHP 7.4+ / 8.x** avec les extensions `zip` (`ZipArchive`), `gd`, `dom` (`DOMDocument`) et `simplexml`.
-* Droits d'écriture du serveur web sur `bibi/covers/` (et sur `bibi-bookshelf/` uniquement si l'import serveur est activé).
+* **PHP 7.4+ / 8.x** avec les extensions `zip` (`ZipArchive`), `gd`, `dom` (`DOMDocument`) et `simplexml`. Ce sont des modules du serveur, pas des fichiers du projet : sur un hébergement mutualisé, on les coche dans le panneau « Configuration PHP » / « Extensions PHP ». Sans `zip`, l'import répond « ZipArchive unavailable ».
+* **Droits d'écriture** du serveur web (à régler sur le serveur, par FTP ou SSH, car ils ne voyagent pas avec les fichiers) :
+  * `bibi/covers/` : `755` (ou `775` si le serveur web n'est pas propriétaire des fichiers) ; cache des couvertures de la bibliothèque.
+  * `bibi-bookshelf/` : `755` / `775` ; uniquement si l'import serveur est activé (sinon `755` en lecture suffit).
+  * Ne jamais mettre `777`. En SSH : `chmod 775 bibi/covers bibi-bookshelf`.
 * **Activation de l'import serveur (`sanitize-epub.php`)** : désactivé par défaut. Définir la variable d'environnement `BIBI_UPLOAD_TOKEN` ou copier `bibi/.bibi-secret.php.example` vers `bibi/.bibi-secret.php` (ignoré par git) avec un jeton aléatoire robuste.
+* **Taille maximale d'un livre importé : 10 Mo.** Elle est vérifiée dans le navigateur, dans `sanitize-epub.php` (`BIBI_MAX_UPLOAD_BYTES`) et imposée à PHP par `bibi/.user.ini` (PHP-FPM/CGI) et `bibi/.htaccess` (Apache + mod_php). Pour la changer, modifier ces quatre endroits ensemble (`bibi-enhancements.js` : `MAX_UPLOAD_BYTES`).
 
 ### Compilation depuis les sources
 ```bash
@@ -96,4 +100,4 @@ Les fichiers prêts à déployer sont générés dans `__dist/` (`__dist/bibi/` 
 
 * **Bibi** : © [Satoru Matsushima](https://string-letters.com) ([@satorumurmur](https://github.com/satorumurmur/bibi)) — Licence [MIT](LICENSE).
 * **Atkinson Hyperlegible** : Braille Institute — Licence [SIL Open Font License 1.1](__src/bibi/resources/fonts/OFL-LICENSE.txt).
-* Bibliothèques intégrées : `sML.js` (MIT), `DOMPurify` (Apache-2.0 / MPL-2.0), `JSZip` & `JSZipUtils` (MIT / GPLv3), `bibi-zip-loader` (MIT), `Material Icons` (Apache-2.0).
+* Bibliothèques intégrées : `sML.js` 3 (MIT) avec la couche de compatibilité `sml-compat.js`, `DOMPurify` (Apache-2.0 / MPL-2.0), `JSZip` (MIT / GPLv3), `bibi-zip-loader` réécrit (MIT), `Material Icons` (Apache-2.0).

@@ -1,24 +1,30 @@
+@use "../../resources/styles/globals";
+@use "../_dress-codes/menu";
+@use "../_dress-codes/subpanels";
+
+@use "sass:color";
+
 // ================================================================================
 // + Subpanel
 // --------------------------------------------------------------------------------
 
 div.bibi-subpanel {
-	&.bibi-subpanel-right, &:not(.bibi-subpanel-left) { right: $Subpanel_Margin; }
-	&.bibi-subpanel-left { left: $Subpanel_Margin; }
-	top: $Menu_Height + $Subpanel_Margin;
-	width: calc(100% - #{$Subpanel_Margin * 2});
-	max-width: 320px - $Subpanel_Margin * 2;
-	html.appearance-horizontal & { max-height: calc(100% - #{$Menu_Height + $Subpanel_Margin * 2}); }
-	html.appearance-vertical   & { max-height: calc(100% - #{$Menu_Height + $Subpanel_Margin * 2}); }
-	border-radius: $Subpanel_BorderRadius;
-	background: $Subpanel_BackgroundColor;
-	transform: translateY($Subpanel_Margin * -2) scale(0);
-	transition-timing-function: $Subpanel_TransitionTimingFunction__Close;
+	&.bibi-subpanel-right, &:not(.bibi-subpanel-left) { right: subpanels.$Subpanel_Margin; }
+	&.bibi-subpanel-left { left: subpanels.$Subpanel_Margin; }
+	top: menu.$Menu_Height + subpanels.$Subpanel_Margin;
+	width: calc(100% - #{subpanels.$Subpanel_Margin * 2});
+	max-width: 320px - subpanels.$Subpanel_Margin * 2;
+	html.appearance-horizontal & { max-height: calc(100% - #{menu.$Menu_Height + subpanels.$Subpanel_Margin * 2}); }
+	html.appearance-vertical   & { max-height: calc(100% - #{menu.$Menu_Height + subpanels.$Subpanel_Margin * 2}); }
+	border-radius: subpanels.$Subpanel_BorderRadius;
+	background: subpanels.$Subpanel_BackgroundColor;
+	transform: translateY(subpanels.$Subpanel_Margin * -2) scale(0);
+	transition-timing-function: subpanels.$Subpanel_TransitionTimingFunction__Close;
 	&.opened {
-		transition-timing-function: $Subpanel_TransitionTimingFunction__Open;
-		box-shadow: $Subpanel_BoxShadow;
+		transition-timing-function: subpanels.$Subpanel_TransitionTimingFunction__Open;
+		box-shadow: subpanels.$Subpanel_BoxShadow;
 	}
-	.bibi-icon { @include size($Subpanel-Icon_Size); }
+	.bibi-icon { @include globals.size(subpanels.$Subpanel-Icon_Size); }
 }
 
 
@@ -27,18 +33,18 @@ div.bibi-subpanel {
 
 div.bibi-subpanel {
 	&::-webkit-scrollbar {
-		@include size($Subpanel-Scrollbar-Track_Size);
+		@include globals.size(subpanels.$Subpanel-Scrollbar-Track_Size);
 	}
 	&::-webkit-scrollbar-track {
-		background: $Subpanel-Scrollbar-Track_BackgroundColor;
+		background: subpanels.$Subpanel-Scrollbar-Track_BackgroundColor;
 	}
 	&::-webkit-scrollbar-thumb {
-		border-width: ($Subpanel-Scrollbar-Track_Size - $Subpanel-Scrollbar-Thumb_Size) * 0.5;
-		border-color: $Subpanel-Scrollbar-Track_BackgroundColor;
-		border-radius: $Subpanel-Scrollbar-Track_Size * 0.5;
-		background: $Subpanel-Scrollbar-Thumb_BackgroundColor;
-		&:hover  { background: $Subpanel-Scrollbar-Thumb_BackgroundColor__Hover; }
-		&:active { background: $Subpanel-Scrollbar-Thumb_BackgroundColor__Active; }
+		border-width: (subpanels.$Subpanel-Scrollbar-Track_Size - subpanels.$Subpanel-Scrollbar-Thumb_Size) * 0.5;
+		border-color: subpanels.$Subpanel-Scrollbar-Track_BackgroundColor;
+		border-radius: subpanels.$Subpanel-Scrollbar-Track_Size * 0.5;
+		background: subpanels.$Subpanel-Scrollbar-Thumb_BackgroundColor;
+		&:hover  { background: subpanels.$Subpanel-Scrollbar-Thumb_BackgroundColor__Hover; }
+		&:active { background: subpanels.$Subpanel-Scrollbar-Thumb_BackgroundColor__Active; }
 	}
 }
 
@@ -47,73 +53,73 @@ div.bibi-subpanel {
 // --------------------------------------------------------------------------------
 
 .bibi-subpanel-section {
-	@include margin-v($Subpanel-Section_VerticalMargin);
+	@include globals.margin-v(subpanels.$Subpanel-Section_VerticalMargin);
 	.bibi-hgroup {
 	}
 		.bibi-h {
 		}
 			.bibi-h-label {
-				@include padding-h($Subpanel-Heading_HorizontalPadding);
-				color: $Subpanel-Heading_Color;
+				@include globals.padding-h(subpanels.$Subpanel-Heading_HorizontalPadding);
+				color: subpanels.$Subpanel-Heading_Color;
 				>small {
-					color: lighten($Subpanel-Heading_Color, 12%);
+					color: color.adjust(subpanels.$Subpanel-Heading_Color, $lightness: 12%, $space: hsl);
 					&:before {
-						color: lighten($Subpanel-Heading_Color, 24%);
+						color: color.adjust(subpanels.$Subpanel-Heading_Color, $lightness: 24%, $space: hsl);
 					}
 				}
 			}
 	.bibi-buttongroup { // ul
-		border-color: $Subpanel-ButtonGroup_BorderColor;
+		border-color: subpanels.$Subpanel-ButtonGroup_BorderColor;
 	}
 	.bibi-hgroup + .bibi-buttongroup,
 	.bibi-buttongroup + .bibi-buttongroup { // ul
-		margin-top: $Subpanel-ButtonGroup_VerticalMargin;
+		margin-top: subpanels.$Subpanel-ButtonGroup_VerticalMargin;
 	}
 		.bibi-buttonbox { // li
 		}
 			.bibi-button { // a, span
-				@include padding-h($Subpanel-Button_HorizontalPadding);
-				min-height: $Subpanel-Button_Height;
+				@include globals.padding-h(subpanels.$Subpanel-Button_HorizontalPadding);
+				min-height: subpanels.$Subpanel-Button_Height;
 				.bibi-button-iconbox {
-					margin-top: ($Subpanel-Button_Height - $Subpanel-Icon_Size) / 2;
-					margin-right: $Subpanel-Icon_MarginRight;
+					margin-top: (subpanels.$Subpanel-Button_Height - subpanels.$Subpanel-Icon_Size) * 0.5;
+					margin-right: subpanels.$Subpanel-Icon_MarginRight;
 				}
 				.bibi-button-label {
-					margin-top: ($Subpanel-Button_Height - $Subpanel-Button-FontSize) / 2 - 0.5px;
-					font-size: $Subpanel-Button-FontSize;
+					margin-top: (subpanels.$Subpanel-Button_Height - subpanels.$Subpanel-Button-FontSize) * 0.5 - 0.5px;
+					font-size: subpanels.$Subpanel-Button-FontSize;
 				}
 				&:after {
-					right: $Subpanel-Button_HorizontalPadding;
+					right: subpanels.$Subpanel-Button_HorizontalPadding;
 				}
 				&.default,
 				&.disabled,
 				&.disabled.hover {
-					border-color: $Subpanel-Button_BorderColor;
-					color: $Subpanel-Button_Color;
-					background: $Subpanel-Button_BackgroundColor;
-					&:after { color: $Subpanel-Button-Check_Color; }
+					border-color: subpanels.$Subpanel-Button_BorderColor;
+					color: subpanels.$Subpanel-Button_Color;
+					background: subpanels.$Subpanel-Button_BackgroundColor;
+					&:after { color: subpanels.$Subpanel-Button-Check_Color; }
 				}
 				html:not(.touch) &.default:active,
 				&.active {
-					border-color: $Subpanel-Button_BorderColor__Active;
-					color: $Subpanel-Button_Color__Active;
-					background-color: $Subpanel-Button_BackgroundColor__Active;
-					&:after { color: $Subpanel-Button-Check_Color__Active; }
+					border-color: subpanels.$Subpanel-Button_BorderColor__Active;
+					color: subpanels.$Subpanel-Button_Color__Active;
+					background-color: subpanels.$Subpanel-Button_BackgroundColor__Active;
+					&:after { color: subpanels.$Subpanel-Button-Check_Color__Active; }
 				}
 				&.default.hover,
 				&.bibi-button-toggle.active.hover {
-					border-color: $Subpanel-Button_BorderColor__Hover;
-					color: $Subpanel-Button_Color__Hover;
-					background-color: $Subpanel-Button_BackgroundColor__Hover;
-					&:after { color: $Subpanel-Button-Check_Color__Hover; }
+					border-color: subpanels.$Subpanel-Button_BorderColor__Hover;
+					color: subpanels.$Subpanel-Button_Color__Hover;
+					background-color: subpanels.$Subpanel-Button_BackgroundColor__Hover;
+					&:after { color: subpanels.$Subpanel-Button-Check_Color__Hover; }
 				}
 			}
 	.bibi-buttongroup-tiled {
 		.bibi-buttonbox {
 			.bibi-button {
-				padding-right: $Subpanel-Button_HorizontalPadding / 2;
+				padding-right: subpanels.$Subpanel-Button_HorizontalPadding * 0.5;
 				.bibi-button-label {
-					margin-top: ($Subpanel-Button_Height - 12px) / 2 - 0.5px;
+					margin-top: (subpanels.$Subpanel-Button_Height - 12px) * 0.5 - 0.5px;
 				}
 			}
 		}
@@ -131,18 +137,18 @@ div.bibi-subpanel {
 				.bibi-button {
 					// &.bibi-button-bookmark-is-hot { background: $BookmarkSubpanel-Button_BackgroundColor__Hot; }
 					.bibi-button-label {
-						@include BookmarkSubpanel-Button-Label();
+						@include subpanels.BookmarkSubpanel-Button-Label();
 					}
 					.bibi-remove-bookmark {
-						@include size($Subpanel-Button_Height);
-						&:before { @include BookmarkSubpanel-Button-RemoveBookmark-Icon(); }
+						@include globals.size(subpanels.$Subpanel-Button_Height);
+						&:before { @include subpanels.BookmarkSubpanel-Button-RemoveBookmark-Icon(); }
 					}
 					// &.bibi-button-bookmark-is-hot .bibi-remove-bookmark,
 					&.hover .bibi-remove-bookmark {
-						&:before { @include BookmarkSubpanel-Button-RemoveBookmark-Icon__HoverOnBookmark(); }
+						&:before { @include subpanels.BookmarkSubpanel-Button-RemoveBookmark-Icon__HoverOnBookmark(); }
 					}
 					.bibi-remove-bookmark:hover {
-						&:before { @include BookmarkSubpanel-Button-RemoveBookmark-Icon__Hover(); }
+						&:before { @include subpanels.BookmarkSubpanel-Button-RemoveBookmark-Icon__Hover(); }
 					}
 				}
 			}

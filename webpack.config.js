@@ -80,6 +80,7 @@ const Config = {
                 'bibi/*.php',
                 'bibi/.htaccess',
                 'bibi/.bibi-secret.php.example',
+                'bibi/.user.ini',
                 'bibi/sw.js',
                 'bibi/manifest.webmanifest',
                 'bibi/covers/.htaccess',
@@ -127,7 +128,7 @@ const Config = {
     const PostCSSLoader = { loader: 'postcss-loader', options: {
         postcssOptions: {
             plugins: [
-                ['postcss-preset-env', {}], // targets: browserslist from package.json
+                ['postcss-preset-env', { features: { 'custom-properties': false } }], // targets: browserslist from package.json; var() is native everywhere
                 ['cssnano', {}] // the default preset no longer rebases z-index
             ]
         },
@@ -138,7 +139,7 @@ const Config = {
         PostCSSLoader,
         { loader: 'sass-loader', options: {
             sourceMap: IsDev,
-            sassOptions: { charset: false, silenceDeprecations: ['import', 'global-builtin', 'color-functions', 'slash-div'] }
+            sassOptions: { charset: false }
         }}
     ];
     Config.module.rules.push({

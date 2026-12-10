@@ -142,6 +142,10 @@ import I18N from '../locales/translations.json';
 
   /** Every page of the book lives in an <iframe>: give each one an accessible name. */
   function titleBookFrames() {
+    // Bibi's own drop zone (#bibi-catcher) duplicates the library's "Open a .epub" button
+    // and its text is English-only: keep drag & drop, hide it from assistive technologies.
+    var catcher = document.getElementById('bibi-catcher');
+    if (catcher && !catcher.hasAttribute('aria-hidden')) catcher.setAttribute('aria-hidden', 'true');
     var frames = document.querySelectorAll('#bibi-main iframe.item');
     for (var i = 0; i < frames.length; i++) {
       var title = t('bookPage') + ' ' + (i + 1);
@@ -1399,7 +1403,17 @@ import I18N from '../locales/translations.json';
     window.addEventListener('online', syncImportBtnVisibility);
     window.addEventListener('offline', syncImportBtnVisibility);
 
+    // Keep in step with BIBI_MAX_UPLOAD_BYTES (sanitize-epub.php) and .user.ini / .htaccess.
+    var MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+    function isTooLargeForUpload(file) {
+      if (file.size <= MAX_UPLOAD_BYTES) return false;
+      var status = document.getElementById('bibi-lib-status');
+      if (status) status.textContent = t('importTooLarge');
+      return true;
+    }
+
     function uploadSanitizedEpub(file, token) {
+      if (isTooLargeForUpload(file)) return;
       var status = document.getElementById('bibi-lib-status');
       if (status) status.textContent = t('importingClean');
       var fd = new FormData();
@@ -1438,6 +1452,7 @@ import I18N from '../locales/translations.json';
         if (!this.files || !this.files[0]) return;
         var file = this.files[0];
         this.value = '';
+        if (isTooLargeForUpload(file)) return; // say so before asking for the token
         var savedToken = '';
         try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
         if (savedToken) {
@@ -1461,7 +1476,7 @@ import I18N from '../locales/translations.json';
       var file = this.files[0];
       closeLibraryOverlay();
       if (window.Bibi && typeof window.Bibi.loadBook === 'function') {
-        window.Bibi.loadBook({ File: file });
+        window.Bibi.loadBook({ BookData: file });
       }
     });
 

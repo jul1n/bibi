@@ -4,7 +4,7 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-const BIBI_MAX_UPLOAD_BYTES = 52428800;        // 50 MiB
+const BIBI_MAX_UPLOAD_BYTES = 10485760;        // 10 MiB (keep in step with .user.ini / .htaccess and bibi-enhancements.js)
 const BIBI_MAX_ZIP_ENTRIES = 5000;
 const BIBI_MAX_ENTRY_UNCOMPRESSED = 20971520;  // 20 MiB
 const BIBI_MAX_TOTAL_UNCOMPRESSED = 157286400; // 150 MiB
@@ -125,8 +125,16 @@ if (!is_string($expectedCsrf) || $expectedCsrf === '' || !is_string($providedCsr
 clearAuthFailures();
 
 // 3. Upload presence and size validation
-if (empty($_FILES['epub']) || !isset($_FILES['epub']['error']) || $_FILES['epub']['error'] !== UPLOAD_ERR_OK) {
-    failJson(400, 'Upload failed');
+if (empty($_FILES['epub']) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > BIBI_MAX_UPLOAD_BYTES) {
+    // PHP discards the whole request body when it exceeds post_max_size.
+    failJson(413, 'File too large (max 10 MB)');
+}
+$uploadError = isset($_FILES['epub']['error']) ? (int) $_FILES['epub']['error'] : UPLOAD_ERR_NO_FILE;
+if ($uploadError === UPLOAD_ERR_INI_SIZE || $uploadError === UPLOAD_ERR_FORM_SIZE) {
+    failJson(413, 'File too large (max 10 MB)');
+}
+if ($uploadError !== UPLOAD_ERR_OK) {
+    failJson(400, $uploadError === UPLOAD_ERR_NO_FILE ? 'No file received' : 'Upload failed (PHP upload error ' . $uploadError . ')');
 }
 
 $tmpIn = (string) ($_FILES['epub']['tmp_name'] ?? '');
@@ -136,11 +144,11 @@ if ($tmpIn === '' || !is_uploaded_file($tmpIn)) {
 
 $origSize = (int) @filesize($tmpIn);
 if ($origSize <= 0 || $origSize > BIBI_MAX_UPLOAD_BYTES) {
-    failJson(413, 'File too large (max 50 MiB)');
+    failJson(413, 'File too large (max 10 MB)');
 }
 
 if (!class_exists('ZipArchive')) {
-    failJson(500, 'ZipArchive unavailable');
+    failJson(500, 'ZipArchive unavailable: enable the PHP "zip" extension on the server');
 }
 // Fail closed: without DOMDocument the markup cannot be sanitized.
 if (!class_exists('DOMDocument')) {
@@ -149,7 +157,7 @@ if (!class_exists('DOMDocument')) {
 
 $bookshelfDir = realpath(__DIR__ . '/../bibi-bookshelf');
 if (!$bookshelfDir || !is_dir($bookshelfDir) || !is_writable($bookshelfDir)) {
-    failJson(500, 'Bookshelf directory not writable');
+    failJson(500, 'Bookshelf directory not writable: give the web server write access to bibi-bookshelf/');
 }
 
 $origName = basename((string) ($_FILES['epub']['name'] ?? 'book.epub'));

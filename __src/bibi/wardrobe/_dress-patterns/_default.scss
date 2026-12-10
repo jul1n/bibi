@@ -1,3 +1,6 @@
+@use "../../resources/styles/globals";
+@use "../_dress-codes/menu";
+
 // ================================================================================
 // + Special Icons
 // --------------------------------------------------------------------------------
@@ -5,6 +8,8 @@
 
 // - Panel Toggler (.bibi-icon-toggle-panel) in Menu
 // --------------------------------------------------------------------------------
+
+@use "sass:math";
 
 $DEFAULT__SPECIALICON__TogglePanel-Bar_Width: 19px;
 $DEFAULT__SPECIALICON__TogglePanel-Bar_Height: 2px;
@@ -16,10 +21,10 @@ $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius: 1px;
 		left: 0;
 		right: 0;
 		margin: auto;
-		@include size($DEFAULT__SPECIALICON__TogglePanel-Bar_Width, $DEFAULT__SPECIALICON__TogglePanel-Bar_Height);
+		@include globals.size($DEFAULT__SPECIALICON__TogglePanel-Bar_Width, $DEFAULT__SPECIALICON__TogglePanel-Bar_Height);
 		border-radius: $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius;
 	}
-	$DEFAULT__SPECIALICON__TogglePanel-Bars_Top: ($Menu-Icon_Size - ($DEFAULT__SPECIALICON__TogglePanel-Bar_Height * 3 + $DEFAULT__SPECIALICON__TogglePanel-Bar_Isolation * 2)) / 2 - 1px;
+	$DEFAULT__SPECIALICON__TogglePanel-Bars_Top: (menu.$Menu-Icon_Size - ($DEFAULT__SPECIALICON__TogglePanel-Bar_Height * 3 + $DEFAULT__SPECIALICON__TogglePanel-Bar_Isolation * 2)) * 0.5 - 1px;
 	>span:nth-child(1) { top: $DEFAULT__SPECIALICON__TogglePanel-Bars_Top + ($DEFAULT__SPECIALICON__TogglePanel-Bar_Height + $DEFAULT__SPECIALICON__TogglePanel-Bar_Isolation) * 0; }
 	>span:nth-child(2) { top: $DEFAULT__SPECIALICON__TogglePanel-Bars_Top + ($DEFAULT__SPECIALICON__TogglePanel-Bar_Height + $DEFAULT__SPECIALICON__TogglePanel-Bar_Isolation) * 1; }
 	>span:nth-child(3) { top: $DEFAULT__SPECIALICON__TogglePanel-Bars_Top + ($DEFAULT__SPECIALICON__TogglePanel-Bar_Height + $DEFAULT__SPECIALICON__TogglePanel-Bar_Isolation) * 2; }
@@ -41,19 +46,19 @@ $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius: 1px;
 @mixin DEFAULT__SPECIALICON__View_Common() {
 	$SCOPED__SpreadShape_Width : 13px;
 	$SCOPED__SpreadShape_Height: 11px;
-	$SCOPED__ItemShape_Width : ($SCOPED__SpreadShape_Width + 1px) / 2;
+	$SCOPED__ItemShape_Width : ($SCOPED__SpreadShape_Width + 1px) * 0.5;
 	$SCOPED__ItemShape_Height: $SCOPED__SpreadShape_Height;
 	span.bibi-shape-spreads {
-		@include offset(0);
+		@include globals.offset(0);
 		margin: auto;
-		@include size($SCOPED__SpreadShape_Width, $SCOPED__SpreadShape_Height);
+		@include globals.size($SCOPED__SpreadShape_Width, $SCOPED__SpreadShape_Height);
 		span.bibi-shape-spread {
 			left: 0;  top: 0;
-			@include size(100%);
+			@include globals.size(100%);
 			span.bibi-shape-item {
 				top: 0;
 				border: solid 1px;
-				@include size($SCOPED__ItemShape_Width, $SCOPED__ItemShape_Height);
+				@include globals.size($SCOPED__ItemShape_Width, $SCOPED__ItemShape_Height);
 				&:first-child { left: 0; }
 				&:last-child  { right: 0; }
 			}
@@ -90,7 +95,7 @@ $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius: 1px;
 // --------------------------------------------------------------------------------
 
 @mixin DEFAULT__SPECIALICON__Book($SCOPED__Size, $SCOPED__OuterColor, $SCOPED__InnerColor, $SCOPED__Position: relative) {
-	$SCOPED__Line_Width: $SCOPED__Size * 8/128;
+	$SCOPED__Line_Width: math.div($SCOPED__Size * 8, 128);
 	$SCOPED__Book_Width: $SCOPED__Size - $SCOPED__Line_Width * 2.5;
 	$SCOPED__Book_Height: $SCOPED__Size;
 	$SCOPED__Cover_Width: $SCOPED__Book_Width - $SCOPED__Line_Width * 2;
@@ -102,7 +107,7 @@ $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius: 1px;
 	box-sizing: border-box;
 	display: block;
 	position: $SCOPED__Position;
-	@include size($SCOPED__Size);
+	@include globals.size($SCOPED__Size);
 	&:before, &:after,
 	span, span:before, span:after {
 		content: "";
@@ -115,20 +120,20 @@ $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius: 1px;
 		left: $SCOPED__OffsetLeft;
 		top: $SCOPED__OffsetTop;
 		border-radius: ($SCOPED__Book_Breadth * 0.5) $SCOPED__Line_Width $SCOPED__Line_Width 0;
-		@include size($SCOPED__Cover_Width + $SCOPED__Line_Width * 2, $SCOPED__Size - $SCOPED__Line_Width * 3);
+		@include globals.size($SCOPED__Cover_Width + $SCOPED__Line_Width * 2, $SCOPED__Size - $SCOPED__Line_Width * 3);
 		&:before { // Pages
 			z-index: 100;
 			left: ($SCOPED__Book_Breadth * 0.5);
 			top: $SCOPED__Line_Width;
 			border-radius: 0 2px $SCOPED__Line_Width * 3.5 0;
-			@include size($SCOPED__Cover_Width - ($SCOPED__Line_Width + $SCOPED__Page_Breadth * 0.5) + $SCOPED__Line_Width, $SCOPED__Size - $SCOPED__Line_Width);
+			@include globals.size($SCOPED__Cover_Width - ($SCOPED__Line_Width + $SCOPED__Page_Breadth * 0.5) + $SCOPED__Line_Width, $SCOPED__Size - $SCOPED__Line_Width);
 		}
 		&:after { // Top of Spine
 			z-index: 1000;
 			left: $SCOPED__Line_Width;
 			top: $SCOPED__Line_Width;
 			border-radius: ($SCOPED__Page_Breadth * 0.5) 0 0 ($SCOPED__Page_Breadth * 0.5);
-			@include size($SCOPED__Page_Breadth/* * 0.5*/, $SCOPED__Page_Breadth);
+			@include globals.size($SCOPED__Page_Breadth/* * 0.5*/, $SCOPED__Page_Breadth);
 		}
 	}
 	&:after { // Front Cover
@@ -136,7 +141,7 @@ $DEFAULT__SPECIALICON__TogglePanel-Bar_BorderRadius: 1px;
 		left: $SCOPED__OffsetLeft;
 		top: $SCOPED__OffsetTop + ($SCOPED__Size - $SCOPED__Cover_Height);
 		border-radius: 0 $SCOPED__Line_Width $SCOPED__Line_Width ($SCOPED__Book_Breadth * 0.5);
-		@include size($SCOPED__Cover_Width, $SCOPED__Cover_Height);
+		@include globals.size($SCOPED__Cover_Width, $SCOPED__Cover_Height);
 	}
 	span, &:after { background: $SCOPED__OuterColor; }
 	span:before, span:after { background: $SCOPED__InnerColor; }

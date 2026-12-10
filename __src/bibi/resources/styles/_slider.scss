@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Slider
 // --------------------------------------------------------------------------------
@@ -9,7 +11,7 @@ div#bibi-slider {
 		box-sizing: border-box;
 		display: block;
 		position: absolute;
-		z-index: $INVARIABLE__Slider_ZIndex;
+		z-index: globals.$INVARIABLE__Slider_ZIndex;
 		cursor: pointer;
 		// @____Bibi:Dress__('-') box-shadow: $Slider_BoxShadow;
 		will-change: height;
@@ -22,24 +24,24 @@ div#bibi-slider {
 			border-style: solid;
 			border-width: 0;
 			// @____Bibi:Dress__('-') border-color: $Slider_BorderColor;
-			@include size(100%);
+			@include globals.size(100%);
 			// @____Bibi:Dress__('-') background: $Slider_Background;
 		}
 		// @____Bibi:Dress__('-') &, &:after { transition: $Slider_Transition__Close; }
 	}
 	html.appearance-horizontal & {
-		@include offset(auto, 0, 0, 0);
-		@include size(
+		@include globals.offset(auto, 0, 0, 0);
+		@include globals.size(
 			100%,
-			$TEMPORARY__Scrollbar-Track_Size // TO BE OVERWRITTEN
+			globals.$TEMPORARY__Scrollbar-Track_Size // TO BE OVERWRITTEN
 		);
 		&:after { border-top-width: 1px; }
 	}
 	html.appearance-horizontal.panel-opened & { height: 0; }
 	html.appearance-vertical & {
-		@include offset(0, 0, 0, auto);
-		@include size(
-			$TEMPORARY__Scrollbar-Track_Size, // TO BE OVERWRITTEN
+		@include globals.offset(0, 0, 0, auto);
+		@include globals.size(
+			globals.$TEMPORARY__Scrollbar-Track_Size, // TO BE OVERWRITTEN
 			100%
 		);
 		&:after { border-left-width: 1px; }
@@ -106,9 +108,9 @@ div#bibi-slider-history {
 				}
 				span.bibi-button-label {
 					position: absolute;
-					@include offset(0);
+					@include globals.offset(0);
 					overflow: hidden;
-					@include size(0);
+					@include globals.size(0);
 					color: transparent;
 				}
 			}
@@ -127,11 +129,11 @@ div#bibi-slider-thumb {
 	z-index: 100000;
 	html.appearance-horizontal & {
 		top: 0; bottom: 0;
-		height: $TEMPORARY__Scrollbar-Thumb_Size; // TO BE OVERWRITTEN
+		height: globals.$TEMPORARY__Scrollbar-Thumb_Size; // TO BE OVERWRITTEN
 	}
 	html.appearance-vertical & {
 		left: 0; right: 0;
-		width:  $TEMPORARY__Scrollbar-Thumb_Size; // TO BE OVERWRITTEN
+		width:  globals.$TEMPORARY__Scrollbar-Thumb_Size; // TO BE OVERWRITTEN
 	}
 	html.slider-opened.appearance-horizontal & { height: 100%; cursor: col-resize; }
 	html.slider-opened.appearance-vertical   & { width:  100%; cursor: row-resize; }
@@ -151,11 +153,11 @@ div#bibi-slider-thumb {
 		// @____Bibi:Dress__('-') html:not(.slider-opened) & { transition: $Slider_Transition__Close; }
 	}
 	&:before {
-		@include offset($TEMPORARY__Scrollbar-Thumb_Size * -1); // TO BE OVERWRITTEN
-		@include size(100%);
-		border-radius: $TEMPORARY__Scrollbar-Thumb_Size * 0.5; // TO BE OVERWRITTEN
-		html.appearance-horizontal & { min-width:  $TEMPORARY__Scrollbar-Thumb_Size; } // TO BE OVERWRITTEN
-		html.appearance-vertical   & { min-height: $TEMPORARY__Scrollbar-Thumb_Size; } // TO BE OVERWRITTEN
+		@include globals.offset(globals.$TEMPORARY__Scrollbar-Thumb_Size * -1); // TO BE OVERWRITTEN
+		@include globals.size(100%);
+		border-radius: globals.$TEMPORARY__Scrollbar-Thumb_Size * 0.5; // TO BE OVERWRITTEN
+		html.appearance-horizontal & { min-width:  globals.$TEMPORARY__Scrollbar-Thumb_Size; } // TO BE OVERWRITTEN
+		html.appearance-vertical   & { min-height: globals.$TEMPORARY__Scrollbar-Thumb_Size; } // TO BE OVERWRITTEN
 		// @____Bibi:Dress__('-') background: $Slider-Thumb_BackgroundColor;
 		html.slider-opened & { transform: scale(0); opacity: 0; }
 	}
@@ -196,12 +198,12 @@ div#bibi-slider-rail-progress {
 div#bibi-slider-rail {
 	& {
 		z-index: 10000;
-		@include offset(0);
+		@include globals.offset(0);
 		margin: auto;
 		// @____Bibi:Dress__('-') background: $Slider-Rail-FullLength_Color__SliderOpened;
 	}
-	html.appearance-horizontal & { @include size(100%, 0); }
-	html.appearance-vertical   & { @include size(0, 100%); }
+	html.appearance-horizontal & { @include globals.size(100%, 0); }
+	html.appearance-vertical   & { @include globals.size(0, 100%); }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-horizontal & { height: $Slider-Rail-FullLength_Width__SliderOpened; }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-vertical   & { width: $Slider-Rail-FullLength_Width__SliderOpened; }
 	// @____Bibi:Dress__('-') div#bibi-slider:hover                    & { background: $Slider-Rail-FullLength_Color__SliderOpened__Hover; }
@@ -210,7 +212,7 @@ div#bibi-slider-rail {
 div#bibi-slider-rail-groove,
 div#bibi-slider-rail-progress {
 	& {
-		@include size(0);
+		@include globals.size(0);
 	}
 }
 
@@ -218,8 +220,8 @@ div#bibi-slider-rail-groove {
 	& {
 		// @____Bibi:Dress__('-') border-top-color: $Slider-Rail-Groove_Color__SliderOpened;
 	}
-	html.appearance-horizontal & { @include offset(-100%); margin: auto; }
-	html.appearance-vertical &   { @include offset(-100%); margin: auto; }
+	html.appearance-horizontal & { @include globals.offset(-100%); margin: auto; }
+	html.appearance-vertical &   { @include globals.offset(-100%); margin: auto; }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-horizontal & { border-top: $Slider-Rail-Groove_Width__SliderOpened; }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-vertical   & { width: $Slider-Rail-Groove_Width__SliderOpened; }
 	// @____Bibi:Dress__('-') div#bibi-slider:hover                    & { background: $Slider-Rail-Groove_Color__SliderOpened__Hover; }
@@ -230,9 +232,9 @@ div#bibi-slider-rail-progress {
 		// @____Bibi:Dress__('-') background: $Slider-Rail-Progress_Color__SliderOpened;
 		will-change: width, height;
 	}
-	html.appearance-rtl & { @include offset(-100%, 0, -100%, auto); margin: auto 0; transform-origin: 100% 50%; }
-	html.appearance-ltr & { @include offset(-100%, auto, -100%, 0); margin: auto 0; transform-origin:   0  50%; }
-	html.appearance-ttb & { @include offset(0, -100%, auto, -100%); margin: 0 auto; transform-origin:  50%  0 ; }
+	html.appearance-rtl & { @include globals.offset(-100%, 0, -100%, auto); margin: auto 0; transform-origin: 100% 50%; }
+	html.appearance-ltr & { @include globals.offset(-100%, auto, -100%, 0); margin: auto 0; transform-origin:   0  50%; }
+	html.appearance-ttb & { @include globals.offset(0, -100%, auto, -100%); margin: 0 auto; transform-origin:  50%  0 ; }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-horizontal & { height: $Slider-Rail-Progress_Width__SliderOpened; }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-vertical   & { width:  $Slider-Rail-Progress_Width__SliderOpened; }
 	// @____Bibi:Dress__('-') html.slider-opened.appearance-ltr        & { border-radius: 0 ($Slider-Rail-Progress_Width__SliderOpened * .5) ($Slider-Rail-Progress_Width__SliderOpened * .5) 0; }
@@ -249,20 +251,20 @@ div#bibi-slider-edgebar-box {
 	& {
 		box-sizing: border-box;
 		position: absolute;
-		@include offset(0);
+		@include globals.offset(0);
 		z-index: 10;
 		margin: auto;
 		background: transparent;
 		will-change: width, height;
 		html.appearance-horizontal & {
-			@include offset(1px, 0, auto, 0);
+			@include globals.offset(1px, 0, auto, 0);
 			height: calc(100% -    1px                                                 );
-			width:  calc(100% - #{       $TEMPORARY__Scrollbar-Thumb_Size * 0.5      * 2 });
+			width:  calc(100% - #{       globals.$TEMPORARY__Scrollbar-Thumb_Size * 0.5      * 2 });
 		}
 		html.appearance-vertical & {
-			@include offset(0, auto, 0, 1px);
+			@include globals.offset(0, auto, 0, 1px);
 			width:  calc(100% -    1px                                                 );
-			height: calc(100% - #{       $TEMPORARY__Scrollbar-Thumb_Size * 0.5      * 2 });
+			height: calc(100% - #{       globals.$TEMPORARY__Scrollbar-Thumb_Size * 0.5      * 2 });
 		}
 		html.slider-opened.appearance-horizontal & {
 			// @____Bibi:Dress__('-') top: 1px + $Slider_PaddingStart__SliderOpened;
@@ -322,8 +324,8 @@ div#bibi-slider-edgebar {
 	box-sizing: border-box;
 	position: absolute;
 	z-index: 10;
-	@include offset(0);
-	@include size(100%);
+	@include globals.offset(0);
+	@include globals.size(100%);
 	margin: auto;
 	will-change: width, height;
 }

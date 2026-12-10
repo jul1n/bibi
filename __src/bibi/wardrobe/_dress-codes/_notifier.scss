@@ -1,8 +1,10 @@
+@use "menu";
+
 // ================================================================================
 // + Notifier
 // --------------------------------------------------------------------------------
 
-$Notifier_Height: $Menu_Height;
+$Notifier_Height: menu.$Menu_Height;
 
 $Notifier_FontFamily: inherit;
 $Notifier_FontFamily__Error: $Notifier_FontFamily;

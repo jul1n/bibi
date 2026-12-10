@@ -1,5 +1,6 @@
-// You can add some variables or mixins here, as you like.
+// To change sizes, colours or mixins, edit the partials of this folder (_menu.scss, _panel.scss...):
+// with Sass modules (@use), variables declared here do not reach the dress.
 
-@import "@";
+@use "dress";
 
 // You can add extra styles after here, as you like.

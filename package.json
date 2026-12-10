@@ -52,7 +52,7 @@
     "dompurify": "^3.5.1",
     "jszip": "^3.10.2",
     "material-icons": "^1.13.14",
-    "sml.js": "~1.0.37"
+    "sml.js": "^3.0.0"
   },
   "engines": {
     "node": ">=22.12"

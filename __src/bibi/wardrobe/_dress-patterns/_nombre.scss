@@ -1,34 +1,38 @@
+@use "../../resources/styles/globals";
+@use "../_dress-codes/nombre";
+@use "../_dress-codes/slider";
+
 // ================================================================================
 // + Nombre
 // --------------------------------------------------------------------------------
 
 div#bibi-nombre {
 	& {
-		border-radius: $Nombre_Height * 0.5;
-		@include size($Nombre_Width, $Nombre_Height);
-		line-height: $Nombre_Height;
-		background: $Nombre_BackgroundColor;
+		border-radius: nombre.$Nombre_Height * 0.5;
+		@include globals.size(nombre.$Nombre_Width, nombre.$Nombre_Height);
+		line-height: nombre.$Nombre_Height;
+		background: nombre.$Nombre_BackgroundColor;
 	}
-	html.slider-opened & { background: $Nombre_BackgroundColor__SliderOpened; }
-	html.view-vertical & { transform: rotate(90deg) translateY(($Nombre_Width - $Nombre_Height) * -0.5); }
-	html.slider-opened.appearance-horizontal & { bottom: $Slider_PaddingEnd__SliderOpened !important; }
-	html.slider-opened.appearance-vertical   & {  right: $Slider_PaddingEnd__SliderOpened !important; }
+	html.slider-opened & { background: nombre.$Nombre_BackgroundColor__SliderOpened; }
+	html.view-vertical & { transform: rotate(90deg) translateY((nombre.$Nombre_Width - nombre.$Nombre_Height) * -0.5); }
+	html.slider-opened.appearance-horizontal & { bottom: slider.$Slider_PaddingEnd__SliderOpened !important; }
+	html.slider-opened.appearance-vertical   & {  right: slider.$Slider_PaddingEnd__SliderOpened !important; }
 	span {
 		&.bibi-nombre-current {
-			color: $Nombre-Current_Color;
-			html.slider-opened & { color: $Nombre-Current_Color__SliderOpened; }
+			color: nombre.$Nombre-Current_Color;
+			html.slider-opened & { color: nombre.$Nombre-Current_Color__SliderOpened; }
 		}
 		&.bibi-nombre-delimiter {
-			color: $Nombre-Delimiter_Color;
-			html.slider-opened & { color: $Nombre-Delimiter_Color__SliderOpened; }
+			color: nombre.$Nombre-Delimiter_Color;
+			html.slider-opened & { color: nombre.$Nombre-Delimiter_Color__SliderOpened; }
 		}
 		&.bibi-nombre-total {
-			color: $Nombre-Total_Color;
-			html.slider-opened & { color: $Nombre-Total_Color__SliderOpened; }
+			color: nombre.$Nombre-Total_Color;
+			html.slider-opened & { color: nombre.$Nombre-Total_Color__SliderOpened; }
 		}
 		&.bibi-nombre-percent {
-			color: $Nombre-Percent_Color;
-			html.slider-opened & { color: $Nombre-Percent_Color__SliderOpened; }
+			color: nombre.$Nombre-Percent_Color;
+			html.slider-opened & { color: nombre.$Nombre-Percent_Color__SliderOpened; }
 		}
 	}
 }

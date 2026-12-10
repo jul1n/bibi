@@ -1,14 +1,20 @@
+@use "../../resources/styles/globals";
+@use "../_dress-codes/menu";
+@use "../_dress-codes/slider";
+@use "../_dress-codes/stage";
+@use "default";
+
 // ================================================================================
 // + Stage
 // --------------------------------------------------------------------------------
 
 
 html {
-	&.iOS     { font-family: $HTML_FontFamily__iOS; }
-	&.macOS   { font-family: $HTML_FontFamily__macOS; }
-	&.Android { font-family: $HTML_FontFamily__Android; }
-	&.Windows { font-family: $HTML_FontFamily__Windows; }
-	background: $HTML_Background;
+	&.iOS     { font-family: stage.$HTML_FontFamily__iOS; }
+	&.macOS   { font-family: stage.$HTML_FontFamily__macOS; }
+	&.Android { font-family: stage.$HTML_FontFamily__Android; }
+	&.Windows { font-family: stage.$HTML_FontFamily__Windows; }
+	background: stage.$HTML_Background;
 }
 
 
@@ -17,56 +23,56 @@ html {
 
 div#bibi-catcher {
 	& {
-		background: $Catcher_Background;
+		background: stage.$Catcher_Background;
 		> .book-icon {
-			@include DEFAULT__SPECIALICON__Book($Catcher-Icon_Size, $Catcher-Icon_OuterColor, $Catcher-Icon_InnerColor, absolute);
+			@include default.DEFAULT__SPECIALICON__Book(stage.$Catcher-Icon_Size, stage.$Catcher-Icon_OuterColor, stage.$Catcher-Icon_InnerColor, absolute);
 		}
 		> .pgroup {
 			p {
 				strong {
-					color: $Catcher-Button_Color;
-					background: $Catcher-Button_BackgroundColor;
+					color: stage.$Catcher-Button_Color;
+					background: stage.$Catcher-Button_BackgroundColor;
 				}
 				em, span, small {
-					color: $Catcher-Text_Color;
+					color: stage.$Catcher-Text_Color;
 				}
 			}
 		}
 		&:before {
 			$SCOPED__Catcher-Area_Margin: 20px;
 			border-radius: $SCOPED__Catcher-Area_Margin;
-			@include size(
+			@include globals.size(
 				calc(100% - #{$SCOPED__Catcher-Area_Margin * 2 }),
-				calc(100% - #{$SCOPED__Catcher-Area_Margin * 2 + $PoweredBy_Height})
+				calc(100% - #{$SCOPED__Catcher-Area_Margin * 2 + stage.$PoweredBy_Height})
 			);
-			@include max(768px) { @include size(
+			@include globals.max(768px) { @include globals.size(
 				calc(100% - #{$SCOPED__Catcher-Area_Margin * 0.5 * 2 }),
-				calc(100% - #{$SCOPED__Catcher-Area_Margin * 0.5 * 2 + $PoweredBy_Height})
+				calc(100% - #{$SCOPED__Catcher-Area_Margin * 0.5 * 2 + stage.$PoweredBy_Height})
 			); }
-			transform: translateY(#{$PoweredBy_Height * -0.5});
+			transform: translateY(#{stage.$PoweredBy_Height * -0.5});
 		}
 		&:after {
-			height: $PoweredBy_Height;
-			background: $PoweredBy_BackgroundColor__WaitingFile;
+			height: stage.$PoweredBy_Height;
+			background: stage.$PoweredBy_BackgroundColor__WaitingFile;
 		}
 	}
 	html:not(.iOS):not(.Android) & {
-		&:before { border: $Catcher_Border; }
+		&:before { border: stage.$Catcher_Border; }
 	}
 	html.iOS &,
 	html.Android & {
-		&:before { border: $Catcher_Border__TouchDevice; }
+		&:before { border: stage.$Catcher_Border__TouchDevice; }
 	}
 	html:not(.iOS):not(.Android).dragenter &,
 	html:not(.iOS):not(.Android) &:hover {
-		&:before { border: $Catcher_Border__Hover; }
+		&:before { border: stage.$Catcher_Border__Hover; }
 	}
 	html:not(.iOS):not(.Android) &:active {
-		&:before { border: $Catcher_Border__Active; }
+		&:before { border: stage.$Catcher_Border__Active; }
 	}
 	html.iOS &:active,
 	html.Android &:active {
-		&:before { border: $Catcher_Border__TouchDevice__Active; }
+		&:before { border: stage.$Catcher_Border__TouchDevice__Active; }
 	}
 }
 
@@ -75,46 +81,46 @@ div#bibi-catcher {
 // --------------------------------------------------------------------------------
 
 div#bibi-poweredby {
-	height: $PoweredBy_Height;
+	height: stage.$PoweredBy_Height;
 	html.veil-opened & {
 		p {
 			a {
-				background-color: $PoweredBy-A_BackgroundColor__VeilOpened;
-				&:before { opacity: $PoweredBy-A-Logo_OpacityOfWhite__VeilOpened; }
-				&:after  { opacity: $PoweredBy-A-Logo_OpacityOfBlack__VeilOpened; }
+				background-color: stage.$PoweredBy-A_BackgroundColor__VeilOpened;
+				&:before { opacity: stage.$PoweredBy-A-Logo_OpacityOfWhite__VeilOpened; }
+				&:after  { opacity: stage.$PoweredBy-A-Logo_OpacityOfBlack__VeilOpened; }
 			}
 			a:hover {
-				background-color: $PoweredBy-A_BackgroundColor__VeilOpened__Hover;
-				&:before { opacity: $PoweredBy-A-Logo_OpacityOfWhite__VeilOpened__Hover; }
-				&:after  { opacity: $PoweredBy-A-Logo_OpacityOfBlack__VeilOpened__Hover; }
+				background-color: stage.$PoweredBy-A_BackgroundColor__VeilOpened__Hover;
+				&:before { opacity: stage.$PoweredBy-A-Logo_OpacityOfWhite__VeilOpened__Hover; }
+				&:after  { opacity: stage.$PoweredBy-A-Logo_OpacityOfBlack__VeilOpened__Hover; }
 			}
 		}
 	}
 	html.waiting-file & {
 		p {
 			a {
-				background-color: $PoweredBy-A_BackgroundColor__WaitingFile;
-				&:before { opacity: $PoweredBy-A-Logo_OpacityOfWhite__WaitingFile; }
-				&:after  { opacity: $PoweredBy-A-Logo_OpacityOfBlack__WaitingFile; }
+				background-color: stage.$PoweredBy-A_BackgroundColor__WaitingFile;
+				&:before { opacity: stage.$PoweredBy-A-Logo_OpacityOfWhite__WaitingFile; }
+				&:after  { opacity: stage.$PoweredBy-A-Logo_OpacityOfBlack__WaitingFile; }
 			}
 			a:hover {
-				background-color: $PoweredBy-A_BackgroundColor__WaitingFile__Hover;
-				&:before { opacity: $PoweredBy-A-Logo_OpacityOfWhite__WaitingFile__Hover; }
-				&:after  { opacity: $PoweredBy-A-Logo_OpacityOfBlack__WaitingFile__Hover; }
+				background-color: stage.$PoweredBy-A_BackgroundColor__WaitingFile__Hover;
+				&:before { opacity: stage.$PoweredBy-A-Logo_OpacityOfWhite__WaitingFile__Hover; }
+				&:after  { opacity: stage.$PoweredBy-A-Logo_OpacityOfBlack__WaitingFile__Hover; }
 			}
 		}
 	}
 	html.panel-opened & {
 		p {
 			a {
-				background-color: $PoweredBy-A_BackgroundColor__PanelOpened;
-				&:before { opacity: $PoweredBy-A-Logo_OpacityOfWhite__PanelOpened; }
-				&:after  { opacity: $PoweredBy-A-Logo_OpacityOfBlack__PanelOpened; }
+				background-color: stage.$PoweredBy-A_BackgroundColor__PanelOpened;
+				&:before { opacity: stage.$PoweredBy-A-Logo_OpacityOfWhite__PanelOpened; }
+				&:after  { opacity: stage.$PoweredBy-A-Logo_OpacityOfBlack__PanelOpened; }
 			}
 			a:hover {
-				background-color: $PoweredBy-A_BackgroundColor__PanelOpened__Hover;
-				&:before { opacity: $PoweredBy-A-Logo_OpacityOfWhite__PanelOpened__Hover; }
-				&:after  { opacity: $PoweredBy-A-Logo_OpacityOfBlack__PanelOpened__Hover; }
+				background-color: stage.$PoweredBy-A_BackgroundColor__PanelOpened__Hover;
+				&:before { opacity: stage.$PoweredBy-A-Logo_OpacityOfWhite__PanelOpened__Hover; }
+				&:after  { opacity: stage.$PoweredBy-A-Logo_OpacityOfBlack__PanelOpened__Hover; }
 			}
 		}
 	}
@@ -125,6 +131,6 @@ div#bibi-poweredby {
 // --------------------------------------------------------------------------------
 
 div#bibi-style-checker {
-	left: $Slider_Size * -1; top: $Menu_Height * -1; // left: 0; top: 0;
-	@include size($Slider_Size, $Menu_Height);
+	left: slider.$Slider_Size * -1; top: menu.$Menu_Height * -1; // left: 0; top: 0;
+	@include globals.size(slider.$Slider_Size, menu.$Menu_Height);
 }

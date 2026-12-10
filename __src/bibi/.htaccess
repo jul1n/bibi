@@ -1,6 +1,6 @@
 Options -Indexes
 
-<FilesMatch "^(\.bibi-secret\.php(\.example)?|\.htaccess|meta_.*\.json)$">
+<FilesMatch "^(\.bibi-secret\.php(\.example)?|\.htaccess|\.user\.ini|meta_.*\.json)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -47,4 +47,19 @@ Options -Indexes
     <FilesMatch "^(sw\.js|index\.html)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
+</IfModule>
+
+# --- Book import: 10 MB maximum ------------------------------------------------
+# Apache + mod_php. Under PHP-FPM / CGI the same limits come from .user.ini.
+<IfModule mod_php.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 11M
+</IfModule>
+<IfModule mod_php8.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 11M
+</IfModule>
+<IfModule mod_php7.c>
+    php_value upload_max_filesize 10M
+    php_value post_max_size 11M
 </IfModule>
