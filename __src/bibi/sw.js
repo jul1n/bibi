@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bibi-reader-v17';
+const CACHE_NAME = 'bibi-reader-v19';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
 // origin's storage quota is shared. Only the most recently opened books are kept
 // for offline reading.
@@ -35,8 +35,10 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled(
+        // cache: 'reload' skips the browser's HTTP cache (scripts are cached for a week by .htaccess):
+        // without it a new CACHE_NAME could be filled with the previous version of the files.
         SHELL_ASSETS.map((asset) =>
-          cache.add(asset).catch(() => null)
+          cache.add(new Request(asset, { cache: 'reload' })).catch(() => null)
         )
       )
     )

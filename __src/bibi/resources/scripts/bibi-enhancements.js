@@ -1475,9 +1475,20 @@ import I18N from '../locales/translations.json';
       if (!this.files || !this.files[0]) return;
       var file = this.files[0];
       closeLibraryOverlay();
-      if (window.Bibi && typeof window.Bibi.loadBook === 'function') {
-        window.Bibi.loadBook({ BookData: file });
-      }
+      // Hand the file to Bibi's own "waiting for a book" step (as its drop zone does), so that the whole chain runs:
+      // load, lay out, open. Calling Bibi.loadBook() directly only loaded the book and left the veil up for good.
+      // Bibi opens that slot once it is ready; a file picked during start-up waits for it.
+      var tries = 0;
+      (function handOver() {
+        var B = window.Bibi;
+        if (B && B.getBookData && typeof B.getBookData.resolve === 'function') {
+          B.getBookData.resolve({ BookData: file });
+        } else if (B && B.Status === 'Opened') {
+          window.location.href = window.location.pathname; // a book is already open: start again from a blank reader
+        } else if (++tries < 150) {
+          setTimeout(handOver, 100);
+        }
+      })();
     });
 
     fetch('bookshelf.php')

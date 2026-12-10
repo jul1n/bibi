@@ -10,6 +10,7 @@
  *  - removed in 3.0 : limitMin, limitMax, limitMinMax, applyRtL (+ apply, applyLtR), replaceClass,
  *                     getCoord (+ Coords), CustomEvents, Scroller / scrollTo (+ Easing), Cookies,
  *                     Ranges, preventDefault, stopPropagation
+ *  - made CSP-safe   : clone (used new Function, blocked without 'unsafe-eval')
  *  - changed in 3.0 : forEach (was curried), edit (mutated its arguments), style (returned later,
  *                     broke on arrays), insertCSSRule / appendCSSRule / deleteCSSRule (took a
  *                     selector and declarations, not a whole rule string)
@@ -19,6 +20,13 @@
  */
 
 import sML from 'sml.js';
+
+
+// ---- Objects ---------------------------------------------------------------------------------------------------------
+
+// sML 1.0 and 3.0 both build the clone with `new Function()`, which a Content-Security-Policy without 'unsafe-eval'
+// (bibi/.htaccess) blocks: reopening a book with a saved position then stopped loading. Same result, no eval.
+sML.clone = (Obj) => Object.create(Obj);
 
 
 // ---- Numbers ---------------------------------------------------------------------------------------------------------
@@ -231,20 +239,23 @@ sML.Scroller = {
         const unlisten = () => UserScrollEvents.forEach(EN => Frame.removeEventListener(EN, Listener, Options));
         const Stg = {};
         return new Promise((resolve, reject) => {
-            let Frame_ = 0;
+            // requestAnimationFrame is paused while the tab is hidden: in a background tab, a page turn (and opening a
+            // book, which waits for its first scroll) would never finish. Hidden → plain timers, like sML 1.0.
+            let Frame_ = 0, Timer_ = 0;
             const StartedOn = performance.now();
-            const finish = () => { cancelAnimationFrame(Frame_); unlisten(); if(this.Scrolling === Stg) this.Scrolling = undefined; };
+            const next = () => { if(document.hidden) Timer_ = setTimeout(() => step(performance.now()), 16); else Frame_ = requestAnimationFrame(step); };
+            const finish = () => { cancelAnimationFrame(Frame_); clearTimeout(Timer_); unlisten(); if(this.Scrolling === Stg) this.Scrolling = undefined; };
             Stg.cancel = () => { finish(); reject(); };
             const step = (Now) => {
                 const Progress = Math.min((Now - StartedOn) / Duration, 1);
                 if(Progress >= 1) { setScroll(Target.X, Target.Y); finish(); return resolve(); }
                 const Eased = ease(Progress);
                 setScroll(Math.round(Start.X + (Target.X - Start.X) * Eased), Math.round(Start.Y + (Target.Y - Start.Y) * Eased));
-                Frame_ = requestAnimationFrame(step);
+                next();
             };
             this.Scrolling = Stg;
             listen();
-            Frame_ = requestAnimationFrame(step);
+            next();
         });
     }
 };
