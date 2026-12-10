@@ -1,3 +1,5 @@
+@use "sass:color";
+
 // ================================================================================
 // + Slider
 // --------------------------------------------------------------------------------
@@ -19,7 +21,7 @@ $Slider_BorderColor: rgb(232,232,232);
 $Slider_Background: white;
 $Slider_BoxShadow: none;
 
-$Slider_BorderColor__SliderOpened: darken($Slider_Background, 20%);
+$Slider_BorderColor__SliderOpened: color.adjust($Slider_Background, $lightness: -20%, $space: hsl);
 $Slider_Background__SliderOpened: rgb(236,236,236);//rgb(222,222,222);
 $Slider_BoxShadow__SliderOpened: 0 0 16px rgba(black, 0.125);
 

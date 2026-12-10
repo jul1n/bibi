@@ -1,5 +1,4 @@
 import JSZip from 'jszip/dist/jszip.min.js';
-import JSZipUtils from 'jszip-utils/dist/jszip-utils.min.js';
 
 Bibi.x({
 
@@ -26,7 +25,7 @@ Bibi.x({
     .then(extract);
 
     const load = (BookData) => new Promise((resolve, reject) => // resolve(ArrayBuffer)
-        typeof BookData == 'string' ? JSZipUtils.getBinaryContent(BookData, (Err, ABuf) => Err ? reject(Bibi.ErrorMessages.NotFound) : resolve(ABuf)) :
+        typeof BookData == 'string' ? fetch(BookData).then(Res => Res.ok ? Res.arrayBuffer() : Promise.reject()).then(resolve, () => reject(Bibi.ErrorMessages.NotFound)) :
         BookData.size && BookData.type ? (() => { const FR = new FileReader(); FR.onerror = () => reject(Bibi.ErrorMessages.DataInvalid); FR.onload = () => resolve(FR.result); FR.readAsArrayBuffer(BookData); })() :
         reject(Bibi.ErrorMessages.DataInvalid)
     ).then(ArrayBuffer => JSZip.loadAsync(ArrayBuffer).catch(Err => Promise.reject(Bibi.ErrorMessages.DataInvalid)));

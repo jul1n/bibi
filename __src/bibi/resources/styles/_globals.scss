@@ -1,3 +1,6 @@
+@use "sass:list";
+
+$images-path: './images' !default; // relative to bibi/resources/styles/bibi.css
 // ================================================================================
 // + MixIns
 // --------------------------------------------------------------------------------
@@ -115,7 +118,7 @@ $INVARIABLE__Spinner_ZIndex: 99999999999;
 // --------------------------------------------------------------------------------
 
 @mixin GLOBAL__FontIcon_BaseStyles($SCOPED__FamilyName, $SCOPED__FontSize: 100%, $SCOPED__LineHeight: 1) {
-	font: #{$SCOPED__FontSize} / #{$SCOPED__LineHeight} $SCOPED__FamilyName;
+	font: list.slash($SCOPED__FontSize, $SCOPED__LineHeight) $SCOPED__FamilyName;
 	font-feature-settings: "kern", "liga", "clig", "calt";  -ms-font-feature-settings: "kern", "liga", "clig", "calt";  text-transform: none;
 	-webkit-font-smoothing: antialiased;  -moz-osx-font-smoothing: grayscale;  text-rendering: optimizelegibility;
 	speak: none;  direction: ltr;  letter-spacing: 0;  white-space: nowrap;  word-wrap: normal;  overflow-wrap: normal;

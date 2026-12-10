@@ -2,6 +2,8 @@
 // + Veil
 // --------------------------------------------------------------------------------
 
+@use "sass:list";
+
 $Veil_Background: linear-gradient(to bottom, rgb(216,216,216), rgb(232,232,232));//linear-gradient(to bottom, rgb(234,234,234), rgb(248,248,248));//rgb(216,216,216);
 // [ja] └ Veil 内の各要素の基本文字色と全体の背景（背景は background プロパティに適用されるため、色以外に画像やグラデーション関数も使用できます）
 
@@ -22,7 +24,7 @@ $Veil-Play_BackgroundColor__Hover: rgba(black, 0.4);
 
 $Veil-Play-Icon_Size: 84px;
 @mixin Veil-Play-Icon() {
-	font: #{$Veil-Play-Icon_Size}/#{$Veil-Play-Icon_Size} "Material Icons";
+	font: list.slash($Veil-Play-Icon_Size, $Veil-Play-Icon_Size) "Material Icons";
 	-ms-font-feature-settings: 'liga' 1; font-feature-settings: 'liga'; text-transform: none;
 	-webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizelegibility;
 	speak: none; direction: ltr; letter-spacing: 0; white-space: nowrap; word-wrap: normal; overflow-wrap: normal;

@@ -1,3 +1,6 @@
+@use "sass:meta";
+@use "globals";
+
 /*!
  * Material Icons by Material Design Authors / Google Inc. - https://material.io/icons
  * Licensed under the Apache License Version 2.0 - https://www.apache.org/licenses/LICENSE-2.0
@@ -7,7 +10,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url('~material-icons/iconfont/MaterialIcons-Regular.woff2') format('woff2');
+  src: url('fonts/MaterialIcons-Regular.woff2') format('woff2');
 }
 .material-icons {
   font-family: 'Material Icons';
@@ -32,6 +35,4 @@
  *
  */
 
-$images-path: './images';
-@import "#globals";
-@import "@parts";
+@include meta.load-css("parts");

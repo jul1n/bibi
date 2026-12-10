@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Subpanel
 // --------------------------------------------------------------------------------
@@ -5,7 +7,7 @@
 div.bibi-subpanel {
 	box-sizing: border-box;
 	position: absolute;
-	z-index: $INVARIABLE__Subpanel_ZIndex;
+	z-index: globals.$INVARIABLE__Subpanel_ZIndex;
 	// @____Bibi:Dress__('-') &.bibi-subpanel-right, &:not(.bibi-subpanel-left) { right: $Subpanel_Margin; }
 	// @____Bibi:Dress__('-') &.bibi-subpanel-left { left: $Subpanel_Margin; }
 	// @____Bibi:Dress__('-') top: $Menu_Height + $Subpanel_Margin;
@@ -59,7 +61,7 @@ div.bibi-subpanel {
 // --------------------------------------------------------------------------------
 
 .bibi-subpanel-section {
-	@include margin-h(0);
+	@include globals.margin-h(0);
 	// @____Bibi:Dress__('-') @include margin-v($Subpanel-Section_VerticalMargin);
 	strong {
 		font-weight: bold;
@@ -97,7 +99,7 @@ div.bibi-subpanel {
 						position: absolute;
 						left: -.1em;
 						top: .225em;
-						@include GLOBAL__FontIcon_BaseStyles("Material Icons", 1.1em, 1);
+						@include globals.GLOBAL__FontIcon_BaseStyles("Material Icons", 1.1em, 1);
 						content: "chevron_right";
 						// @____Bibi:Dress__('-') color: lighten($Subpanel-Heading_Color, 24%);
 					}
@@ -139,15 +141,15 @@ div.bibi-subpanel {
 					// @____Bibi:Dress__('-') font-size: $Subpanel-Button-FontSize;
 					line-height: 1.2;
 					small { font-size: .875em; }
-					span.non-visual-in-label { @include NonVisual(); }
+					span.non-visual-in-label { @include globals.NonVisual(); }
 				}
 				&:before {
 					content: "";
 					display: block;
 					position: absolute;
 					z-index: 10;
-					@include offset(0);
-					@include size(100%);
+					@include globals.offset(0);
+					@include globals.size(100%);
 				}
 				&:after {
 					display: block;
@@ -158,8 +160,8 @@ div.bibi-subpanel {
 					bottom: 0;
 					left: auto;
 					margin: auto;
-					@include size(/*20px*/auto, .9em);
-					@include GLOBAL__FontIcon_BaseStyles("Material Icons", 16px, 1);
+					@include globals.size(/*20px*/auto, .9em);
+					@include globals.GLOBAL__FontIcon_BaseStyles("Material Icons", 16px, 1);
 					text-align: right;
 					transition: .2s ease-in-out;
 				}

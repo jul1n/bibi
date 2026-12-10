@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Main
 // --------------------------------------------------------------------------------
@@ -10,7 +12,7 @@ main#bibi-main {
 		//padding: 35px 0;
 		//transition: .2s ease-out;
 		position: absolute;
-		z-index: $INVARIABLE__Main_ZIndex;
+		z-index: globals.$INVARIABLE__Main_ZIndex;
 		//@include offset(-100vh, -100vw);
 		//margin: auto;
 		width: 100%;
@@ -37,7 +39,7 @@ main#bibi-main {
     	overflow-y: scroll;
  	}
 	html.appearance-horizontal & {
-		@include offset(0, -100%, auto, -100%);
+		@include globals.offset(0, -100%, auto, -100%);
 		//margin: 0 auto;
 		//@include offset(-100%);
 		margin: auto;
@@ -47,7 +49,7 @@ main#bibi-main {
 		// @____Bibi:Dress__('-') height: calc(100% - #{$Menu_Height});
 	}
 	html.appearance-vertical & {
-		@include offset(-100%, auto, -100%, 0);
+		@include globals.offset(-100%, auto, -100%, 0);
 		//margin: auto 0;
 		//@include offset(-100%);
 		margin: auto;
@@ -91,8 +93,8 @@ main#bibi-main {
 		justify-content: space-between;
 		//align-items: center;
 		position: relative;
-		z-index: $INVARIABLE__Main-Book_ZIndex;
-		@include size(100%);
+		z-index: globals.$INVARIABLE__Main-Book_ZIndex;
+		@include globals.size(100%);
 		transition:
 			transform 0.5s ease-in-out,
 			opacity .15s ease;
@@ -131,7 +133,7 @@ main#bibi-main {
 					box-sizing: border-box;
 					overflow: hidden;
 					position: absolute;
-					@include offset(0);
+					@include globals.offset(0);
 					margin: auto;
 					display: flex;
 					flex-wrap: nowrap;
@@ -168,7 +170,7 @@ main#bibi-main {
 							display: block;
 							position: absolute;
 							z-index: 1;
-							@include offset(0);
+							@include globals.offset(0);
 							margin: auto;
 							opacity: 0;
 							transition: opacity 1s ease-in;
@@ -190,7 +192,7 @@ main#bibi-main {
 							//overflow: hidden;
 							position: absolute;
 							z-index: 10;
-							@include offset(0);
+							@include globals.offset(0);
 							margin: 0;
 							padding: 0;
 							border: none 0;
@@ -212,7 +214,7 @@ main#bibi-main {
 					span.page {
 						& {
 							z-index: 1;
-							@include size(100%);
+							@include globals.size(100%);
 						}
 						div.item-box.reflowable & {
 							position: relative;
@@ -220,6 +222,6 @@ main#bibi-main {
 						}
 						div.item-box.pre-paginated & {
 							position: absolute;
-							@include offset(0);
+							@include globals.offset(0);
 						}
 					}

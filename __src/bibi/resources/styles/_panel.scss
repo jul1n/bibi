@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Panel
 // --------------------------------------------------------------------------------
@@ -6,11 +8,11 @@
 div#bibi-panel {
 	box-sizing: border-box;
 	overflow: hidden;
-	z-index: $INVARIABLE__Panel_ZIndex;
+	z-index: globals.$INVARIABLE__Panel_ZIndex;
 	position: absolute;
 	left: 0;
 	top: 0;
-	@include size(100%);
+	@include globals.size(100%);
 	// @____Bibi:Dress__('-') background: $Panel_Background;
 	opacity: 0;
 	transition: 0.15s ease-out;
@@ -58,13 +60,13 @@ div#bibi-panel-bookinfo {
 	html.nav-ttb & {
 		overflow-x: hidden;
 		overflow-y: auto;
-		@include writing-mode(horizontal-tb);
+		@include globals.writing-mode(horizontal-tb);
 		// @____Bibi:Dress__('-') 	padding: $Panel_PaddingBefore $Panel_PaddingEnd $Panel_PaddingAfter $Panel_PaddingStart;
 	}
 	html.nav-rtl & {
 		overflow-x: auto;
 		overflow-y: hidden;
-		@include writing-mode(vertical-rl);
+		@include globals.writing-mode(vertical-rl);
 		// @____Bibi:Dress__('-') 	padding: $Panel_PaddingStart $Panel_PaddingBefore $Panel_PaddingEnd $Panel_PaddingAfter;
 	}
 }
@@ -89,7 +91,7 @@ div#bibi-panel-bookinfo-navigation {
 			margin-right: 0 !important;
 		}
 		span.tcy {
-			@include text-combine-upright_all();
+			@include globals.text-combine-upright_all();
 		}
 	}
 	nav {
@@ -140,8 +142,8 @@ div#bibi-panel-bookinfo-navigation {
 						$SCOPED__Breadth: 4px;
 						$SCOPED__Length: 100%;
 						background: white;
-						html.nav-ttb & { left: $SCOPED__OffsetStart; top: $SCOPED__OffsetBefore; @include size($SCOPED__Breadth, $SCOPED__Length); }
-						html.nav-rtl & { top: $SCOPED__OffsetStart; right: $SCOPED__OffsetBefore; @include size($SCOPED__Length, $SCOPED__Breadth); }
+						html.nav-ttb & { left: $SCOPED__OffsetStart; top: $SCOPED__OffsetBefore; @include globals.size($SCOPED__Breadth, $SCOPED__Length); }
+						html.nav-rtl & { top: $SCOPED__OffsetStart; right: $SCOPED__OffsetBefore; @include globals.size($SCOPED__Length, $SCOPED__Breadth); }
 					}
 					li {
 						$SCOPED__MarginBefore: .5em;
@@ -211,7 +213,7 @@ div#bibi-panel-bookinfo-cover {
 		border-style: solid;
 		border-width: 0;
 		// @____Bibi:Dress__('-') border-color: $Panel-Cover_BorderColor;
-		@include writing-mode(horizontal-tb);
+		@include globals.writing-mode(horizontal-tb);
 		img {
 			display: block;
 			margin-bottom: .75em;
@@ -256,7 +258,7 @@ div#bibi-panel-bookinfo-cover {
 		// @____Bibi:Dress__('-') max-width: calc(100vw - #{$Panel_PaddingAfter * 2});
 		height: 100%;
 		img {
-			@include margin-h(auto);
+			@include globals.margin-h(auto);
 		}
 		p#bibi-panel-bookinfo-cover-info {
 			text-align: center;

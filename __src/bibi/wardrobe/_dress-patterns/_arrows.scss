@@ -1,3 +1,7 @@
+@use "../_dress-codes/arrows";
+@use "../_dress-codes/menu";
+@use "../_dress-codes/slider";
+
 // ================================================================================
 // + Arrows
 // --------------------------------------------------------------------------------
@@ -5,51 +9,51 @@
 div.bibi-arrow {
 	//// Layout
 	& {
-		&:before { @include Arrow-Icon(); }
+		&:before { @include arrows.Arrow-Icon(); }
 	}
 	html.appearance-horizontal & {
-		&:after { width: $Arrow-Bar_Width; } // ←→
+		&:after { width: arrows.$Arrow-Bar_Width; } // ←→
 	}
 	html.appearance-horizontal.book-full-height.slider-opened &,
 	html.appearance-horizontal:not(.book-full-height) & {
-		top: $Menu_Height;
+		top: menu.$Menu_Height;
 	}
 	html.appearance-horizontal:not(.book-full-height):not(.slider-opened) & {
-		height: calc(100vh - #{$Menu_Height}); // TO BE OVERWRITTEN
+		height: calc(100vh - #{menu.$Menu_Height}); // TO BE OVERWRITTEN
 	}
 	html.appearance-horizontal.book-full-height.slider-opened &,
 	html.appearance-horizontal:not(.book-full-height).slider-opened & {
-		height: calc(100vh - #{$Menu_Height + $Slider_Size});
+		height: calc(100vh - #{menu.$Menu_Height + slider.$Slider_Size});
 	}
 	html.appearance-vertical & {
-		&:after { height: $Arrow-Bar_Width; } // ↑↓
+		&:after { height: arrows.$Arrow-Bar_Width; } // ↑↓
 	}
 	html.appearance-vertical.slider-opened & {
-		width: calc(100vw - #{$Slider_Size});
+		width: calc(100vw - #{slider.$Slider_Size});
 	}
 }
 
 html.appearance-ttb.book-full-height.slider-opened div#bibi-arrow-back,
 html.appearance-ttb:not(.book-full-height) div#bibi-arrow-back {
 	& {
-		&:before { margin-top: $Menu_Height; }
+		&:before { margin-top: menu.$Menu_Height; }
 	}
 }
 
 html.appearance-ltr div#bibi-arrow-back,
 html.appearance-rtl div#bibi-arrow-forward {
-	&:before { @include Arrow-Icon-L(); }; // ←
+	&:before { @include arrows.Arrow-Icon-L(); }; // ←
 }
 
 html.appearance-ltr div#bibi-arrow-forward,
 html.appearance-rtl div#bibi-arrow-back    {
-	&:before { @include Arrow-Icon-R(); }; // → 
+	&:before { @include arrows.Arrow-Icon-R(); }; // → 
 }
 
 html.appearance-ttb div#bibi-arrow-back    {
-	&:before { @include Arrow-Icon-T(); }; // ↑
+	&:before { @include arrows.Arrow-Icon-T(); }; // ↑
 }
 
 html.appearance-ttb div#bibi-arrow-forward {
-	&:before { @include Arrow-Icon-B(); }; // ↓
+	&:before { @include arrows.Arrow-Icon-B(); }; // ↓
 }

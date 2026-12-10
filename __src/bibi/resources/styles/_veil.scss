@@ -1,17 +1,21 @@
+@use "globals";
+
 // ================================================================================
 // + Veil
 // --------------------------------------------------------------------------------
 
+
+@use "sass:math";
 
 div#bibi-veil {
 	box-sizing: border-box;
 	overflow: hidden;
 	display: block;
 	position: absolute;
-	z-index: $INVARIABLE__Veil_ZIndex;
+	z-index: globals.$INVARIABLE__Veil_ZIndex;
 	left: 0;
 	top: 0;
-	@include size(100%);
+	@include globals.size(100%);
 	font-size: 15px;
 	// @____Bibi:Dress__('-') background: $Veil_Background;
 	opacity: 1;
@@ -56,12 +60,12 @@ p#bibi-veil-byebye {
 	align-items: center;
 	box-sizing: border-box;
 	position: absolute;
-	z-index: $INVARIABLE__Veil-ByeBye_ZIndex;
-	@include offset(0);
+	z-index: globals.$INVARIABLE__Veil-ByeBye_ZIndex;
+	@include globals.offset(0);
 	margin: auto;
 	padding: 10px;
 	border-radius: 20px;
-	@include size(240px);
+	@include globals.size(240px);
 	max-width: calc(100% - #{ 10px * 2 });
 	// @____Bibi:Dress__('-') max-height: calc(100% - #{ $Menu_Height + 10px * 2 + $PoweredBy_Height });
 	line-height: 1.75;
@@ -89,9 +93,9 @@ p#bibi-veil-byebye {
 			content: "";
 			display: block;
 			position: absolute;
-			@include offset(0, 0, auto);
+			@include globals.offset(0, 0, auto);
 			margin: auto;
-			@include size(2em, 1px);
+			@include globals.size(2em, 1px);
 			background: rgba(white, .5);
 		}
 	}
@@ -107,11 +111,11 @@ p#bibi-veil-play {
 	align-items: center;
 	box-sizing: border-box;
 	position: absolute;
-	z-index: $INVARIABLE__Veil-Play_ZIndex;
-	@include offset(0);
+	z-index: globals.$INVARIABLE__Veil-Play_ZIndex;
+	@include globals.offset(0);
 	margin: 0;
 	padding: 8px;
-	@include size(100%);
+	@include globals.size(100%);
 	// @____Bibi:Dress__('-') background: $Veil-Play_BackgroundColor;  &:hover { background-color: $Veil-Play_BackgroundColor__Hover; }
 	cursor: pointer;
 	transition: .2s ease-out;
@@ -151,8 +155,8 @@ div#bibi-veil-cover {
 	& {
 		overflow: hidden;
 		position: absolute;
-		z-index: $INVARIABLE__Veil-Cover_ZIndex;
-		@include offset(auto, 0, 0);
+		z-index: globals.$INVARIABLE__Veil-Cover_ZIndex;
+		@include globals.offset(auto, 0, 0);
 		box-sizing: border-box;
 		border: solid transparent;
 		// @____Bibi:Dress__('-') border-width: $Veil-Cover-Image_Margin;
@@ -186,17 +190,17 @@ div#bibi-veil-cover {
 		p {
 			position: absolute;
 			z-index: 2;
-			@include offset($SCOPED__CenterLine, 0, auto);
-			@include size(100%, 4em);
+			@include globals.offset($SCOPED__CenterLine, 0, auto);
+			@include globals.size(100%, 4em);
 			line-height: 1.2;
 			font-size: 14px;
 			// @____Bibi:Dress__('-') color: $Veil-Cover-P_Color__WithoutCoverImage;
 			text-align: center;
 			> strong, > em, > small, > span { display: block; }
-			> strong {  margin-top: 1.00em;  font-size: 1em * 18/14;  font-weight: bold;  }
-			> em     {  margin-top: 0.75em;  font-size: 1em * 14/14;  }
-			> small  {  margin-top: 0.75em;  font-size: 1em * 12/14;  }
-			> span   {  margin-top: 0.75em;  font-size: 1em * 12/14;  }
+			> strong {  margin-top: 1.00em;  font-size: math.div(1em * 18, 14);  font-weight: bold;  }
+			> em     {  margin-top: 0.75em;  font-size: math.div(1em * 14, 14);  }
+			> small  {  margin-top: 0.75em;  font-size: math.div(1em * 12, 14);  }
+			> span   {  margin-top: 0.75em;  font-size: math.div(1em * 12, 14);  }
 		}
 	}
 	&.without-cover-image.waiting-for-unzipping {

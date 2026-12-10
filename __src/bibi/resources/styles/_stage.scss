@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Stage
 // --------------------------------------------------------------------------------
@@ -5,6 +7,8 @@
 
 // - Foundation
 // --------------------------------------------------------------------------------
+
+@use "sass:math";
 
 * {
 	margin: 0;
@@ -25,7 +29,7 @@ figure, figcaption {
 	display: block;
 }
 
-.non-visual { @include NonVisual(); }
+.non-visual { @include globals.NonVisual(); }
 
 .uppercase { text-transform: uppercase !important; }
 
@@ -35,9 +39,9 @@ figure, figcaption {
 
 html {
 	overflow: hidden;  &.welcome { overflow: scroll !important; }
-	position: absolute; @include offset(0, 0, auto); // for InAppBrowsers
+	position: absolute; @include globals.offset(0, 0, auto); // for InAppBrowsers
 	&.InternetExplorer { position: static; }
-	@include size(100%);
+	@include globals.size(100%);
 	font-family: sans-serif;
 	// @____Bibi:Dress__('-') &.iOS     { font-family: $HTML_FontFamily__iOS; }
 	// @____Bibi:Dress__('-') &.macOS   { font-family: $HTML_FontFamily__macOS; }
@@ -67,10 +71,10 @@ body {
 		-webkit-tap-highlight-color: rgba(255,255,255,0);
 		-webkit-tap-highlight-color: transparent;
 	}
-	position: absolute; @include offset(0, 0, auto);
+	position: absolute; @include globals.offset(0, 0, auto);
 	&.InternetExplorer { position: static; }
 	overflow: hidden;
-	@include size(100%);
+	@include globals.size(100%);
 	//max-height: 150vw;
 	transition: opacity .25s ease;
 }
@@ -85,17 +89,17 @@ div#bibi-catcher {
 	& {
 		display: none; html.waiting-file & { display: block; }
 		position: absolute;
-		z-index: $INVARIABLE__Catcher_ZIndex;
-		@include offset(0);
+		z-index: globals.$INVARIABLE__Catcher_ZIndex;
+		@include globals.offset(0);
 		margin: 0;
-		@include size(100%);
+		@include globals.size(100%);
 		// @____Bibi:Dress__('-') background: $Catcher_Background;
 		cursor: pointer;
 		transition: $SCOPED__Transition;
 		> .book-icon {
 			// @____Bibi:Dress__('-') @include DEFAULT__SPECIALICON__Book($Catcher-Icon_Size, $Catcher-Icon_OuterColor, $Catcher-Icon_InnerColor, absolute);
 			z-index: 10;
-			@include offset(auto, 0, $SCOPED__CenterLine);
+			@include globals.offset(auto, 0, $SCOPED__CenterLine);
 			margin: 0 auto;
 			transform: translateX(-4%);
 			&, & * {
@@ -106,7 +110,7 @@ div#bibi-catcher {
 			box-sizing: border-box;
 			position: absolute;
 			z-index: 100;
-			@include offset(100% - $SCOPED__CenterLine, 0, auto);
+			@include globals.offset(100% - $SCOPED__CenterLine, 0, auto);
 			margin: 0 auto;
 			width: 100%;
 			vertical-align: middle;
@@ -172,7 +176,7 @@ div#bibi-catcher {
 			box-sizing: border-box;
 			position: absolute;
 			z-index: 1;
-			@include offset(0);
+			@include globals.offset(0);
 			margin: auto;
 			transition: $SCOPED__Transition;
 			// @____Bibi:Dress__('-') $SCOPED__Catcher-Area_Margin: 24px;
@@ -248,8 +252,8 @@ div#bibi-poweredby {
 		display: block;
 		overflow: hidden;
 		position: absolute;
-		z-index: $INVARIABLE__PoweredBy_ZIndex;
-		@include offset(auto, auto, 0, 0);
+		z-index: globals.$INVARIABLE__PoweredBy_ZIndex;
+		@include globals.offset(auto, auto, 0, 0);
 		margin: 0 auto;
 		width: 100%;
 		// @____Bibi:Dress__('-') height: $PoweredBy_Height;
@@ -263,7 +267,7 @@ div#bibi-poweredby {
 				$SCOPED__PoweredBy-Logo-Image_OriginalWidth: 14400px;
 				$SCOPED__PoweredBy-Logo-Image_OriginalHeight: 6504px;
 				$SCOPED__PoweredBy-Logo-Image_Height: 14px;
-				$SCOPED__PoweredBy-Logo-Image_Width: $SCOPED__PoweredBy-Logo-Image_Height * ($SCOPED__PoweredBy-Logo-Image_OriginalWidth / $SCOPED__PoweredBy-Logo-Image_OriginalHeight);
+				$SCOPED__PoweredBy-Logo-Image_Width: $SCOPED__PoweredBy-Logo-Image_Height * math.div($SCOPED__PoweredBy-Logo-Image_OriginalWidth, $SCOPED__PoweredBy-Logo-Image_OriginalHeight);
 				$SCOPED__PoweredBy-Logo-Box_Left: 4px;
 				$SCOPED__PoweredBy-Logo-Box_PaddingVertical: 6px;
 				$SCOPED__PoweredBy-Logo-Box_PaddingHorizontal: 10px;
@@ -278,7 +282,7 @@ div#bibi-poweredby {
 				left: $SCOPED__PoweredBy-Logo-Box_Left;
 				margin: auto 0;
 				border-radius: 2px;
-				@include size($SCOPED__PoweredBy-Logo-Box_Width, $SCOPED__PoweredBy-Logo-Box_Height);
+				@include globals.size($SCOPED__PoweredBy-Logo-Box_Width, $SCOPED__PoweredBy-Logo-Box_Height);
 				font-size: $SCOPED__PoweredBy-Logo-Image_Height;
 				line-height: $SCOPED__PoweredBy-Logo-Box_Height/* + 2px*/;
 				text-align: center;
@@ -295,15 +299,15 @@ div#bibi-poweredby {
 					content: "";
 					display: block;
 					position: absolute;
-					@include offset(0);
+					@include globals.offset(0);
 					margin: 0;
-					@include size(100%);
+					@include globals.size(100%);
 					//background: transparent none no-repeat center (($SCOPED__PoweredBy-Logo-Box_Height - $SCOPED__PoweredBy-Logo-Image_Height) / 2 + 2px );
 					background: transparent none no-repeat center center;
 					background-size: $SCOPED__PoweredBy-Logo-Image_Width $SCOPED__PoweredBy-Logo-Image_Height;
 				}
-				&:before { background-image: url(#{$images-path}/Bibi.svg); filter: invert(100%); } // White
-				&:after  { background-image: url(#{$images-path}/Bibi.svg); } // Black
+				&:before { background-image: url(#{globals.$images-path}/Bibi.svg); filter: invert(100%); } // White
+				&:after  { background-image: url(#{globals.$images-path}/Bibi.svg); } // Black
 			}
 		}
 	}
@@ -363,7 +367,7 @@ div#bibi-poweredby {
 
 div#bibi-info {
 	overflow: hidden;
-	@include size(0);
+	@include globals.size(0);
 }
 
 
@@ -371,7 +375,7 @@ div#bibi-info {
 // --------------------------------------------------------------------------------
 
 div#bibi-style-checker {
-	@include writing-mode(vertical-rl);
+	@include globals.writing-mode(vertical-rl);
 	position: absolute;
 	z-index: 0;
 	// @____Bibi:Dress__('-') left: $Slider_Size * -1; top: $Menu_Height * -1; // left: 0; top: 0;
@@ -400,10 +404,10 @@ div#bibi-is-dev-mode {
 		align-items: center;
 		position: absolute;
 		z-index: 99999999999;
-		@include offset(0);
+		@include globals.offset(0);
 		margin: auto;
 		padding: 2em;
-		@include size(300px);
+		@include globals.size(300px);
 		border-radius: 150px;
 		font-weight: bold;
 		color: white;
@@ -442,7 +446,7 @@ div#bibi-is-dev-mode {
 			code {
 				display: block;
 				margin: .5em auto 0;
-				@include size(12em, 2em);
+				@include globals.size(12em, 2em);
 				border-radius: .25em;
 				font-size: 16px;
 				line-height: 2em;
@@ -455,10 +459,10 @@ div#bibi-is-dev-mode {
 			justify-content: center;
 			align-items: center;
 			position: absolute;
-			@include offset(auto, 0, 0, 0);
+			@include globals.offset(auto, 0, 0, 0);
 			margin: 0 auto;
 			padding: .4em 0 .6em;
-			@include size(100%, auto);
+			@include globals.size(100%, auto);
 			font-weight: normal;
 			font-size: 20px;
 			cursor: pointer;

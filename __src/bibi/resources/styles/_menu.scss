@@ -1,3 +1,5 @@
+@use "globals";
+
 // ================================================================================
 // + Menu
 // --------------------------------------------------------------------------------
@@ -6,8 +8,8 @@
 div#bibi-menu {
 	//box-sizing: border-box;
 	position: absolute;
-	z-index: $INVARIABLE__Menu_ZIndex;
-	@include offset(0, 0, auto);
+	z-index: globals.$INVARIABLE__Menu_ZIndex;
+	@include globals.offset(0, 0, auto);
 	left: 0;
 	right: auto;
 	margin: 0;

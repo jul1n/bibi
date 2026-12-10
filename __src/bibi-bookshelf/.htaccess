@@ -19,3 +19,17 @@ Options -Indexes
         Deny from all
     </IfModule>
 </FilesMatch>
+
+<IfModule mod_mime.c>
+    AddType application/epub+zip .epub
+</IfModule>
+
+# EPUBs are already zip-compressed: no deflate, one day of cache, revalidated.
+<IfModule mod_headers.c>
+    <FilesMatch "\.epub$">
+        Header set Cache-Control "public, max-age=86400"
+    </FilesMatch>
+</IfModule>
+<IfModule mod_deflate.c>
+    SetEnvIfNoCase Request_URI "\.epub$" no-gzip
+</IfModule>

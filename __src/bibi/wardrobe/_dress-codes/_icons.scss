@@ -1,3 +1,9 @@
+@use "../../resources/styles/globals";
+@use "../_dress-patterns/default";
+@use "menu";
+@use "slider";
+@use "subpanels";
+
 // ================================================================================
 // + General Icons
 // --------------------------------------------------------------------------------
@@ -7,11 +13,13 @@
 // --------------------------------------------------------------------------------
 
 // [ja] 場所を問わず、一般アイコンすべてに適用される共通スタイル
+@use "sass:math";
+
 @mixin GENERALICON__Common() {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	@include size(100%);
+	@include globals.size(100%);
 	text-decoration: none;
 	&:before {
 		position: relative;
@@ -30,7 +38,7 @@
 // [ja] メニューバー内のアイコンすべてに適用される共通スタイル
 @mixin GENERALICON__CommonInMenu() {
 	&:before {
-		font-size: $Menu-Icon_Size * 25/31;
+		font-size: math.div(menu.$Menu-Icon_Size * 25, 31);
 	}
 }
 
@@ -78,10 +86,10 @@
 		content: "=";
 		display: block;
 		position: absolute;
-		@include offset(22%, auto, auto, 22%);
+		@include globals.offset(22%, auto, auto, 22%);
 		margin: auto;
-		@include size(1em);
-		font-size: 1em * (13px / 18px);
+		@include globals.size(1em);
+		font-size: 1em * math.div(13px, 18px);
 		line-height: 1;
 		html.macOS.Safari & { top: 16%; }
 		.bibi-button.active &, .bibi-button.active.hover & { transform: translateX(4px) scale(0) !important; }
@@ -91,7 +99,7 @@
 @mixin GENERALICON__ManageBookmarks() {
 	&:before {
 		content: "bookmarks";
-		font-size: $Menu-Icon_Size * 21/31;
+		font-size: math.div(menu.$Menu-Icon_Size * 21, 31);
 	}
 }
 
@@ -108,7 +116,7 @@
 }
 
 @mixin GENERALICON__History() {
-	transition: none !important;  .bibi-button:hover & { transition: $Slider-Icon_Transition !important; }
+	transition: none !important;  .bibi-button:hover & { transition: slider.$Slider-Icon_Transition !important; }
 	&:before {
 		content: "history";
 		left: -.01em;
@@ -123,7 +131,7 @@
 // [ja] Subpanel 内のアイコンすべてに適用される共通スタイル
 @mixin GENERALICON__CommonInSubpanels() {
 	&:before {
-		font-size: $Subpanel-Icon_Size * 3/4;
+		font-size: subpanels.$Subpanel-Icon_Size * 3*0.25;
 	}
 }
 
@@ -195,7 +203,7 @@
 
 @mixin GENERALICON__BookmarkCommon() {
 	&:before {
-		font-size: $Subpanel-Icon_Size * .9;
+		font-size: subpanels.$Subpanel-Icon_Size * .9;
 		top: .05em;
 	}
 }
@@ -238,11 +246,11 @@
  */
 
 @mixin SPECIALICON__TogglePanel() {
-	@include DEFAULT__SPECIALICON__TogglePanel();
+	@include default.DEFAULT__SPECIALICON__TogglePanel();
 }
 
 @mixin SPECIALICON__TogglePanel__Active() {
-	@include DEFAULT__SPECIALICON__TogglePanel__Active();
+	@include default.DEFAULT__SPECIALICON__TogglePanel__Active();
 }
 
 /*
@@ -269,16 +277,16 @@
  */
 
 @mixin SPECIALICON__View_Common() {
-	@include DEFAULT__SPECIALICON__View_Common();
+	@include default.DEFAULT__SPECIALICON__View_Common();
 }
 @mixin SPECIALICON__ViewPaged() {
-	@include DEFAULT__SPECIALICON__ViewPaged();
+	@include default.DEFAULT__SPECIALICON__ViewPaged();
 }
 @mixin SPECIALICON__ViewHorizontal() {
-	@include DEFAULT__SPECIALICON__ViewHorizontal();
+	@include default.DEFAULT__SPECIALICON__ViewHorizontal();
 }
 @mixin SPECIALICON__ViewVertical() {
-	@include DEFAULT__SPECIALICON__ViewVertical();
+	@include default.DEFAULT__SPECIALICON__ViewVertical();
 }
 
 /*

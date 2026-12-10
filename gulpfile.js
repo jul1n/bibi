@@ -6,7 +6,10 @@
 
 'use strict';
 
-const gulp = require('gulp'), del = require('del'), fs = require('fs'), rename = require('gulp-rename'), zip = require('gulp-zip');
+const gulp = require('gulp'), fs = require('fs'), zip = (M => M.default || M)(require('gulp-zip'));
+
+// Replaces the "del" package: removes files/folders matching glob patterns (Node >= 22).
+const del = { sync: Patterns => [].concat(Patterns).forEach(P => fs.globSync(P).forEach(F => fs.rmSync(F, { recursive: true, force: true }))) };
 
 const Package = JSON.parse(fs.readFileSync('package.json'));
 const Bibi = require('./bibi.info.js');
@@ -22,6 +25,7 @@ gulp.task('clean', done => {
             'bibi/*.php',
             'bibi/.htaccess',
             'bibi/.bibi-secret.php.example',
+            'bibi/.user.ini',
             'bibi/sw.js',
             'bibi/manifest.webmanifest',
             'bibi/covers/.htaccess',
@@ -94,6 +98,7 @@ gulp.task('make:package', () => {
         'bibi/*.php',
         'bibi/.htaccess',
         'bibi/.bibi-secret.php.example',
+            'bibi/.user.ini',
         'bibi/sw.js',
         'bibi/manifest.webmanifest',
         'bibi/covers/.htaccess',

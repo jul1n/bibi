@@ -1,18 +1,23 @@
+@use "../_dress-codes/menu";
+@use "../_dress-codes/panel";
+@use "../_dress-codes/stage";
+@use "default";
+
 // ================================================================================
 // + Panel
 // --------------------------------------------------------------------------------
 
 
 div#bibi-panel {
-	background: $Panel_Background;
+	background: panel.$Panel_Background;
 	&:before {
-		height: $Menu_Height;
-		background: $Menu_BackgroundColor__PanelOpened;
-		html:not(.book-full-height) & { background: $Menu_BackgroundColor__NotBFH__PanelOpened; }
+		height: menu.$Menu_Height;
+		background: menu.$Menu_BackgroundColor__PanelOpened;
+		html:not(.book-full-height) & { background: menu.$Menu_BackgroundColor__NotBFH__PanelOpened; }
 	}
 	&:after {
-		height: $PoweredBy_Height;
-		background: $PoweredBy_BackgroundColor__PanelOpened;
+		height: stage.$PoweredBy_Height;
+		background: stage.$PoweredBy_BackgroundColor__PanelOpened;
 	}
 }
 
@@ -21,11 +26,11 @@ div#bibi-panel {
 // --------------------------------------------------------------------------------
 
 div#bibi-panel-bookinfo {
-	margin-top: $Menu_Height;
-	margin-bottom: $PoweredBy_Height;
-	height: calc(100% - #{$Menu_Height + $PoweredBy_Height});
-	html.nav-ttb & { padding: $Panel_PaddingBefore $Panel_PaddingEnd $Panel_PaddingAfter $Panel_PaddingStart; }
-	html.nav-rtl & { padding: $Panel_PaddingStart $Panel_PaddingBefore $Panel_PaddingEnd $Panel_PaddingAfter; }
+	margin-top: menu.$Menu_Height;
+	margin-bottom: stage.$PoweredBy_Height;
+	height: calc(100% - #{menu.$Menu_Height + stage.$PoweredBy_Height});
+	html.nav-ttb & { padding: panel.$Panel_PaddingBefore panel.$Panel_PaddingEnd panel.$Panel_PaddingAfter panel.$Panel_PaddingStart; }
+	html.nav-rtl & { padding: panel.$Panel_PaddingStart panel.$Panel_PaddingBefore panel.$Panel_PaddingEnd panel.$Panel_PaddingAfter; }
 }
 
 
@@ -35,11 +40,11 @@ div#bibi-panel-bookinfo {
 div#bibi-panel-bookinfo-navigation {
 	nav {
 		a {
-			border-color: $Panel-Nav-A_TextDecorationColor;
-			color: $Panel-Nav-A_Color;
+			border-color: panel.$Panel-Nav-A_TextDecorationColor;
+			color: panel.$Panel-Nav-A_Color;
 			&:hover {
-				border-color: $Panel-Nav-A_TextDecorationColor__Hover;
-				color: $Panel-Nav-A_Color__Hover;
+				border-color: panel.$Panel-Nav-A_TextDecorationColor__Hover;
+				color: panel.$Panel-Nav-A_Color__Hover;
 			}
 		}
 	}
@@ -51,27 +56,27 @@ div#bibi-panel-bookinfo-navigation {
 
 div#bibi-panel-bookinfo-cover {
 	& {
-		border-color: $Panel-Cover_BorderColor;
+		border-color: panel.$Panel-Cover_BorderColor;
 		img {
-			max-height: calc(#{ 100vh * 0.6 } - #{ ($Menu_Height + $Panel_PaddingBefore + $Panel_PaddingAfter + $PoweredBy_Height) * 0.6 });
+			max-height: calc(#{ 100vh * 0.6 } - #{ (menu.$Menu_Height + panel.$Panel_PaddingBefore + panel.$Panel_PaddingAfter + stage.$PoweredBy_Height) * 0.6 });
 		}
 		p#bibi-panel-bookinfo-cover-info {
-			color: $Panel-Cover-Info_Color;
+			color: panel.$Panel-Cover-Info_Color;
 		}
 	}
 	&.without-cover-image {
 		.book-icon {
-			@include DEFAULT__SPECIALICON__Book($Panel-Cover-Icon_Size__WithoutCoverImage, $Panel-Cover-Icon_OuterColor__WithoutCoverImage, $Panel-Cover-Icon_InnerColor__WithoutCoverImage, relative);
+			@include default.DEFAULT__SPECIALICON__Book(panel.$Panel-Cover-Icon_Size__WithoutCoverImage, panel.$Panel-Cover-Icon_OuterColor__WithoutCoverImage, panel.$Panel-Cover-Icon_InnerColor__WithoutCoverImage, relative);
 		}
 	}
 	html.nav-ttb & {
-		margin-top: $Panel-Cover_MarginBefore;
-		padding-top: $Panel-Cover_PaddingBefore;
-		max-width: calc(100vw - #{$Panel_PaddingStart + $Panel_PaddingEnd});
+		margin-top: panel.$Panel-Cover_MarginBefore;
+		padding-top: panel.$Panel-Cover_PaddingBefore;
+		max-width: calc(100vw - #{panel.$Panel_PaddingStart + panel.$Panel_PaddingEnd});
 	}
 	html.nav-rtl & {
-		margin-right: $Panel-Cover_MarginBefore;
-		padding-right: $Panel-Cover_PaddingBefore;
-		max-width: calc(100vw - #{$Panel_PaddingAfter * 2});
+		margin-right: panel.$Panel-Cover_MarginBefore;
+		padding-right: panel.$Panel-Cover_PaddingBefore;
+		max-width: calc(100vw - #{panel.$Panel_PaddingAfter * 2});
 	}
 }

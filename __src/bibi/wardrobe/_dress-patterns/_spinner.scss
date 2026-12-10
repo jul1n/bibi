@@ -1,8 +1,11 @@
+@use "../../resources/styles/globals";
+@use "../_dress-codes/spinner";
+
 // ================================================================================
 // + Spinner
 // --------------------------------------------------------------------------------
 
 div#bibi-spinner {
-	@include size($Spinner_Size);
-	@include Spiner-Content();
+	@include globals.size(spinner.$Spinner_Size);
+	@include spinner.Spiner-Content();
 }

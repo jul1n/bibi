@@ -1,28 +1,31 @@
+@use "../../resources/styles/globals";
+@use "../_dress-codes/slider";
+
 // ================================================================================
 // + Slider
 // --------------------------------------------------------------------------------
 
 div#bibi-slider {
 	& {
-		box-shadow: $Slider_BoxShadow;
+		box-shadow: slider.$Slider_BoxShadow;
 		&:after {
-			border-color: $Slider_BorderColor;
-			background: $Slider_Background;
+			border-color: slider.$Slider_BorderColor;
+			background: slider.$Slider_Background;
 		}
-		&, &:after { transition: $Slider_Transition__Close; }
+		&, &:after { transition: slider.$Slider_Transition__Close; }
 	}
 	html.slider-opened & {
-		box-shadow: $Slider_BoxShadow__SliderOpened;
-		&:after { background: $Slider_Background__SliderOpened; }
-		&, &:after { transition: $Slider_Transition__Open; }
+		box-shadow: slider.$Slider_BoxShadow__SliderOpened;
+		&:after { background: slider.$Slider_Background__SliderOpened; }
+		&, &:after { transition: slider.$Slider_Transition__Open; }
 	}
 	html.slider-opened.appearance-horizontal & {
-		height: $Slider_Size !important;
-		&:after { border-top-color: $Slider_BorderColor__SliderOpened; }
+		height: slider.$Slider_Size !important;
+		&:after { border-top-color: slider.$Slider_BorderColor__SliderOpened; }
 	}
 	html.slider-opened.appearance-vertical & {
-		width: $Slider_Size !important;
-		&:after { border-left-color: $Slider_BorderColor__SliderOpened; }
+		width: slider.$Slider_Size !important;
+		&:after { border-left-color: slider.$Slider_BorderColor__SliderOpened; }
 	}
 }
 
@@ -31,15 +34,15 @@ div#bibi-slider {
 // --------------------------------------------------------------------------------
 
 div#bibi-slider-history {
-	html:not(.slider-opened) & { transition: $Slider_Transition__Close; }
-	html.slider-opened       & { transition: $Slider_Transition__Open;  }
+	html:not(.slider-opened) & { transition: slider.$Slider_Transition__Close; }
+	html.slider-opened       & { transition: slider.$Slider_Transition__Open;  }
 	.bibi-buttongroup { // ul
 		.bibi-buttonbox { // li
 			.bibi-button#bibi-slider-history-button {
-				@include size($Slider-History-Button-Icon_Size);
-				html.appearance-vertical & { top:   $Slider-History-Button-Icon_Margin; }
-				html.appearance-ltr      & { left:  $Slider-History-Button-Icon_Margin; }
-				html.appearance-rtl      & { right: $Slider-History-Button-Icon_Margin; }
+				@include globals.size(slider.$Slider-History-Button-Icon_Size);
+				html.appearance-vertical & { top:   slider.$Slider-History-Button-Icon_Margin; }
+				html.appearance-ltr      & { left:  slider.$Slider-History-Button-Icon_Margin; }
+				html.appearance-rtl      & { right: slider.$Slider-History-Button-Icon_Margin; }
 			}
 		}
 	}
@@ -52,25 +55,25 @@ div#bibi-slider-history {
 div#bibi-slider-thumb {
 	&:before,
 	&:after {
-		html.slider-opened       & { transition: $Slider_Transition__Open; }
-		html:not(.slider-opened) & { transition: $Slider_Transition__Close; }
+		html.slider-opened       & { transition: slider.$Slider_Transition__Open; }
+		html:not(.slider-opened) & { transition: slider.$Slider_Transition__Close; }
 	}
-	&:before { background: $Slider-Thumb_BackgroundColor; }
-	html:not(.slider-opened):not(.touch)  &:hover:before { background-color: $Slider-Thumb_BackgroundColor__Hover; }
-	html:not(.slider-opened):not(.touch) &:active:before { background-color: $Slider-Thumb_BackgroundColor__Active; }
+	&:before { background: slider.$Slider-Thumb_BackgroundColor; }
+	html:not(.slider-opened):not(.touch)  &:hover:before { background-color: slider.$Slider-Thumb_BackgroundColor__Hover; }
+	html:not(.slider-opened):not(.touch) &:active:before { background-color: slider.$Slider-Thumb_BackgroundColor__Active; }
 	&:after {
-		@include offset($Slider-Thumb_Size__SliderOpened * -1);
-		@include min-size($Slider-Thumb_Size__SliderOpened);
-		html.appearance-horizontal & { @include size(100%, $Slider-Thumb_Size__SliderOpened); }
-		html.appearance-vertical   & { @include size($Slider-Thumb_Size__SliderOpened, 100%); }
-		border-radius: $Slider-Thumb_Size__SliderOpened * .5;
-		border: $Slider-Thumb_Border__SliderOpened;
-		background: $Slider-Thumb_BackgroundColor__SliderOpened;
-		box-shadow: 0 0 0 $Slider-Thumb-Halo_Width__SliderOpened $Slider-Thumb-Halo_Color__SliderOpened;
+		@include globals.offset(slider.$Slider-Thumb_Size__SliderOpened * -1);
+		@include globals.min-size(slider.$Slider-Thumb_Size__SliderOpened);
+		html.appearance-horizontal & { @include globals.size(100%, slider.$Slider-Thumb_Size__SliderOpened); }
+		html.appearance-vertical   & { @include globals.size(slider.$Slider-Thumb_Size__SliderOpened, 100%); }
+		border-radius: slider.$Slider-Thumb_Size__SliderOpened * .5;
+		border: slider.$Slider-Thumb_Border__SliderOpened;
+		background: slider.$Slider-Thumb_BackgroundColor__SliderOpened;
+		box-shadow: 0 0 0 slider.$Slider-Thumb-Halo_Width__SliderOpened slider.$Slider-Thumb-Halo_Color__SliderOpened;
 	}
 	&.min:after {
-		border: $Slider-Thumb_Border__SliderOpened__Min;
-		background: $Slider-Thumb_BackgroundColor__SliderOpened__Min;
+		border: slider.$Slider-Thumb_Border__SliderOpened__Min;
+		background: slider.$Slider-Thumb_BackgroundColor__SliderOpened__Min;
 	}
 }
 
@@ -80,32 +83,32 @@ div#bibi-slider-thumb {
 
 div#bibi-slider-rail {
 	& {
-		background: $Slider-Rail-FullLength_Color__SliderOpened;
+		background: slider.$Slider-Rail-FullLength_Color__SliderOpened;
 	}
-	html.slider-opened.appearance-horizontal & { height: $Slider-Rail-FullLength_Width__SliderOpened; }
-	html.slider-opened.appearance-vertical   & { width: $Slider-Rail-FullLength_Width__SliderOpened; }
-	div#bibi-slider:hover                    & { background: $Slider-Rail-FullLength_Color__SliderOpened__Hover; }
+	html.slider-opened.appearance-horizontal & { height: slider.$Slider-Rail-FullLength_Width__SliderOpened; }
+	html.slider-opened.appearance-vertical   & { width: slider.$Slider-Rail-FullLength_Width__SliderOpened; }
+	div#bibi-slider:hover                    & { background: slider.$Slider-Rail-FullLength_Color__SliderOpened__Hover; }
 }
 
 div#bibi-slider-rail-groove {
 	& {
-		background: $Slider-Rail-Groove_Color__SliderOpened;
+		background: slider.$Slider-Rail-Groove_Color__SliderOpened;
 	}
-	html.slider-opened.appearance-horizontal & { height: $Slider-Rail-Groove_Width__SliderOpened; }
-	html.slider-opened.appearance-vertical   & { width: $Slider-Rail-Groove_Width__SliderOpened; }
-	div#bibi-slider:hover                    & { background: $Slider-Rail-Groove_Color__SliderOpened__Hover; }
+	html.slider-opened.appearance-horizontal & { height: slider.$Slider-Rail-Groove_Width__SliderOpened; }
+	html.slider-opened.appearance-vertical   & { width: slider.$Slider-Rail-Groove_Width__SliderOpened; }
+	div#bibi-slider:hover                    & { background: slider.$Slider-Rail-Groove_Color__SliderOpened__Hover; }
 }
 
 div#bibi-slider-rail-progress {
 	& {
-		background: $Slider-Rail-Progress_Color__SliderOpened;
+		background: slider.$Slider-Rail-Progress_Color__SliderOpened;
 	}
-	html.slider-opened.appearance-horizontal & { height: $Slider-Rail-Progress_Width__SliderOpened; }
-	html.slider-opened.appearance-vertical   & { width:  $Slider-Rail-Progress_Width__SliderOpened; }
-	html.slider-opened.appearance-ltr        & { border-radius: 0 ($Slider-Rail-Progress_Width__SliderOpened * .5) ($Slider-Rail-Progress_Width__SliderOpened * .5) 0; }
-	html.slider-opened.appearance-rtl        & { border-radius: ($Slider-Rail-Progress_Width__SliderOpened * .5) 0 0 ($Slider-Rail-Progress_Width__SliderOpened * .5); }
-	html.slider-opened.appearance-ttb        & { border-radius: 0 0 ($Slider-Rail-Progress_Width__SliderOpened * .5) ($Slider-Rail-Progress_Width__SliderOpened * .5); }
-	div#bibi-slider:hover                    & { background: $Slider-Rail-Progress_Color__SliderOpened__Hover; }
+	html.slider-opened.appearance-horizontal & { height: slider.$Slider-Rail-Progress_Width__SliderOpened; }
+	html.slider-opened.appearance-vertical   & { width:  slider.$Slider-Rail-Progress_Width__SliderOpened; }
+	html.slider-opened.appearance-ltr        & { border-radius: 0 (slider.$Slider-Rail-Progress_Width__SliderOpened * .5) (slider.$Slider-Rail-Progress_Width__SliderOpened * .5) 0; }
+	html.slider-opened.appearance-rtl        & { border-radius: (slider.$Slider-Rail-Progress_Width__SliderOpened * .5) 0 0 (slider.$Slider-Rail-Progress_Width__SliderOpened * .5); }
+	html.slider-opened.appearance-ttb        & { border-radius: 0 0 (slider.$Slider-Rail-Progress_Width__SliderOpened * .5) (slider.$Slider-Rail-Progress_Width__SliderOpened * .5); }
+	div#bibi-slider:hover                    & { background: slider.$Slider-Rail-Progress_Color__SliderOpened__Hover; }
 }
 
 
@@ -115,42 +118,42 @@ div#bibi-slider-rail-progress {
 div#bibi-slider-edgebar-box {
 	& {
 		html.slider-opened.appearance-horizontal & {
-			top: 1px + $Slider_PaddingStart__SliderOpened;
-			height: calc(100% - #{ 1px + $Slider_PaddingStart__SliderOpened  + $Slider_PaddingEnd__SliderOpened   });
+			top: 1px + slider.$Slider_PaddingStart__SliderOpened;
+			height: calc(100% - #{ 1px + slider.$Slider_PaddingStart__SliderOpened  + slider.$Slider_PaddingEnd__SliderOpened   });
 		}
 		html.slider-opened.appearance-vertical & {
-			left: 1px + $Slider_PaddingStart__SliderOpened;
-			width:  calc(100% - #{ 1px + $Slider_PaddingStart__SliderOpened  + $Slider_PaddingEnd__SliderOpened   });
+			left: 1px + slider.$Slider_PaddingStart__SliderOpened;
+			width:  calc(100% - #{ 1px + slider.$Slider_PaddingStart__SliderOpened  + slider.$Slider_PaddingEnd__SliderOpened   });
 		}
 	}
 	div#bibi-slider:not(.bibi-slider-with-history) & {
 		html.slider-opened.appearance-horizontal & {
-			width:  calc(100% - #{       $Slider_PaddingBefore__SliderOpened + $Slider_PaddingAfter__SliderOpened });
+			width:  calc(100% - #{       slider.$Slider_PaddingBefore__SliderOpened + slider.$Slider_PaddingAfter__SliderOpened });
 		}
 		html.slider-opened.appearance-ltr & {
-			left: $Slider_PaddingBefore__SliderOpened;
+			left: slider.$Slider_PaddingBefore__SliderOpened;
 		}
 		html.slider-opened.appearance-rtl & {
-			right: $Slider_PaddingBefore__SliderOpened;
+			right: slider.$Slider_PaddingBefore__SliderOpened;
 		}
 		html.slider-opened.appearance-vertical & {
-			top: $Slider_PaddingBefore__SliderOpened;
-			height: calc(100% - #{       $Slider_PaddingBefore__SliderOpened + $Slider_PaddingAfter__SliderOpened });
+			top: slider.$Slider_PaddingBefore__SliderOpened;
+			height: calc(100% - #{       slider.$Slider_PaddingBefore__SliderOpened + slider.$Slider_PaddingAfter__SliderOpened });
 		}
 	}
 	div#bibi-slider.bibi-slider-with-history & {
 		html.slider-opened.appearance-horizontal & {
-			width:  calc(100% - #{       $Slider_PaddingBefore__SliderOpened__WithHistory + $Slider_PaddingAfter__SliderOpened });
+			width:  calc(100% - #{       slider.$Slider_PaddingBefore__SliderOpened__WithHistory + slider.$Slider_PaddingAfter__SliderOpened });
 		}
 		html.slider-opened.appearance-ltr & {
-			left: $Slider_PaddingBefore__SliderOpened__WithHistory;
+			left: slider.$Slider_PaddingBefore__SliderOpened__WithHistory;
 		}
 		html.slider-opened.appearance-rtl & {
-			right: $Slider_PaddingBefore__SliderOpened__WithHistory;
+			right: slider.$Slider_PaddingBefore__SliderOpened__WithHistory;
 		}
 		html.slider-opened.appearance-vertical & {
-			top: $Slider_PaddingBefore__SliderOpened__WithHistory;
-			height: calc(100% - #{       $Slider_PaddingBefore__SliderOpened__WithHistory + $Slider_PaddingAfter__SliderOpened });
+			top: slider.$Slider_PaddingBefore__SliderOpened__WithHistory;
+			height: calc(100% - #{       slider.$Slider_PaddingBefore__SliderOpened__WithHistory + slider.$Slider_PaddingAfter__SliderOpened });
 		}
 	}
 }
@@ -160,6 +163,6 @@ div#bibi-slider-edgebar-box {
 // --------------------------------------------------------------------------------
 
 div#bibi-slider-edgebar {
-	border-radius: $Slider-Edgebar_BorderRadius;
-	background: $Slider-Edgebar_Background;
+	border-radius: slider.$Slider-Edgebar_BorderRadius;
+	background: slider.$Slider-Edgebar_Background;
 }

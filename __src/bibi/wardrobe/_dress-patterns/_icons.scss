@@ -1,3 +1,8 @@
+@use "../_dress-codes/icons";
+@use "../_dress-codes/menu";
+@use "../_dress-codes/slider";
+@use "../_dress-codes/subpanels";
+
 // ================================================================================
 // + Base
 // --------------------------------------------------------------------------------
@@ -53,39 +58,39 @@
 	}
 	#bibi-menu & {
 		@include Icon-Colouring(
-			$Menu-Icon-Font_PaintColor,
-			$Menu-Icon-Font_OutlineColor,
-			$Menu-Icon-Shape_PaintColor,
-			$Menu-Icon-Shape_OutlineColor,
-			$Menu-Icon_BackgroundColor,
-			$Menu-Icon_BorderColor
+			menu.$Menu-Icon-Font_PaintColor,
+			menu.$Menu-Icon-Font_OutlineColor,
+			menu.$Menu-Icon-Shape_PaintColor,
+			menu.$Menu-Icon-Shape_OutlineColor,
+			menu.$Menu-Icon_BackgroundColor,
+			menu.$Menu-Icon_BorderColor
 		);
-		&, &:before, &:after, * { transition: $Menu-Icon_Transition; }
-		&:before, &:after { transform: $Menu-Icon_Transform; }
+		&, &:before, &:after, * { transition: menu.$Menu-Icon_Transition; }
+		&:before, &:after { transform: menu.$Menu-Icon_Transform; }
 	}
 	#bibi-slider & {
 		@include Icon-Colouring(
-			$Slider-Icon-Font_PaintColor,
-			$Slider-Icon-Font_OutlineColor,
-			$Slider-Icon-Shape_PaintColor,
-			$Slider-Icon-Shape_OutlineColor,
-			$Slider-Icon_BackgroundColor,
-			$Slider-Icon_BorderColor
+			slider.$Slider-Icon-Font_PaintColor,
+			slider.$Slider-Icon-Font_OutlineColor,
+			slider.$Slider-Icon-Shape_PaintColor,
+			slider.$Slider-Icon-Shape_OutlineColor,
+			slider.$Slider-Icon_BackgroundColor,
+			slider.$Slider-Icon_BorderColor
 		);
-		&, &:before, &:after, * { transition: $Slider-Icon_Transition; }
-		&:before, &:after { transform: $Slider-Icon_Transform; }
+		&, &:before, &:after, * { transition: slider.$Slider-Icon_Transition; }
+		&:before, &:after { transform: slider.$Slider-Icon_Transform; }
 	}
 	.bibi-subpanel & {
 		@include Icon-Colouring(
-			$Subpanel-Icon-Font_PaintColor,
-			$Subpanel-Icon-Font_OutlineColor,
-			$Subpanel-Icon-Shape_PaintColor,
-			$Subpanel-Icon-Shape_OutlineColor,
-			$Subpanel-Icon_BackgroundColor,
-			$Subpanel-Icon_BorderColor
+			subpanels.$Subpanel-Icon-Font_PaintColor,
+			subpanels.$Subpanel-Icon-Font_OutlineColor,
+			subpanels.$Subpanel-Icon-Shape_PaintColor,
+			subpanels.$Subpanel-Icon-Shape_OutlineColor,
+			subpanels.$Subpanel-Icon_BackgroundColor,
+			subpanels.$Subpanel-Icon_BorderColor
 		);
-		&, &:before, &:after, * { transition: $Subpanel-Icon_Transition; }
-		&:before, &:after { transform: $Subpanel-Icon_Transform; }
+		&, &:before, &:after, * { transition: subpanels.$Subpanel-Icon_Transition; }
+		&:before, &:after { transform: subpanels.$Subpanel-Icon_Transform; }
 	}
 }
 
@@ -96,36 +101,36 @@
 .bibi-button.default { &.hover/*, &:hover*/ { .bibi-icon {
 	#bibi-menu & {
 		@include Icon-Colouring(
-			$Menu-Icon-Font_PaintColor__Hover,
-			$Menu-Icon-Font_OutlineColor__Hover,
-			$Menu-Icon-Shape_PaintColor__Hover,
-			$Menu-Icon-Shape_OutlineColor__Hover,
-			$Menu-Icon_BackgroundColor__Hover,
-			$Menu-Icon_BorderColor__Hover
+			menu.$Menu-Icon-Font_PaintColor__Hover,
+			menu.$Menu-Icon-Font_OutlineColor__Hover,
+			menu.$Menu-Icon-Shape_PaintColor__Hover,
+			menu.$Menu-Icon-Shape_OutlineColor__Hover,
+			menu.$Menu-Icon_BackgroundColor__Hover,
+			menu.$Menu-Icon_BorderColor__Hover
 		);
-		&:before, &:after { transform: $Menu-Icon_Transform__Hover; }
+		&:before, &:after { transform: menu.$Menu-Icon_Transform__Hover; }
 	}
 	#bibi-slider & {
 		@include Icon-Colouring(
-			$Slider-Icon-Font_PaintColor__Hover,
-			$Slider-Icon-Font_OutlineColor__Hover,
-			$Slider-Icon-Shape_PaintColor__Hover,
-			$Slider-Icon-Shape_OutlineColor__Hover,
-			$Slider-Icon_BackgroundColor__Hover,
-			$Slider-Icon_BorderColor__Hover
+			slider.$Slider-Icon-Font_PaintColor__Hover,
+			slider.$Slider-Icon-Font_OutlineColor__Hover,
+			slider.$Slider-Icon-Shape_PaintColor__Hover,
+			slider.$Slider-Icon-Shape_OutlineColor__Hover,
+			slider.$Slider-Icon_BackgroundColor__Hover,
+			slider.$Slider-Icon_BorderColor__Hover
 		);
-		&:before, &:after { transform: $Slider-Icon_Transform__Hover; }
+		&:before, &:after { transform: slider.$Slider-Icon_Transform__Hover; }
 	}
 	.bibi-subpanel & {
 		@include Icon-Colouring(
-			$Subpanel-Icon-Font_PaintColor__Hover,
-			$Subpanel-Icon-Font_OutlineColor__Hover,
-			$Subpanel-Icon-Shape_PaintColor__Hover,
-			$Subpanel-Icon-Shape_OutlineColor__Hover,
-			$Subpanel-Icon_BackgroundColor__Hover,
-			$Subpanel-Icon_BorderColor__Hover
+			subpanels.$Subpanel-Icon-Font_PaintColor__Hover,
+			subpanels.$Subpanel-Icon-Font_OutlineColor__Hover,
+			subpanels.$Subpanel-Icon-Shape_PaintColor__Hover,
+			subpanels.$Subpanel-Icon-Shape_OutlineColor__Hover,
+			subpanels.$Subpanel-Icon_BackgroundColor__Hover,
+			subpanels.$Subpanel-Icon_BorderColor__Hover
 		);
-		&:before, &:after { transform: $Subpanel-Icon_Transform__Hover; }
+		&:before, &:after { transform: subpanels.$Subpanel-Icon_Transform__Hover; }
 	}
 }}}
 
@@ -136,36 +141,36 @@
 .bibi-button.active { .bibi-icon {
 	#bibi-menu & {
 		@include Icon-Colouring(
-			$Menu-Icon-Font_PaintColor__Active,
-			$Menu-Icon-Font_OutlineColor__Active,
-			$Menu-Icon-Shape_PaintColor__Active,
-			$Menu-Icon-Shape_OutlineColor__Active,
-			$Menu-Icon_BackgroundColor__Active,
-			$Menu-Icon_BorderColor__Active
+			menu.$Menu-Icon-Font_PaintColor__Active,
+			menu.$Menu-Icon-Font_OutlineColor__Active,
+			menu.$Menu-Icon-Shape_PaintColor__Active,
+			menu.$Menu-Icon-Shape_OutlineColor__Active,
+			menu.$Menu-Icon_BackgroundColor__Active,
+			menu.$Menu-Icon_BorderColor__Active
 		);
-		&:before, &:after { transform: $Menu-Icon_Transform__Active; }
+		&:before, &:after { transform: menu.$Menu-Icon_Transform__Active; }
 	}
 	#bibi-slider & {
 		@include Icon-Colouring(
-			$Slider-Icon-Font_PaintColor__Active,
-			$Slider-Icon-Font_OutlineColor__Active,
-			$Slider-Icon-Shape_PaintColor__Active,
-			$Slider-Icon-Shape_OutlineColor__Active,
-			$Slider-Icon_BackgroundColor__Active,
-			$Slider-Icon_BorderColor__Active
+			slider.$Slider-Icon-Font_PaintColor__Active,
+			slider.$Slider-Icon-Font_OutlineColor__Active,
+			slider.$Slider-Icon-Shape_PaintColor__Active,
+			slider.$Slider-Icon-Shape_OutlineColor__Active,
+			slider.$Slider-Icon_BackgroundColor__Active,
+			slider.$Slider-Icon_BorderColor__Active
 		);
-		&:before, &:after { transform: $Slider-Icon_Transform__Active; }
+		&:before, &:after { transform: slider.$Slider-Icon_Transform__Active; }
 	}
 	.bibi-subpanel & {
 		@include Icon-Colouring(
-			$Subpanel-Icon-Font_PaintColor__Active,
-			$Subpanel-Icon-Font_OutlineColor__Active,
-			$Subpanel-Icon-Shape_PaintColor__Active,
-			$Subpanel-Icon-Shape_OutlineColor__Active,
-			$Subpanel-Icon_BackgroundColor__Active,
-			$Subpanel-Icon_BorderColor__Active
+			subpanels.$Subpanel-Icon-Font_PaintColor__Active,
+			subpanels.$Subpanel-Icon-Font_OutlineColor__Active,
+			subpanels.$Subpanel-Icon-Shape_PaintColor__Active,
+			subpanels.$Subpanel-Icon-Shape_OutlineColor__Active,
+			subpanels.$Subpanel-Icon_BackgroundColor__Active,
+			subpanels.$Subpanel-Icon_BorderColor__Active
 		);
-		&:before, &:after { transform: $Subpanel-Icon_Transform__Active; }
+		&:before, &:after { transform: subpanels.$Subpanel-Icon_Transform__Active; }
 	}
 }}
 
@@ -176,36 +181,36 @@
 .bibi-button-normal, .bibi-button-toggle { &.active { &.hover/*, &:hover*/ { .bibi-icon {
 	#bibi-menu & {
 		@include Icon-Colouring(
-			$Menu-Icon-Font_PaintColor__Active-Hover,
-			$Menu-Icon-Font_OutlineColor__Active-Hover,
-			$Menu-Icon-Shape_PaintColor__Active-Hover,
-			$Menu-Icon-Shape_OutlineColor__Active-Hover,
-			$Menu-Icon_BackgroundColor__Active-Hover,
-			$Menu-Icon_BorderColor__Active-Hover
+			menu.$Menu-Icon-Font_PaintColor__Active-Hover,
+			menu.$Menu-Icon-Font_OutlineColor__Active-Hover,
+			menu.$Menu-Icon-Shape_PaintColor__Active-Hover,
+			menu.$Menu-Icon-Shape_OutlineColor__Active-Hover,
+			menu.$Menu-Icon_BackgroundColor__Active-Hover,
+			menu.$Menu-Icon_BorderColor__Active-Hover
 		);
-		&:before, &:after { transform: $Menu-Icon_Transform__Active-Hover; }
+		&:before, &:after { transform: menu.$Menu-Icon_Transform__Active-Hover; }
 	}
 	#bibi-slider & {
 		@include Icon-Colouring(
-			$Slider-Icon-Font_PaintColor__Active-Hover,
-			$Slider-Icon-Font_OutlineColor__Active-Hover,
-			$Slider-Icon-Shape_PaintColor__Active-Hover,
-			$Slider-Icon-Shape_OutlineColor__Active-Hover,
-			$Slider-Icon_BackgroundColor__Active-Hover,
-			$Slider-Icon_BorderColor__Active-Hover
+			slider.$Slider-Icon-Font_PaintColor__Active-Hover,
+			slider.$Slider-Icon-Font_OutlineColor__Active-Hover,
+			slider.$Slider-Icon-Shape_PaintColor__Active-Hover,
+			slider.$Slider-Icon-Shape_OutlineColor__Active-Hover,
+			slider.$Slider-Icon_BackgroundColor__Active-Hover,
+			slider.$Slider-Icon_BorderColor__Active-Hover
 		);
-		&:before, &:after { transform: $Slider-Icon_Transform__Active-Hover; }
+		&:before, &:after { transform: slider.$Slider-Icon_Transform__Active-Hover; }
 	}
 	.bibi-subpanel & {
 		@include Icon-Colouring(
-			$Subpanel-Icon-Font_PaintColor__Active-Hover,
-			$Subpanel-Icon-Font_OutlineColor__Active-Hover,
-			$Subpanel-Icon-Shape_PaintColor__Active-Hover,
-			$Subpanel-Icon-Shape_OutlineColor__Active-Hover,
-			$Subpanel-Icon_BackgroundColor__Active-Hover,
-			$Subpanel-Icon_BorderColor__Active-Hover
+			subpanels.$Subpanel-Icon-Font_PaintColor__Active-Hover,
+			subpanels.$Subpanel-Icon-Font_OutlineColor__Active-Hover,
+			subpanels.$Subpanel-Icon-Shape_PaintColor__Active-Hover,
+			subpanels.$Subpanel-Icon-Shape_OutlineColor__Active-Hover,
+			subpanels.$Subpanel-Icon_BackgroundColor__Active-Hover,
+			subpanels.$Subpanel-Icon_BorderColor__Active-Hover
 		);
-		&:before, &:after { transform: $Subpanel-Icon_Transform__Active-Hover; }
+		&:before, &:after { transform: subpanels.$Subpanel-Icon_Transform__Active-Hover; }
 	}
 }}}}
 
@@ -214,9 +219,9 @@
 // --------------------------------------------------------------------------------
 
 .bibi-button.disabled .bibi-icon {
-	#bibi-menu     & { &:before, &:after { opacity: $Menu-Icon_Opacity__Disabled     !important; } }
-	#bibi-slider   & { &:before, &:after { opacity: $Slider-Icon_Opacity__Disabled   !important; } }
-	.bibi-subpanel & { &:before, &:after { opacity: $Subpanel-Icon_Opacity__Disabled !important; } }
+	#bibi-menu     & { &:before, &:after { opacity: menu.$Menu-Icon_Opacity__Disabled     !important; } }
+	#bibi-slider   & { &:before, &:after { opacity: slider.$Slider-Icon_Opacity__Disabled   !important; } }
+	.bibi-subpanel & { &:before, &:after { opacity: subpanels.$Subpanel-Icon_Opacity__Disabled !important; } }
 }
 
 
@@ -242,7 +247,7 @@
 .bibi-icon-toggle-fullscreen,
 .bibi-icon-open-newwindow,
 .bibi-icon-fontsize,
-.bibi-icon-bookmark { @include GENERALICON__Common(); }
+.bibi-icon-bookmark { @include icons.GENERALICON__Common(); }
 
 
 // - General Icons in Menu
@@ -251,27 +256,27 @@
 .bibi-icon-config,
 .bibi-icon-change-fontsize,
 .bibi-icon-loupe,
-.bibi-icon-manage-bookmarks { @include GENERALICON__CommonInMenu(); }
+.bibi-icon-manage-bookmarks { @include icons.GENERALICON__CommonInMenu(); }
 
-.bibi-icon-config { @include GENERALICON__Config(); }
+.bibi-icon-config { @include icons.GENERALICON__Config(); }
 
-.bibi-icon-change-fontsize { @include GENERALICON__ChangeFontSize(); }
+.bibi-icon-change-fontsize { @include icons.GENERALICON__ChangeFontSize(); }
 
-.bibi-icon-loupe { @include GENERALICON__LoupeCommon();
-	&-zoomin  { @include GENERALICON__LoupeZoomIn(); }
-	&-zoomout { @include GENERALICON__LoupeZoomOut(); }
-	&-reset   { @include GENERALICON__LoupeReset(); }
+.bibi-icon-loupe { @include icons.GENERALICON__LoupeCommon();
+	&-zoomin  { @include icons.GENERALICON__LoupeZoomIn(); }
+	&-zoomout { @include icons.GENERALICON__LoupeZoomOut(); }
+	&-reset   { @include icons.GENERALICON__LoupeReset(); }
 }
 
-.bibi-icon-manage-bookmarks { @include GENERALICON__ManageBookmarks(); }
+.bibi-icon-manage-bookmarks { @include icons.GENERALICON__ManageBookmarks(); }
 
 
 // - General Icons in Slider
 // --------------------------------------------------------------------------------
 
-.bibi-icon-history { @include GENERALICON__CommonInSlider(); }
+.bibi-icon-history { @include icons.GENERALICON__CommonInSlider(); }
 
-.bibi-icon-history { @include GENERALICON__History(); }
+.bibi-icon-history { @include icons.GENERALICON__History(); }
 
 
 // - General Icons in Subpanels
@@ -281,25 +286,25 @@
 .bibi-icon-toggle-fullscreen,
 .bibi-icon-open-newwindow,
 .bibi-icon-fontsize,
-.bibi-icon-bookmark { @include GENERALICON__CommonInSubpanels(); }
+.bibi-icon-bookmark { @include icons.GENERALICON__CommonInSubpanels(); }
 
-.bibi-icon-full-breadth-layout { @include GENERALICON__UseFullBreadth(); }
+.bibi-icon-full-breadth-layout { @include icons.GENERALICON__UseFullBreadth(); }
 
-.bibi-icon-toggle-fullscreen { @include GENERALICON__ToggleFullscreen(); }
+.bibi-icon-toggle-fullscreen { @include icons.GENERALICON__ToggleFullscreen(); }
 
-.bibi-icon-open-newwindow { @include GENERALICON__OpenNewWindow(); }
+.bibi-icon-open-newwindow { @include icons.GENERALICON__OpenNewWindow(); }
 
-.bibi-icon-fontsize { @include GENERALICON__FontSizeCommon();
-	&-exlarge { @include GENERALICON__FontSizeXL(); }
-	&-large   { @include GENERALICON__FontSizeL(); }
-	&-medium  { @include GENERALICON__FontSizeM(); }
-	&-small   { @include GENERALICON__FontSizeS(); }
-	&-exsmall { @include GENERALICON__FontSizeXS(); }
+.bibi-icon-fontsize { @include icons.GENERALICON__FontSizeCommon();
+	&-exlarge { @include icons.GENERALICON__FontSizeXL(); }
+	&-large   { @include icons.GENERALICON__FontSizeL(); }
+	&-medium  { @include icons.GENERALICON__FontSizeM(); }
+	&-small   { @include icons.GENERALICON__FontSizeS(); }
+	&-exsmall { @include icons.GENERALICON__FontSizeXS(); }
 }
 
-.bibi-icon-bookmark { @include GENERALICON__BookmarkCommon(); }
-	.bibi-icon-add-a-bookmark { @include GENERALICON__AddABookmark(); }
-	.bibi-icon-a-bookmark { @include GENERALICON__ABookmark(); }
+.bibi-icon-bookmark { @include icons.GENERALICON__BookmarkCommon(); }
+	.bibi-icon-add-a-bookmark { @include icons.GENERALICON__AddABookmark(); }
+	.bibi-icon-a-bookmark { @include icons.GENERALICON__ABookmark(); }
 
 
 
@@ -313,17 +318,17 @@
 // --------------------------------------------------------------------------------
 
 .bibi-icon-toggle-panel {
-	@include SPECIALICON__TogglePanel();
-	.bibi-button.active & { @include SPECIALICON__TogglePanel__Active(); }
+	@include icons.SPECIALICON__TogglePanel();
+	.bibi-button.active & { @include icons.SPECIALICON__TogglePanel__Active(); }
 }
 
 
 // - "View Xxxx" Icons in Subpanels
 // --------------------------------------------------------------------------------
 
-.bibi-icon-view { @include SPECIALICON__View_Common();
-	&-paged      { @include SPECIALICON__ViewPaged(); }
-	&-horizontal { @include SPECIALICON__ViewHorizontal(); }
-	&-vertical   { @include SPECIALICON__ViewVertical(); }
+.bibi-icon-view { @include icons.SPECIALICON__View_Common();
+	&-paged      { @include icons.SPECIALICON__ViewPaged(); }
+	&-horizontal { @include icons.SPECIALICON__ViewHorizontal(); }
+	&-vertical   { @include icons.SPECIALICON__ViewVertical(); }
 }
 

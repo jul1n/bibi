@@ -1,5 +1,5 @@
 @charset "utf-8";
-@import "../../bibi/resources/styles/#globals";
+@use "../../bibi/resources/styles/globals";
 
 * {
 	margin: 0;
@@ -12,7 +12,7 @@
 
 html {
 	font-size: 12px;
-	@include size(100%);
+	@include globals.size(100%);
 	background: white;
 }
 
@@ -21,7 +21,7 @@ body {
 	flex-direction: column;
 	justify-content: space-between;
 	margin: 10px;
-	@include size(calc(100% - 20px));
+	@include globals.size(calc(100% - 20px));
 }
 
 main {
@@ -29,18 +29,18 @@ main {
 	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: space-between;
-	@include size(auto, 100%);
+	@include globals.size(auto, 100%);
 	> iframe.bibi-frame:nth-of-type(1) {
 		margin-bottom: 10px;
-		@include size(100%, calc(50% - 5px));
+		@include globals.size(100%, calc(50% - 5px));
 		box-shadow: 0 0 0 4px rgba(hotpink,   0); animation: FLASH-R .222s linear;
 	}
 	> iframe.bibi-frame:nth-of-type(2) {
-		@include size(calc(50% - 5px));
+		@include globals.size(calc(50% - 5px));
 		box-shadow: 0 0 0 4px rgba(turquoise, 0); animation: FLASH-G .222s linear;
 	}
 	> iframe.bibi-frame:nth-of-type(3) {
-		@include size(calc(50% - 5px));
+		@include globals.size(calc(50% - 5px));
 		box-shadow: 0 0 0 4px rgba(steelblue, 0); animation: FLASH-B .222s linear;
 	}
 }
