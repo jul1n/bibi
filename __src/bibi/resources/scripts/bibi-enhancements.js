@@ -1390,35 +1390,92 @@ import I18N from '../locales/translations.json';
       }
     });
 
+    // ---- App install: toolbar button + mobile pop-up ----------------------------------------
+    // Chrome/Edge (Android): the beforeinstallprompt event is kept so the install can be offered
+    // from our own pop-up and button. iOS has no such event: the pop-up explains Share > Home Screen.
     var deferredPrompt = null;
+    var INSTALL_DISMISS_KEY = 'bibi-install-dismissed';
+    var INSTALL_SNOOZE_DAYS = 30;
     var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isMobile = isIos || /android|mobi/i.test(navigator.userAgent || '') ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var installBanner = null;
+
+    function installSnoozed() {
+      var ts = 0;
+      try { ts = parseInt(localStorage.getItem(INSTALL_DISMISS_KEY) || '0', 10) || 0; } catch (e) {}
+      return ts && (Date.now() - ts) < INSTALL_SNOOZE_DAYS * 86400000;
+    }
+    function hideInstallBanner(snooze) {
+      if (snooze) { try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch (e) {} }
+      if (installBanner && installBanner.parentNode) installBanner.parentNode.removeChild(installBanner);
+      installBanner = null;
+    }
+    function runInstall() {
+      if (deferredPrompt) {
+        var p = deferredPrompt;
+        deferredPrompt = null;
+        p.prompt();
+        p.userChoice.then(function (choice) {
+          installBtn.style.display = 'none';
+          hideInstallBanner(!choice || choice.outcome !== 'accepted');
+        }).catch(function () {});
+      } else if (isIos) {
+        hideInstallBanner(true);
+        showAccessibleDialog({
+          title: t('installIosTitle'),
+          message: t('installIosHint'),
+          showCancel: false
+        });
+      }
+    }
+    function showInstallBanner() {
+      if (installBanner || !isMobile || isStandalone || installSnoozed()) return;
+      if (!deferredPrompt && !isIos) return;
+      installBanner = document.createElement('div');
+      installBanner.id = 'bibi-install-banner';
+      installBanner.setAttribute('role', 'dialog');
+      installBanner.setAttribute('aria-labelledby', 'bibi-install-banner-title');
+      installBanner.dir = getLangMeta().dir;
+      installBanner.innerHTML =
+        '<img class="bibi-install-icon" src="resources/icons/icon-192.png" alt="" width="48" height="48">' +
+        '<div class="bibi-install-text">' +
+          '<strong id="bibi-install-banner-title"></strong>' +
+          '<span></span>' +
+        '</div>' +
+        '<div class="bibi-install-actions">' +
+          '<button type="button" class="bibi-lib-btn bibi-install-later"></button>' +
+          '<button type="button" class="bibi-lib-btn bibi-install-go"></button>' +
+        '</div>';
+      installBanner.querySelector('strong').textContent = t('installBannerTitle');
+      installBanner.querySelector('.bibi-install-text span').textContent = isIos && !deferredPrompt ? t('installBannerIos') : t('installBannerText');
+      installBanner.querySelector('.bibi-install-later').textContent = t('installLater');
+      installBanner.querySelector('.bibi-install-go').textContent = t('installApp');
+      installBanner.querySelector('.bibi-install-later').addEventListener('click', function () { hideInstallBanner(true); });
+      installBanner.querySelector('.bibi-install-go').addEventListener('click', runInstall);
+      stopAllBubbling(installBanner);
+      document.body.appendChild(installBanner);
+    }
+
     if (installBtn && !isStandalone) {
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
         installBtn.style.display = '';
+        setTimeout(showInstallBanner, 2500);
       });
       window.addEventListener('appinstalled', function () {
         deferredPrompt = null;
         installBtn.style.display = 'none';
+        hideInstallBanner(false);
       });
-      if (isIos) installBtn.style.display = '';
-      installBtn.addEventListener('click', function () {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          deferredPrompt.userChoice.then(function () {
-            deferredPrompt = null;
-            installBtn.style.display = 'none';
-          });
-        } else if (isIos) {
-          showAccessibleDialog({
-            title: t('installIosTitle'),
-            message: t('installIosHint'),
-            showCancel: false
-          });
-        }
-      });
+      if (isIos) {
+        installBtn.style.display = '';
+        setTimeout(showInstallBanner, 2500);
+      }
+      installBtn.addEventListener('click', runInstall);
     }
 
     var csrfToken = '';

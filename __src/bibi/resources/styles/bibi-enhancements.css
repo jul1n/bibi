@@ -679,3 +679,34 @@ textarea.bibi-modal-input {
   min-height: 28px;
   min-width: 28px;
 }
+
+/* ---- Mobile install pop-up -------------------------------------------------------------- */
+#bibi-install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 2147483000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 14px;
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  border: 1px solid var(--bibi-border);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .28);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  animation: bibi-install-in .25s ease-out;
+}
+#bibi-install-banner .bibi-install-icon { width: 48px; height: 48px; border-radius: 11px; flex: 0 0 auto; }
+#bibi-install-banner .bibi-install-text { flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px; }
+#bibi-install-banner .bibi-install-text strong { font-size: 15px; }
+#bibi-install-banner .bibi-install-text span { color: var(--bibi-muted); }
+#bibi-install-banner .bibi-install-actions { display: flex; gap: 8px; margin-left: auto; }
+#bibi-install-banner .bibi-install-go { background: var(--bibi-accent); border-color: var(--bibi-accent); color: #fff; font-weight: 600; }
+@keyframes bibi-install-in { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #bibi-install-banner { animation: none; } }
