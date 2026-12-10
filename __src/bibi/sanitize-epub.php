@@ -9,7 +9,50 @@ const BIBI_MAX_ZIP_ENTRIES = 5000;
 const BIBI_MAX_ENTRY_UNCOMPRESSED = 20971520;  // 20 MiB
 const BIBI_MAX_TOTAL_UNCOMPRESSED = 157286400; // 150 MiB
 
+// ---- Import log -----------------------------------------------------------------------------
+// bibi/logs/import.log (web access denied by logs/.htaccess): one readable entry per import,
+// accepted or refused once authenticated, with everything the cleaning removed and why.
+const BIBI_LOG_FILE = __DIR__ . '/logs/import.log';
+const BIBI_LOG_MAX_BYTES = 1048576; // then rotated to import.log.1
+
+$GLOBALS['bibiLog'] = ['active' => false, 'source' => '', 'entry' => '', 'files' => [], 'changes' => []];
+
+/** Something removed or altered inside the file being processed (tag, attribute, comment...). */
+function logChange(string $what): void {
+    $e = $GLOBALS['bibiLog']['entry'] !== '' ? $GLOBALS['bibiLog']['entry'] : '?';
+    $GLOBALS['bibiLog']['changes'][$e][$what] = ($GLOBALS['bibiLog']['changes'][$e][$what] ?? 0) + 1;
+}
+
+/** A whole file left out of the cleaned EPUB. */
+function logDroppedFile(string $name, string $reason): void {
+    $GLOBALS['bibiLog']['files'][] = [$name, $reason];
+}
+
+function writeImportLog(string $headline, array $details = []): void {
+    if (!$GLOBALS['bibiLog']['active']) return;
+    $dir = dirname(BIBI_LOG_FILE);
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    if (!is_dir($dir) || !is_writable($dir)) return;
+    if (is_file(BIBI_LOG_FILE) && (int) @filesize(BIBI_LOG_FILE) > BIBI_LOG_MAX_BYTES) {
+        @rename(BIBI_LOG_FILE, BIBI_LOG_FILE . '.1');
+    }
+    $clean = static function (string $v): string { return (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $v); };
+    $now = new DateTime('now', new DateTimeZone('Europe/Paris'));
+    $lines = [$now->format('Y-m-d H:i:s') . '  ' . $clean($headline)];
+    foreach ($details as $d) $lines[] = '    ' . $clean($d);
+    foreach ($GLOBALS['bibiLog']['files'] as [$name, $reason]) {
+        $lines[] = '    fichier retiré : ' . $clean($name) . ' (' . $reason . ')';
+    }
+    foreach ($GLOBALS['bibiLog']['changes'] as $entry => $counts) {
+        $parts = [];
+        foreach ($counts as $what => $n) $parts[] = $what . ($n > 1 ? ' ×' . $n : '');
+        $lines[] = '    ' . $clean((string) $entry) . ' : ' . implode(', ', $parts);
+    }
+    @file_put_contents(BIBI_LOG_FILE, implode("\n", $lines) . "\n\n", FILE_APPEND | LOCK_EX);
+}
+
 function failJson(int $status, string $error): void {
+    writeImportLog('REFUSÉ   ' . $GLOBALS['bibiLog']['source'] . ' : ' . $error);
     http_response_code($status);
     echo json_encode(['ok' => false, 'error' => $error], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
@@ -123,6 +166,8 @@ if (!is_string($expectedCsrf) || $expectedCsrf === '' || !is_string($providedCsr
     failJson(403, 'Invalid CSRF token');
 }
 clearAuthFailures();
+$GLOBALS['bibiLog']['active'] = true; // authenticated: from here on, every outcome is logged
+$GLOBALS['bibiLog']['source'] = basename((string) ($_FILES['epub']['name'] ?? '(aucun fichier)'));
 
 // 3. Upload presence and size validation
 if (empty($_FILES['epub']) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > BIBI_MAX_UPLOAD_BYTES) {
@@ -378,16 +423,19 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
         // Comments, and processing instructions: an xml-stylesheet PI of type text/xsl
         // would let an XSLT generate scripts after sanitization.
         if ($child instanceof DOMComment || $child instanceof DOMProcessingInstruction) {
+            logChange($child instanceof DOMComment ? 'commentaire' : 'instruction <?…?>');
             $toRemove[] = $child;
             continue;
         }
         if ($child instanceof DOMElement) {
             $tag = strtolower($child->localName ?? $child->tagName);
             if (isset($blockedTags[$tag]) || ($htmlMode && isset($htmlOnlyBlockedTags[$tag]))) {
+                logChange('<' . $tag . '>');
                 $toRemove[] = $child;
                 continue;
             }
             if ($tag === 'meta' && $child->hasAttribute('http-equiv')) {
+                logChange('<meta http-equiv>');
                 $toRemove[] = $child;
                 continue;
             }
@@ -395,6 +443,7 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
                 $rel = strtolower(trim($child->getAttribute('rel')));
                 $href = trim($child->getAttribute('href'));
                 if ($rel !== 'stylesheet' || $href === '' || preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', $href)) {
+                    logChange('<link' . ($rel !== '' ? ' rel=' . $rel : '') . '>');
                     $toRemove[] = $child;
                     continue;
                 }
@@ -408,6 +457,7 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
             if ($tag === 'use') {
                 foreach (['href', 'xlink:href'] as $uAttr) {
                     if ($child->hasAttribute($uAttr) && preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', trim($child->getAttribute($uAttr)))) {
+                        logChange('<use> lien externe');
                         $child->removeAttribute($uAttr);
                     }
                 }
@@ -426,6 +476,7 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
                     }
                 }
                 foreach ($attrsToRemove as $rmAttr) {
+                    logChange('attribut ' . strtolower($rmAttr));
                     $child->removeAttribute($rmAttr);
                 }
             }
@@ -518,9 +569,13 @@ function sanitizeStructuralXml(string $raw): ?string {
     ];
     $xpath = new DOMXPath($dom);
     $toRemove = [];
-    foreach ($xpath->query('//comment() | //processing-instruction()') as $n) $toRemove[] = $n;
+    foreach ($xpath->query('//comment() | //processing-instruction()') as $n) {
+        logChange($n instanceof DOMComment ? 'commentaire' : 'instruction <?…?>');
+        $toRemove[] = $n;
+    }
     foreach ($xpath->query('//*') as $el) {
         if ($el->namespaceURI !== null && isset($foreignNs[$el->namespaceURI])) {
+            logChange('<' . $el->localName . '> (HTML/SVG dans un fichier de structure)');
             $toRemove[] = $el;
             continue;
         }
@@ -528,7 +583,7 @@ function sanitizeStructuralXml(string $raw): ?string {
         foreach ($el->attributes as $attr) {
             if (stripos($attr->nodeName, 'on') === 0) $attrs[] = $attr->nodeName;
         }
-        foreach ($attrs as $a) $el->removeAttribute($a);
+        foreach ($attrs as $a) { logChange('attribut ' . strtolower($a)); $el->removeAttribute($a); }
     }
     foreach ($toRemove as $n) {
         if ($n->parentNode) $n->parentNode->removeChild($n);
@@ -605,15 +660,18 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
     $norm = ltrim(str_replace('\\', '/', $name), '/');
     if (strtolower($norm) === 'mimetype') continue;
     if (in_array('..', explode('/', $norm), true)) {
+        logDroppedFile($norm, 'chemin qui sort du livre (« .. »)');
         $strippedFiles++;
         continue;
     }
 
     $isMetaInf = stripos($norm, 'META-INF/') === 0;
     if ($isMetaInf ? !isset(BIBI_META_INF_ALLOWED[strtolower($norm)]) : empty($allowedManifest[strtolower($norm)])) {
+        logDroppedFile($norm, $isMetaInf ? 'fichier META-INF non standard' : 'absent du manifeste OPF : inutile à la lecture');
         $strippedFiles++;
         continue;
     }
+    $GLOBALS['bibiLog']['entry'] = $norm;
 
     $stat = $inZip->statIndex($i);
     $entrySize = is_array($stat) ? (int) ($stat['size'] ?? 0) : 0;
@@ -645,6 +703,7 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
     $clean = $data;
     switch ($kind) {
         case 'drop':
+            logDroppedFile($norm, 'script ou fichier interdit');
             $strippedFiles++;
             continue 2;
         case 'opf':
@@ -657,6 +716,7 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
             break;
         case 'css':
             $clean = sanitizeCssContent($data);
+            if ($clean !== $data) logChange('CSS nettoyé (import, url externe ou expression)');
             break;
         case 'image':
             $clean = reencodeImage($data);
@@ -695,6 +755,14 @@ if (!$saved || !is_file($destPath)) {
 
 @chmod($destPath, 0644);
 $newSize = (int) (@filesize($destPath) ?: $origSize);
+
+writeImportLog(
+    'IMPORTÉ  ' . $destName . ($origName !== $destName ? '  (envoyé sous « ' . $origName . ' »)' : ''),
+    [
+        'taille : ' . number_format($origSize, 0, ',', ' ') . ' → ' . number_format($newSize, 0, ',', ' ') . ' octets',
+        'images recompressées : ' . $reencodedImages . ' ; fichiers retirés : ' . $strippedFiles,
+    ]
+);
 
 echo json_encode([
     'ok' => true,

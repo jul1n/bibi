@@ -84,6 +84,7 @@ const Config = {
                 'bibi/sw.js',
                 'bibi/manifest.webmanifest',
                 'bibi/covers/.htaccess',
+                'bibi/logs/.htaccess',
                 'bibi/resources/icons/**',
                 'bibi/resources/fonts/**',
                 'bibi/resources/locales/**',

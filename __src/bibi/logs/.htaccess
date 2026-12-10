@@ -1,0 +1,9 @@
+# Import log (sanitize-epub.php): readable by FTP only, never served on the web.
+Options -Indexes
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

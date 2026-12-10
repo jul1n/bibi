@@ -16,3 +16,6 @@ npm-debug.log
 .DS_Store
 Icon
 Thumbs.db
+
+# Import log written by sanitize-epub.php
+/__src/bibi/logs/*.log*
