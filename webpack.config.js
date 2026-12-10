@@ -101,6 +101,7 @@ const Config = {
             ],
             '.': [
                 'LICENSE',
+                ['LICENSE', 'bibi/LICENSE.txt'], // MIT: the full notice travels with the deployed reader
                 'README.md'
             ]
         }) }),

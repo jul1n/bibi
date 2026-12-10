@@ -103,10 +103,10 @@ Bibi.preset({
 //-- Extra
 //----------------------------------------------------------------------------------------------------------------------------------------------
 
-"website-name-in-title"    : "", // "" or name of your website replaces string "Bibi" in <title>.
-"website-name-in-menu"     : "", // "" or name of your website appears in setting-menu as a link. (Requires "website-href")
-"website-href"             : "", // "" or URL of your website to be used for the link in setting-menu. (Requires "website-name-in-menu")
-"remove-bibi-website-link" : false, // true or false (if true, the link to Bibi Website is not to be added in setting-menu)
+"website-name-in-title"    : "houss.in", // "" or name of your website replaces string "Bibi" in <title>.
+"website-name-in-menu"     : "jul1n/bibi (GitHub)", // "" or name of your website appears in setting-menu as a link. (Requires "website-href")
+"website-href"             : "https://github.com/jul1n/bibi", // "" or URL of your website to be used for the link in setting-menu. (Requires "website-name-in-menu")
+"remove-bibi-website-link" : true, // true or false (if true, the link to Bibi Website is not to be added in setting-menu)
 
 
 //==============================================================================================================================================

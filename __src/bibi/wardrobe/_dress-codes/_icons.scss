@@ -104,6 +104,15 @@
 }
 
 
+// Back to the library (bibi-enhancements.js)
+@mixin GENERALICON__Library() {
+	&:before {
+		content: "local_library";
+		font-size: math.div(menu.$Menu-Icon_Size * 21, 31);
+	}
+}
+
+
 // - General Icons in Slider
 // --------------------------------------------------------------------------------
 

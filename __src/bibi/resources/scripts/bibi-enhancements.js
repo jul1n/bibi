@@ -248,6 +248,16 @@ import I18N from '../locales/translations.json';
       actions.appendChild(cancelBtn);
     }
 
+    // Optional third choice: onClose receives 'secondary'.
+    if (opts.secondaryLabel) {
+      var secondaryBtn = document.createElement('button');
+      secondaryBtn.type = 'button';
+      secondaryBtn.className = 'bibi-lib-btn';
+      secondaryBtn.textContent = opts.secondaryLabel;
+      secondaryBtn.addEventListener('click', function () { close('secondary'); });
+      actions.appendChild(secondaryBtn);
+    }
+
     var okBtn = document.createElement('button');
     okBtn.type = 'button';
     okBtn.className = 'bibi-lib-btn bibi-modal-primary';
@@ -644,10 +654,35 @@ import I18N from '../locales/translations.json';
     storeFab.textContent = t('storeBtn');
     storeFab.setAttribute('aria-label', t('storeBtn'));
     storeFab.title = t('storeBtn');
-    storeFab.addEventListener('click', function () {
+    function goToLibrary() {
       saveReadingProgress();
       window.location.href = window.location.pathname;
-    });
+    }
+    storeFab.addEventListener('click', goToLibrary);
+
+    // "Back to the library" goes first in the left of Bibi's menu bar (top left), drawn like Bibi's own buttons.
+    // Fallback: the old button in the bottom toolbar when the menu is not available.
+    function addLibraryToMenu() {
+      var I = window.I, O = window.O;
+      if (document.getElementById('bibi-buttongroup_library')) return true;
+      if (!I || !I.Menu || !I.Menu.L || typeof I.Menu.L.addButtonGroup !== 'function') return false;
+      var label = { default: t('backToLibrary'), en: t('backToLibrary'), ja: t('backToLibrary') };
+      if (O && O.Language) label[O.Language] = t('backToLibrary');
+      var group = I.Menu.L.addButtonGroup({ Sticky: true, id: 'bibi-buttongroup_library' });
+      if (!group) return false;
+      var btn = group.addButton({
+        Type: 'normal',
+        Labels: { default: label },
+        Icon: '<span class="bibi-icon bibi-icon-library"></span>',
+        Help: true,
+        action: goToLibrary
+      });
+      if (btn) btn.setAttribute('aria-label', t('backToLibrary'));
+      I.Menu.L.insertBefore(group, I.Menu.L.firstChild);
+      storeFab.style.display = 'none'; // the bottom-toolbar button is only a fallback
+      return true;
+    }
+    if (!addLibraryToMenu()) document.addEventListener('bibi:created-menu', addLibraryToMenu);
 
     var selModeFab = document.createElement('button');
     selModeFab.id = 'bibi-sel-mode-fab';
@@ -1300,8 +1335,6 @@ import I18N from '../locales/translations.json';
             '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
             '<select id="bibi-lib-lang-select" class="bibi-lib-btn"></select>' +
             '<button id="bibi-install-btn" class="bibi-lib-btn" type="button" style="display:none"></button>' +
-            '<button id="bibi-import-btn" class="bibi-lib-btn" type="button" style="display:none"></button>' +
-            '<input id="bibi-import-epub" type="file" accept=".epub,application/epub+zip" style="display:none" tabindex="-1" aria-hidden="true" />' +
             '<button id="bibi-local-btn" class="bibi-lib-btn" type="button"></button>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" tabindex="-1" aria-hidden="true" />' +
           '</nav>' +
@@ -1341,13 +1374,8 @@ import I18N from '../locales/translations.json';
     installBtn.textContent = t('installApp');
     installBtn.setAttribute('aria-label', t('installApp'));
 
-    var importBtn = document.getElementById('bibi-import-btn');
-    importBtn.textContent = t('importClean');
-    var importInput = document.getElementById('bibi-import-epub');
-    importBtn.addEventListener('click', function () { importInput.click(); });
-
     var localBtn = document.getElementById('bibi-local-btn');
-    localBtn.textContent = t('openLocal');
+    localBtn.textContent = t('addBook');
     var fileInput = document.getElementById('bibi-local-epub');
     localBtn.addEventListener('click', function () { fileInput.click(); });
 
@@ -1395,13 +1423,10 @@ import I18N from '../locales/translations.json';
 
     var csrfToken = '';
     var serverUploadEnabled = false;
-    function syncImportBtnVisibility() {
-      if (!importBtn) return;
+    function canAddToLibrary() {
       var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
-      importBtn.style.display = (serverUploadEnabled && online) ? '' : 'none';
+      return serverUploadEnabled && online;
     }
-    window.addEventListener('online', syncImportBtnVisibility);
-    window.addEventListener('offline', syncImportBtnVisibility);
 
     // Keep in step with BIBI_MAX_UPLOAD_BYTES (sanitize-epub.php) and .user.ini / .htaccess.
     var MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -1447,33 +1472,45 @@ import I18N from '../locales/translations.json';
         });
     }
 
-    if (importInput) {
-      importInput.addEventListener('change', function () {
-        if (!this.files || !this.files[0]) return;
-        var file = this.files[0];
-        this.value = '';
-        if (isTooLargeForUpload(file)) return; // say so before asking for the token
-        var savedToken = '';
-        try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
-        if (savedToken) {
-          uploadSanitizedEpub(file, savedToken);
-        } else {
-          showAccessibleDialog({
-            title: t('importTokenTitle'),
-            message: t('importTokenPrompt'),
-            input: true,
-            inputType: 'password',
-            onClose: function (val) {
-              if (val && val.trim()) uploadSanitizedEpub(file, val.trim());
-            }
-          });
-        }
-      });
+    function addToLibrary(file) {
+      var savedToken = '';
+      try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
+      if (savedToken) {
+        uploadSanitizedEpub(file, savedToken);
+      } else {
+        showAccessibleDialog({
+          title: t('importTokenTitle'),
+          message: t('importTokenPrompt'),
+          input: true,
+          inputType: 'password',
+          onClose: function (val) {
+            if (val && val.trim()) uploadSanitizedEpub(file, val.trim());
+          }
+        });
+      }
     }
 
+    // "Ajouter un livre": add it to the online library (cleaned by sanitize-epub.php, token needed) or
+    // just read it on this device. Without server import (offline, no token configured) it opens directly.
     fileInput.addEventListener('change', function () {
       if (!this.files || !this.files[0]) return;
       var file = this.files[0];
+      this.value = '';
+      if (!canAddToLibrary()) { readWithoutAdding(file); return; }
+      var tooLarge = file.size > MAX_UPLOAD_BYTES;
+      showAccessibleDialog({
+        title: t('addBookTitle'),
+        message: t(tooLarge ? 'tooLargeReadOnly' : 'addBookPrompt').replace('{name}', file.name),
+        okLabel: tooLarge ? t('readWithoutAdding') : t('addToLibrary'),
+        secondaryLabel: tooLarge ? '' : t('readWithoutAdding'),
+        onClose: function (choice) {
+          if (choice === 'secondary' || (choice === true && tooLarge)) readWithoutAdding(file);
+          else if (choice === true) addToLibrary(file);
+        }
+      });
+    });
+
+    function readWithoutAdding(file) {
       closeLibraryOverlay();
       // Hand the file to Bibi's own "waiting for a book" step (as its drop zone does), so that the whole chain runs:
       // load, lay out, open. Calling Bibi.loadBook() directly only loaded the book and left the veil up for good.
@@ -1489,14 +1526,13 @@ import I18N from '../locales/translations.json';
           setTimeout(handOver, 100);
         }
       })();
-    });
+    }
 
     fetch('bookshelf.php')
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (data) {
         if (data && typeof data.csrfToken === 'string') csrfToken = data.csrfToken;
         serverUploadEnabled = !!(data && data.uploadEnabled === true);
-        syncImportBtnVisibility();
 
         var books = (data && data.books) || [];
         var status = document.getElementById('bibi-lib-status');

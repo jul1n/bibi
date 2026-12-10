@@ -240,6 +240,7 @@
 .bibi-icon-change-fontsize,
 .bibi-icon-loupe,
 .bibi-icon-manage-bookmarks,
+.bibi-icon-library,
 // -- In Slider
 .bibi-icon-history,
 // -- In Subpanel
@@ -256,7 +257,8 @@
 .bibi-icon-config,
 .bibi-icon-change-fontsize,
 .bibi-icon-loupe,
-.bibi-icon-manage-bookmarks { @include icons.GENERALICON__CommonInMenu(); }
+.bibi-icon-manage-bookmarks,
+.bibi-icon-library { @include icons.GENERALICON__CommonInMenu(); }
 
 .bibi-icon-config { @include icons.GENERALICON__Config(); }
 
@@ -269,6 +271,8 @@
 }
 
 .bibi-icon-manage-bookmarks { @include icons.GENERALICON__ManageBookmarks(); }
+
+.bibi-icon-library { @include icons.GENERALICON__Library(); }
 
 
 // - General Icons in Slider

@@ -3762,7 +3762,9 @@ I.Help = { create: () => {
 
 
 I.PoweredBy = { create: () => {
-    const PoweredBy = I.PoweredBy = O.Body.appendChild(sML.create('div', { id: 'bibi-poweredby', innerHTML: `<p><a href="${ Bibi['href'] }" target="_blank" title="Bibi | Official Website">Bibi</a></p>` }));
+    // houss.in: the "Bibi" mark leads back to the reader's home (the library) rather than to the Bibi website.
+    // The MIT License only asks to keep the copyright and permission notice (bibi.js header, LICENSE.txt).
+    const PoweredBy = I.PoweredBy = O.Body.appendChild(sML.create('div', { id: 'bibi-poweredby', innerHTML: `<p><a href="${ location.pathname }" title="Bibi">Bibi</a></p>` }));
     /*
     sML.appendCSSRule([ // Optimize to Scrollbar Size
         'html.appearance-horizontal div#bibi-poweredby',

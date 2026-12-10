@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bibi-reader-v19';
+const CACHE_NAME = 'bibi-reader-v20';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
 // origin's storage quota is shared. Only the most recently opened books are kept
 // for offline reading.
