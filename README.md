@@ -53,7 +53,7 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
   * **Lecture à voix haute** (`bibi-tts.js`, chargé à la demande) : voix de l'appareil classées par qualité, surlignage de la phrase lue, pages qui tournent seules, lecteur déplaçable, réduit ou plein écran.
 * **PWA 100 % hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** :
   * Installation sur mobile/desktop (icônes 192px et 512px, guide iOS intégré).
-  * Service Worker (`bibi-reader-v26`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
+  * Service Worker (`bibi-reader-v27`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
 * **Import & nettoyage d'EPUB côté serveur (`bibi/sanitize-epub.php`)** :
   * Reconditionnement conforme à la spécification EPUB (`mimetype` non compressé en première entrée), suppression des fichiers non référencés par le manifeste OPF, nettoyage DOM des contenus HTML/XHTML/SVG/CSS et réencodage GD des images.
 
@@ -75,6 +75,7 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 * Ajout des `aria-label`, `aria-live="polite"`, `:focus-visible` global, `@media (prefers-reduced-motion: reduce)` et amélioration des contrastes en mode calme.
 
 ### Corrections de bugs & cohérence
+* **Compatibilité EPUB 2 / Calibre** : couverture déclarée par `<meta name="cover">`, textes en UTF-16 ou ISO-8859-1, balises XHTML auto-fermantes (`<div/>`), sommaire NCX sans `spine@toc`, OPF à balises préfixées `opf:`, livre sans langue déclarée (la lecture à voix haute la devine). Côté import, `sanitize-epub.php` ne vide plus les chapitres non UTF-8 et ne supprime plus tout le livre quand l'OPF est préfixé.
 * **Build Webpack / Gulp corrigé** : copie complète de tous les fichiers du fork (`.htaccess`, PHP, SW, manifeste, polices, icônes) avec préservation de l'arborescence, suppression du doublon d'entrée `bibi.js` et compatibilité Windows (`cross-env`).
 * **Service Worker corrigé** : mise en cache effective des réponses réseau (`bookshelf.php`, `covers/`, `.epub`), précâchage résilient (`Promise.allSettled`) et gestion des navigations `?book=...` ; masquage automatique du bouton d'import serveur hors-ligne.
 * **Surlignages & lecture** : surlignages scopés par chapitre avec identifiants uniques, non-chevauchement entre les panneaux Recherche et Notes, préservation des caractères RTL/ZWJ et de la transparence PNG dans `sanitize-epub.php`, délégation de la restauration de position au mécanisme natif Bibi (sans conflit de scroll).

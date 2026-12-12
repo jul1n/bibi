@@ -53,7 +53,7 @@ Bibi now reads the book aloud with the voices already on the device, with no acc
   * **Read aloud** (`bibi-tts.js`, loaded on demand): device voices ranked by quality, highlighting of the sentence being read, automatic page turns, movable, minimized or full-screen player.
 * **100% Offline PWA (`bibi/sw.js` & `bibi/manifest.webmanifest`)**:
   * Installable on mobile and desktop (192px & 512px icons, built-in iOS install guide).
-  * Service Worker (`bibi-reader-v26`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
+  * Service Worker (`bibi-reader-v27`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
 * **Server-side EPUB Import & Sanitization (`bibi/sanitize-epub.php`)**:
   * Spec-compliant EPUB repackaging (uncompressed `mimetype` first), removal of files unreferenced by the OPF manifest, DOM-based HTML/XHTML/SVG/CSS sanitization, and GD image re-encoding.
 
@@ -75,6 +75,7 @@ Bibi now reads the book aloud with the voices already on the device, with no acc
 * Added comprehensive `aria-label`s, `aria-live="polite"`, global `:focus-visible`, `@media (prefers-reduced-motion: reduce)`, and improved calm-mode contrast.
 
 ### Bug Fixes & Consistency
+* **EPUB 2 / Calibre compatibility**: cover declared with `<meta name="cover">`, UTF-16 or ISO-8859-1 text, self-closing XHTML tags (`<div/>`), NCX table of contents without `spine@toc`, OPF with `opf:`-prefixed tags, books with no declared language (read aloud guesses it). On import, `sanitize-epub.php` no longer empties non-UTF-8 chapters, nor strips the whole book when the OPF is prefixed.
 * **Fixed Webpack / Gulp build**: copies all fork files (`.htaccess`, PHP, SW, manifest, fonts, icons) preserving directory structure, removed duplicate `bibi.js` entry, and added Windows compatibility (`cross-env`).
 * **Fixed Service Worker**: actually caches network responses for `bookshelf.php`, `covers/`, and `.epub`, resilient pre-caching (`Promise.allSettled`), `?book=...` navigation support, and automatic hiding of the server upload button when offline.
 * **Highlights & reading**: chapter-scoped highlights with unique IDs, mutually exclusive Search and Notes panels (no overlap), preserved RTL/ZWJ characters and PNG alpha transparency in `sanitize-epub.php`, delegated exact position restore to Bibi's native mechanism (eliminating scroll conflicts).

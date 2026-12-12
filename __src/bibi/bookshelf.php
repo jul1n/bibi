@@ -144,43 +144,36 @@ function saveThumbnail(string $rawBytes, string $destPath): bool {
 }
 
 function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $cacheDir, string $hash, array &$info): void {
-    $dc = $opf->metadata->children('http://purl.org/dc/elements/1.1/');
-    if (!empty($dc->title)) {
-        $t = trim((string) $dc->title[0]);
-        if ($t !== '') $info['title'] = $t;
-    }
-    if (!empty($dc->creator)) {
-        $a = trim((string) $dc->creator[0]);
-        if ($a !== '') $info['author'] = $a;
-    }
+    // XPath on local-name(): EPUB 2 files may write <opf:metadata>, <opf:item>…, which $opf->metadata does not see.
+    $first = function (string $q) use ($opf) { $r = $opf->xpath($q); return $r ? trim((string) $r[0]) : ''; };
+    $t = $first('/*[local-name()="package"]/*[local-name()="metadata"]/*[local-name()="title"]');
+    if ($t !== '') $info['title'] = $t;
+    $a = $first('/*[local-name()="package"]/*[local-name()="metadata"]/*[local-name()="creator"]');
+    if ($a !== '') $info['author'] = $a;
 
     $coverId = null;
-    if (isset($opf->metadata->meta)) {
-        foreach ($opf->metadata->meta as $meta) {
-            if (strtolower((string) $meta['name']) === 'cover') {
-                $coverId = (string) $meta['content'];
-                break;
-            }
+    foreach ($opf->xpath('/*[local-name()="package"]/*[local-name()="metadata"]/*[local-name()="meta"]') ?: [] as $meta) {
+        if (strtolower((string) $meta['name']) === 'cover') {
+            $coverId = (string) $meta['content'];
+            break;
         }
     }
 
     $coverHref = null;
     $fallbackHref = null;
-    if (isset($opf->manifest->item)) {
-        foreach ($opf->manifest->item as $item) {
-            $id = (string) $item['id'];
-            $href = urldecode((string) $item['href']);
-            $props = (string) $item['properties'];
-            $mt = (string) $item['media-type'];
-            if (strpos($mt, 'image/') !== 0) continue;
+    foreach ($opf->xpath('/*[local-name()="package"]/*[local-name()="manifest"]/*[local-name()="item"]') ?: [] as $item) {
+        $id = (string) $item['id'];
+        $href = urldecode((string) $item['href']);
+        $props = (string) $item['properties'];
+        $mt = (string) $item['media-type'];
+        if (strpos($mt, 'image/') !== 0) continue;
 
-            if (strpos($props, 'cover-image') !== false || ($coverId && $id === $coverId)) {
-                $coverHref = $href;
-                break;
-            }
-            if (!$fallbackHref && (stripos($id, 'cover') !== false || stripos($href, 'cover') !== false)) {
-                $fallbackHref = $href;
-            }
+        if (strpos($props, 'cover-image') !== false || ($coverId && $id === $coverId)) {
+            $coverHref = $href;
+            break;
+        }
+        if (!$fallbackHref && (stripos($id, 'cover') !== false || stripos($href, 'cover') !== false)) {
+            $fallbackHref = $href;
         }
     }
     if (!$coverHref) $coverHref = $fallbackHref;

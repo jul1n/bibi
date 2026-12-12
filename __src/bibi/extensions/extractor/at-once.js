@@ -96,10 +96,10 @@ Bibi.x({
             if(FolderNameRE) FileName = FileName.replace(FolderNameRE, '');
             const IsBin = O.isBin({ Path: FileName });
             Promises.push(
-                BookDataArchive.file(FolderName + FileName).async(IsBin ? 'blob' : 'string').then(FileContent => {
+                BookDataArchive.file(FolderName + FileName).async(IsBin ? 'blob' : 'uint8array').then(FileContent => {
                     B.Package.Manifest[FileName] = IsBin ?
                         { Path: FileName, DataType: 'Blob', Content: FileContent } :
-                        { Path: FileName, DataType: 'Text', Content: FileContent.trim() };
+                        { Path: FileName, DataType: 'Text', Content: O.decodeText(FileContent).trim() }; // UTF-16 / ISO-8859-1 aware
                     for(const FileType in FileTypesToBeCounted) {
                         if(new RegExp('\\.(' + FileTypesToBeCounted[FileType] + ')$', 'i').test(FileName)) {
                             if(!FileCount[FileType]) FileCount[FileType] = 1; else FileCount[FileType]++;

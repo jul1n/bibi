@@ -262,14 +262,21 @@ if (!is_string($opfRaw)) {
     $inZip->close();
     failJson(400, 'Cannot read OPF manifest');
 }
-$opf = safeLoadXml($opfRaw);
+$opf = safeLoadXml(toUtf8($opfRaw));
 if (!$opf) {
     $inZip->close();
     failJson(400, 'Malformed OPF manifest');
 }
-if (isset($opf->manifest->item)) {
+// local-name(): EPUB 2 files may write <opf:manifest><opf:item>, which $opf->manifest->item does not see.
+$manifestItems = $opf->xpath('/*[local-name()="package"]/*[local-name()="manifest"]/*[local-name()="item"]') ?: [];
+if (!$manifestItems) {
+    // An empty manifest would make every file look unused and strip the whole book: refuse instead.
+    $inZip->close();
+    failJson(400, 'OPF manifest lists no files');
+}
+if ($manifestItems) {
     $opfDir = dirname($opfPath);
-    foreach ($opf->manifest->item as $item) {
+    foreach ($manifestItems as $item) {
         $href = urldecode((string) preg_replace('/[?#].*$/', '', (string) $item['href']));
         $full = ($opfDir === '.' || $opfDir === '') ? $href : $opfDir . '/' . $href;
         $full = preg_replace('#^\./#', '', $full);
@@ -345,7 +352,79 @@ function classifyEntry(string $norm, string $mediaType, string $data, string $op
  * which are required for RTL scripts, Indic scripts, and multi-codepoint emojis.
  */
 function stripStegoChars(string $raw): string {
-    return (string) preg_replace('/[\x{200B}\x{2060}-\x{206F}\x{FEFF}]/u', '', $raw);
+    $text = toUtf8($raw);
+    $out = preg_replace('/[\x{200B}\x{2060}-\x{206F}\x{FEFF}]/u', '', $text);
+    // preg_replace() returns null on invalid UTF-8: never turn a file into an empty one.
+    return is_string($out) ? $out : $text;
+}
+
+/**
+ * Text files of an EPUB are not always UTF-8: EPUB 2 allows UTF-16, and older books use ISO-8859-1 or
+ * Windows-1252. Converts to UTF-8 (from the byte order mark, the XML declaration, <meta charset> or
+ * @charset; undeclared non-UTF-8 text is taken as Windows-1252) and relabels the declaration utf-8.
+ * Without mbstring or iconv the text is returned unchanged.
+ */
+function toUtf8(string $raw): string {
+    $b0 = $raw[0] ?? ''; $b1 = $raw[1] ?? ''; $b2 = $raw[2] ?? '';
+    $from = '';
+    if ($b0 === "\xEF" && $b1 === "\xBB" && $b2 === "\xBF") { $raw = substr($raw, 3); $from = 'UTF-8'; }
+    elseif ($b0 === "\xFF" && $b1 === "\xFE") { $raw = substr($raw, 2); $from = 'UTF-16LE'; }
+    elseif ($b0 === "\xFE" && $b1 === "\xFF") { $raw = substr($raw, 2); $from = 'UTF-16BE'; }
+    elseif ($b0 === '<' && $b1 === "\x00") $from = 'UTF-16LE';
+    elseif ($b0 === "\x00" && $b1 === '<') $from = 'UTF-16BE';
+    else {
+        $head = substr($raw, 0, 1024);
+        if (preg_match('/^\s*<\?xml[^>]*?encoding\s*=\s*["\']([\w.:-]+)["\']/i', $head, $m)
+            || preg_match('/<meta[^>]+charset\s*=\s*["\']?([\w.:-]+)/i', $head, $m)
+            || preg_match('/^\s*@charset\s+["\']([\w.:-]+)["\']/i', $head, $m)) {
+            $from = strtoupper($m[1]);
+        }
+        if ($from === '' || preg_match('/^UTF-?8$/', $from)) {
+            if (preg_match('//u', $raw) === 1) return $raw; // valid UTF-8: nothing to do
+            $from = 'WINDOWS-1252'; // undeclared legacy text (also covers ISO-8859-1)
+        }
+        if ($from === 'ISO-8859-1' || $from === 'LATIN1') $from = 'WINDOWS-1252'; // what browsers do too
+    }
+    if ($from === 'UTF-8') return $raw;
+    $text = null;
+    if (function_exists('mb_convert_encoding')) {
+        try { $text = @mb_convert_encoding($raw, 'UTF-8', $from); } catch (\Throwable $e) { $text = null; }
+    }
+    if (!is_string($text) && function_exists('iconv')) {
+        $text = @iconv($from, 'UTF-8//IGNORE', $raw);
+    }
+    if (!is_string($text) || $text === '') return $raw;
+    logChange('texte converti en UTF-8 (était ' . $from . ')');
+    $text = (string) preg_replace('/^(\s*<\?xml[^>]*?encoding\s*=\s*["\'])[\w.:-]+/i', '${1}utf-8', $text);
+    $text = (string) preg_replace('/(<meta[^>]+charset\s*=\s*["\']?)[\w.:-]+/i', '${1}utf-8', $text);
+    $text = (string) preg_replace('/^(\s*@charset\s+["\'])[\w.:-]+/i', '${1}UTF-8', $text);
+    return $text;
+}
+
+/**
+ * XHTML files often use HTML entities (&nbsp;, &eacute;) that XML does not know once the DOCTYPE is
+ * removed: loading then fails and the file would be rewritten as HTML 4. They become numeric references.
+ */
+function htmlEntitiesToNumeric(string $s): string {
+    return (string) preg_replace_callback('/&([A-Za-z][A-Za-z0-9]{1,31});/', function ($m) {
+        if (in_array($m[1], ['amp', 'lt', 'gt', 'quot', 'apos'], true)) return $m[0];
+        $decoded = html_entity_decode($m[0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if ($decoded === $m[0]) return $m[0];
+        $out = '';
+        foreach (preg_split('//u', $decoded, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $ch) {
+            $out .= '&#x' . strtoupper(dechex(utf8Ord($ch))) . ';';
+        }
+        return $out !== '' ? $out : $m[0];
+    }, $s);
+}
+
+function utf8Ord(string $ch): int {
+    $c = array_values(unpack('C*', $ch));
+    $n = count($c);
+    if ($n === 1) return $c[0];
+    if ($n === 2) return (($c[0] & 0x1F) << 6) | ($c[1] & 0x3F);
+    if ($n === 3) return (($c[0] & 0x0F) << 12) | (($c[1] & 0x3F) << 6) | ($c[2] & 0x3F);
+    return (($c[0] & 0x07) << 18) | (($c[1] & 0x3F) << 12) | (($c[2] & 0x3F) << 6) | ($c[3] & 0x3F);
 }
 
 function isDangerousUri(string $value, bool $allowSafeDataImage = false): bool {
@@ -515,6 +594,7 @@ function sanitizeMarkupContent(string $raw, bool $isXml): ?string {
 
     $loaded = false;
     if ($isXml) {
+        $cleanInput = htmlEntitiesToNumeric($cleanInput);
         $loaded = @$dom->loadXML($cleanInput, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
     }
     if (!$loaded) {

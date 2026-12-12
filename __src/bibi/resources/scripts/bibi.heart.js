@@ -818,6 +818,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
         });
         // --------------------------------------------------------------------------------
         if(!Metadata['identifier']) Metadata['identifier'] = Metadata['dcterms:identifier'] || [];
+        if(!Metadata['language'  ] && !Metadata['dcterms:language']) B.LanguageMissing = true; // EPUB 2 books may have no dc:language
         if(!Metadata['language'  ]) Metadata['language'  ] = Metadata['dcterms:language'  ] || ['en'];
         if(!Metadata['title'     ]) Metadata['title'     ] = Metadata['dcterms:title'     ] || Metadata['identifier'];
         // --------------------------------------------------------------------------------
@@ -855,12 +856,24 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
             Manifest[Source.Path] = Source;
             SourcePaths[Source['id']] = Source.Path;
         });
+        // EPUB 2 (and Calibre) declare the cover with <meta name="cover" content="ITEM-ID"/> instead of properties="cover-image".
+        if(!B.CoverImage.Source && Metadata['cover']) {
+            const CoverSource = Manifest[SourcePaths[Metadata['cover']]];
+            if(CoverSource && /^image\//.test(CoverSource['media-type'] || '')) B.CoverImage.Source = CoverSource;
+        }
+        if(!B.CoverImage.Source) { // Last resort, as most reading apps do: an image whose id or file name says "cover".
+            for(const Path in Manifest) {
+                const Candidate = Manifest[Path];
+                if(/^image\//.test(Candidate['media-type'] || '') && /(^|[^a-z])cover/i.test((Candidate['id'] || '') + ' ' + Path.replace(/^.*\//, ''))) { B.CoverImage.Source = Candidate; break; }
+            }
+        }
         [B.Container, B.Package].forEach(Meta => { if(Meta && Meta.Source) Meta.Source.Content = ''; });
         // ================================================================================
         // SPINE
         // --------------------------------------------------------------------------------
         if(!B.Nav.Source) {
-            const Source = Manifest[SourcePaths[_Spine.getAttribute('toc')]];
+            let Source = Manifest[SourcePaths[_Spine.getAttribute('toc')]];
+            if(!Source) for(const Path in Manifest) if(Manifest[Path]['media-type'] == 'application/x-dtbncx+xml') { Source = Manifest[Path]; break; } // spine@toc missing
             if(Source) B.Nav.Source = Source, B.Nav.Type = 'TOC-NCX';
         }
         if(       B.Nav.Source)        B.Nav.Source.Of.push(       B.Nav);
@@ -1050,7 +1063,7 @@ L.loadNavigation = () => O.openDocument(B.Nav.Source).then(Doc => {
                 const Content  = NavPoint.getElementsByTagName('content')[0];
                 const Text = NavPoint.getElementsByTagName('text')[0];
                 if(!UL) UL = document.createElement('ul');
-                const LI = sML.create('li', { id: NavPoint.getAttribute('id') }); LI.setAttribute('playorder', NavPoint.getAttribute('playorder'));
+                const LI = sML.create('li', { id: NavPoint.getAttribute('id') }); LI.setAttribute('playorder', NavPoint.getAttribute('playOrder') || NavPoint.getAttribute('playorder') || ''); // NCX is XML: names are case-sensitive
                 const RawHref = Content ? (Content.getAttribute('src') || '') : '';
                 const SafeHref = /^\s*(javascript|vbscript|data):/i.test(RawHref) ? '#' : RawHref;
                 const A  = sML.create('a', { href: SafeHref, textContent: Text ? Text.textContent.trim() : '' });
@@ -1211,6 +1224,14 @@ L.loadItem = (Item, Opt = {}) => {
                 initialize: () => {
                     if(!S['allow-scripts-in-content']) {
                         Item.Source.Content = Item.Source.Content.replace(/<script(\s+[\w\-]+(\s*=\s*('[^'']*'|"[^""]*"))?)*\s*\/>/ig, '');
+                    }
+                    // XHTML lets any element close itself (<a id="p5"/>, <div class="sep"/>), but the content is parsed as HTML,
+                    // where such a tag stays open and swallows the text that follows. Write them as <x ...></x>.
+                    Item.Source.Content = Item.Source.Content.replace(
+                        /<(?!(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)[\s\/>])([a-zA-Z][\w:.-]*)((?:\s+[^\s"'>\/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/>/g,
+                        '<$1$2></$1>'
+                    );
+                    if(!S['allow-scripts-in-content']) {
                         O.sanitizeItemSource(Item.Source, { As: 'HTML' });
                     }
                 }
@@ -1298,7 +1319,7 @@ L.postprocessItem = (Item) => {
     Item.Body = Item.contentDocument.getElementsByTagName('body')[0];
     Item.HTML.Item = Item.Head.Item = Item.Body.Item = Item;
     const XMLLang = Item.HTML.getAttribute('xml:lang'), Lang = Item.HTML.getAttribute('lang');
-         if(!XMLLang && !Lang) Item.HTML.setAttribute('xml:lang', B.Language), Item.HTML.setAttribute('lang', B.Language);
+         if(!XMLLang && !Lang && !B.LanguageMissing) Item.HTML.setAttribute('xml:lang', B.Language), Item.HTML.setAttribute('lang', B.Language); // no guessed 'en' on a book that names no language
     else if(!XMLLang         ) Item.HTML.setAttribute('xml:lang', Lang);
     else if(            !Lang)                                                 Item.HTML.setAttribute('lang', XMLLang);
     sML.forEach(Item.Body.getElementsByTagName('link'))(Link => Item.Head.appendChild(Link));
@@ -5500,14 +5521,42 @@ O.cancelExtraction = (Source) => {
     return Source.Retlieved ? Promise.resolve() : O.RangeLoader.abort(Source.Path);
 };
 
-O.extract = (Source) => { 
+// Text files of a book are not always UTF-8: EPUB 2 allows UTF-16, and older books may be in ISO-8859-1 or
+// Windows-1252. The encoding is taken from the byte order mark, then the XML declaration or <meta charset>.
+// Once decoded, the text is relabelled utf-8, which is what it becomes when Bibi writes it out again.
+O.decodeText = (Buf) => {
+    const Bytes = Buf instanceof Uint8Array ? Buf : new Uint8Array(Buf);
+    let Label = '';
+         if(Bytes[0] === 0xFF && Bytes[1] === 0xFE) Label = 'utf-16le';
+    else if(Bytes[0] === 0xFE && Bytes[1] === 0xFF) Label = 'utf-16be';
+    else if(Bytes[0] === 0xEF && Bytes[1] === 0xBB && Bytes[2] === 0xBF) Label = 'utf-8';
+    else if(Bytes[0] === 0x3C && Bytes[1] === 0x00) Label = 'utf-16le';
+    else if(Bytes[0] === 0x00 && Bytes[1] === 0x3C) Label = 'utf-16be';
+    else {
+        const Head = String.fromCharCode.apply(null, Bytes.subarray(0, 1024));
+        const Declared = /^\s*<\?xml[^>]*?encoding\s*=\s*["']([\w.:-]+)["']/i.exec(Head) || /<meta[^>]+charset\s*=\s*["']?([\w.:-]+)/i.exec(Head);
+        if(Declared) Label = Declared[1].toLowerCase();
+    }
+    let Text = null;
+    if(Label && !/^utf-?8$/.test(Label)) {
+        try { Text = new TextDecoder(Label).decode(Bytes); } catch(Err) { Text = null; }
+    }
+    if(Text === null) {
+        try { Text = new TextDecoder('utf-8', { fatal: true }).decode(Bytes); Label = 'utf-8'; }
+        catch(Err) { Text = new TextDecoder('windows-1252').decode(Bytes); Label = 'windows-1252'; } // Undeclared legacy text.
+    }
+    if(Label !== 'utf-8') Text = Text.replace(/^(\s*<\?xml[^>]*?encoding\s*=\s*["'])[\w.:-]+/i, '$1utf-8').replace(/(<meta[^>]+charset\s*=\s*["']?)[\w.:-]+/ig, '$1utf-8');
+    return Text;
+};
+
+O.extract = (Source) => {
     Source = O.src(Source);
     if(Source.Retlieving) return Source.Retlieving;
     if(Source.Content) return Promise.resolve(Source);
     if(Source.URI) return O.download(Source);
     return Source.Retlieving = O.RangeLoader.getBuffer(Source.Path).then(ABuf => {
         if(O.isBin(Source)) Source.DataType = 'Blob', Source.Content = new Blob([ABuf], { type: Source['media-type'] });
-        else                Source.DataType = 'Text', Source.Content = new TextDecoder('utf-8').decode(new Uint8Array(ABuf));
+        else                Source.DataType = 'Text', Source.Content = O.decodeText(ABuf);
         Source.Retlieved = true;
         delete Source.Retlieving;
         return Source;
@@ -5532,12 +5581,12 @@ O.download = (Source/*, Opt = {}*/) => {
     const RemotePath = Source.URI ? Source.URI : (/^([a-z]+:\/\/|\/)/.test(Source.Path) ? '' : B.Path + '/') + Source.Path;
     return Source.Retlieving = new Promise((resolve, reject) => {
         XHR.open('GET', RemotePath, true);
-        XHR.responseType = IsBin ? 'blob' : 'text';
+        XHR.responseType = IsBin ? 'blob' : 'arraybuffer'; // Text is decoded by O.decodeText (encoding declared in the file).
         XHR.onloadend = () => (XHR.status == 200 || (O.Local && XHR.status == 0 && XHR.response)) ? resolve() : reject();
         XHR.onerror = () => reject();
         XHR.send(null);
     }).then(() => {
-        Source.DataType = IsBin ? 'Blob' : 'Text', Source.Content = XHR.response;
+        Source.DataType = IsBin ? 'Blob' : 'Text', Source.Content = IsBin ? XHR.response : O.decodeText(XHR.response);
         Source.Retlieved = true;
         delete Source.Retlieving;
         return Source;

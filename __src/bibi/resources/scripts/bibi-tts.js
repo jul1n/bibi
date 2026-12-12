@@ -533,12 +533,23 @@
     if (!cover) { var im = document.querySelector('.with-cover-image img'); if (im) cover = im.src; }
     ui.book.textContent = title || document.title.replace(/\s*\|\s*houss\.in\s*$/, '');
     ui.author.textContent = author;
-    if (cover && /^(blob:|data:image\/|https?:)/.test(cover)) {
-      ui.cover.src = cover;
-      ui.bg.style.backgroundImage = 'url("' + cover.replace(/"/g, '%22') + '")';
-    } else {
-      ui.cover.hidden = true;
-    }
+    if (cover && /^(blob:|data:image\/|https?:)/.test(cover)) setCover(cover);
+    else { ui.cover.hidden = true; libraryCover(); }
+  }
+  function setCover(src) {
+    ui.cover.hidden = false;
+    ui.cover.src = src;
+    ui.bg.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")';
+  }
+  // No cover found in the book itself: use the thumbnail the library made for it.
+  function libraryCover() {
+    var name = null;
+    try { name = new URLSearchParams(location.search).get('book'); } catch (e) {}
+    if (!name || !window.fetch) return;
+    fetch('bookshelf.php').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var b = ((d && d.books) || []).filter(function (x) { return x.name === name; })[0];
+      if (b && typeof b.cover === 'string' && /^covers\/[a-f0-9]{32}\.jpg$/.test(b.cover) && ui.cover) setCover(b.cover);
+    }).catch(function () {});
   }
 
   // Sits just above Bibi's reading toolbar, whatever its height.
@@ -552,6 +563,8 @@
     var maxX = Math.max(0, window.innerWidth - w), maxY = Math.max(0, window.innerHeight - h);
     fx = Math.min(1, Math.max(0, fx)); fy = Math.min(1, Math.max(0, fy));
     p.classList.add('tts-moved');
+    // placePanel() may have pinned the bottom edge: with both top and bottom set, the panel would stretch.
+    p.style.bottom = 'auto';
     p.style.left = Math.round(fx * maxX) + 'px';
     p.style.top = Math.round(fy * maxY) + 'px';
     if (save) { try { localStorage.setItem(MOVED_KEY, JSON.stringify({ x: fx, y: fy })); } catch (e) {} }
@@ -650,9 +663,33 @@
 
   function bookLang() {
     var l = '';
-    try { l = (window.B && B.Language) || ''; } catch (e) {}
-    if (!l) { try { l = items()[0].contentDocument.documentElement.lang; } catch (e) {} }
+    var missing = false;
+    try { missing = !!(window.B && B.LanguageMissing); l = missing ? '' : ((window.B && B.Language) || ''); } catch (e) {}
+    if (!l) { try { items().some(function (it) { l = it.contentDocument.documentElement.lang; return !!l; }); } catch (e) {} }
+    if (!l && missing) l = guessLang();
     return (l || uiLang || 'fr').toLowerCase().split(/[-_]/)[0];
+  }
+  // Books that declare no language (some EPUB 2): count very common words of a few languages in the text.
+  var COMMON = {
+    fr: ['le', 'la', 'les', 'et', 'est', 'une', 'des', 'du', 'que', 'qui', 'pas', 'je', 'il', 'dans'],
+    en: ['the', 'and', 'is', 'of', 'to', 'that', 'it', 'was', 'he', 'she', 'with', 'you', 'not', 'in'],
+    es: ['el', 'los', 'las', 'y', 'es', 'una', 'que', 'del', 'por', 'con', 'no', 'se', 'lo', 'su'],
+    de: ['der', 'die', 'und', 'ist', 'nicht', 'das', 'ich', 'ein', 'eine', 'zu', 'mit', 'sie', 'den', 'auf'],
+    it: ['il', 'di', 'che', 'e', 'non', 'la', 'una', 'per', 'sono', 'gli', 'del', 'della', 'con', 'mi'],
+    pt: ['o', 'os', 'as', 'e', 'que', 'não', 'uma', 'do', 'da', 'em', 'um', 'com', 'para', 'se']
+  };
+  function guessLang() {
+    var text = '';
+    try { items().some(function (it) { text += ' ' + (it.contentDocument.body.textContent || ''); return text.length > 4000; }); } catch (e) {}
+    var words = text.toLowerCase().match(/[\p{L}’']+/gu) || [];
+    if (words.length < 30) return '';
+    var best = '', bestScore = 0;
+    Object.keys(COMMON).forEach(function (k) {
+      var set = COMMON[k], score = 0;
+      words.forEach(function (w) { if (set.indexOf(w) >= 0) score++; });
+      if (score > bestScore) { best = k; bestScore = score; }
+    });
+    return bestScore >= 5 ? best : '';
   }
 
   window.BibiTTS = {
