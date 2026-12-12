@@ -4,6 +4,37 @@
 
 Fork modernisé, sécurisé et allégé de [Bibi v1.2.0](https://github.com/satorumurmur/bibi) conçu pour un usage personnel auto-hébergé : bibliothèque PHP avec miniatures, PWA 100 % hors-ligne, thèmes de lecture, police accessible auto-hébergée, annotations exportables et import/nettoyage d'EPUB côté serveur, tout en conservant le streaming HTTP progressif (`on-the-fly`).
 
+
+## 🔊 Nouveau : la lecture à voix haute
+
+Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l'appareil, sans compte et sans service en ligne. La phrase lue est surlignée et les pages tournent toutes seules.
+
+<table>
+  <tr>
+    <td width="66%"><img alt="Lecture à voix haute sur PC : la phrase lue est surlignée, le lecteur flotte au-dessus du texte" src="docs/images/lecture-voix-haute-pc.png"></td>
+    <td width="34%"><img alt="Mode plein écran sur téléphone : couverture du livre, phrase en cours et gros boutons" src="docs/images/lecture-voix-haute-mobile.png"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Sur PC : la phrase lue est surlignée</sub></td>
+    <td align="center"><sub>Sur téléphone : le mode plein écran</sub></td>
+  </tr>
+</table>
+
+* **Les meilleures voix d'abord.** Bibi classe les voix par mots-clés, car leurs noms changent selon l'appareil : voix *Multilingual* et *Natural* d'Edge, voix *Premium* et *Enhanced* d'iOS et de macOS, voix Samsung et voix réseau de Google. Le bouton **🗣 Voix suivante** fait essayer la suivante.
+* **Un lecteur qui ne gêne pas.** Le panneau est semi-transparent et se déplace avec la poignée ⠿, ou au clavier. Il se réduit à une pastille (▁) ou passe en **plein écran (⛶)**, comme un lecteur audio, avec la couverture du livre.
+* **Vitesse ×1,3 par défaut**, de ×0,75 à ×2. Bibi retient la vitesse choisie et, pour chaque langue, la voix.
+* **Sur Android**, le bouton **❔ Autres voix ?** explique comment installer de meilleures voix dans les réglages du téléphone.
+* **Léger :** 35 Ko, soit 14 Ko compressés, chargés seulement au premier appui sur 🔊.
+
+> Les voix proposées dépendent du navigateur. Sur Android, Chrome et Firefox ne donnent qu'une voix par langue : celle choisie dans les réglages de synthèse vocale du téléphone.
+
+## 📊 En un coup d'œil (comparé au Bibi d'origine)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/kpi-fr-dark.svg">
+  <img alt="186 failles connues à 0, 14 bugs d'origine corrigés, 58 % de fichiers en moins, lecteur .epub de 467 à 9 Ko" src="docs/images/kpi-fr-light.svg" width="900">
+</picture>
+
 ---
 
 ## 1. Évolutions par rapport à `satorumurmur/bibi`
@@ -19,9 +50,10 @@ Fork modernisé, sécurisé et allégé de [Bibi v1.2.0](https://github.com/sato
   * **Recherche dans le livre** : surlignage des occurrences et navigation précédent/suivant avec bascule automatique de page en mode paginé (`Bibi.focusOn`).
   * **Surlignages & notes** : 4 couleurs, notes associées, panneau latéral dédié, export **Markdown (`.md`)** et **JSON (`.json`)**.
   * **Interface multilingue (12 langues)** centralisée dans `__src/bibi/resources/locales/translations.json` (FR, EN, ZH, ES, HI, AR avec RTL, PT, RU, JA, DE, KO, IT) avec détection automatique, sélecteur intégré et traduction des menus natifs Bibi.
+  * **Lecture à voix haute** (`bibi-tts.js`, chargé à la demande) : voix de l'appareil classées par qualité, surlignage de la phrase lue, pages qui tournent seules, lecteur déplaçable, réduit ou plein écran.
 * **PWA 100 % hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** :
   * Installation sur mobile/desktop (icônes 192px et 512px, guide iOS intégré).
-  * Service Worker (`bibi-reader-v15`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
+  * Service Worker (`bibi-reader-v26`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
 * **Import & nettoyage d'EPUB côté serveur (`bibi/sanitize-epub.php`)** :
   * Reconditionnement conforme à la spécification EPUB (`mimetype` non compressé en première entrée), suppression des fichiers non référencés par le manifeste OPF, nettoyage DOM des contenus HTML/XHTML/SVG/CSS et réencodage GD des images.
 
@@ -50,29 +82,52 @@ Fork modernisé, sécurisé et allégé de [Bibi v1.2.0](https://github.com/sato
 
 ---
 
-## 3. Allégement mesuré (vs `satorumurmur/bibi` d'origine)
+## 3. Taille et sécurité, mesurées (comparé à `satorumurmur/bibi` v1.2.0)
 
-Suppression du poids mort hérité d'Internet Explorer 11 (worker alternatif `.alt.js` de 796 Ko, anciens formats `.ttf`/`.woff`/`.eot` de Material Icons, 11 polyfills IE11, extensions obsolètes `zine.js`, `analytics.js` et `unaccessibilizer.js`, `presets/README.md` en prod), ciblage des navigateurs modernes (`not IE 11`, Terser `ecma: 2018`) et minification Webpack/Terser/cssnano de `bibi-enhancements.*` :
+Les mesures ont été prises le 12/12/2026. La référence est l'archive officielle `Bibi-v1.2.0.zip`, la dernière version publiée.
 
-| Mesure | `satorumurmur/bibi` (origine) | `jul1n/bibi` (avant allégement) | `jul1n/bibi` (actuel) | Écart final |
-| --- | ---: | ---: | ---: | ---: |
-| **Sources `__src/bibi`** *(hors samples)* | 1 898 Ko (77 fichiers) | 2 113 Ko (96 fichiers) | **1 309 Ko** (89 fichiers) | **-31 % vs origine** |
-| **Distribution `__dist/bibi` complète** | ~2 310 Ko brut | 2 492 Ko brut / 1 019 Ko gzip | **1 231 Ko brut / 516 Ko gzip** | **-1 261 Ko (-50,6 %)** |
-| **`bibi.js` compilé** | ~215 Ko brut | 216,4 Ko brut / 60,3 Ko gzip | **197,5 Ko brut / 57,2 Ko gzip** | **-18,9 Ko** |
-| **`bibi-enhancements.js` + `.css`** | — | 77,2 Ko brut / 18,5 Ko gzip | **52,5 Ko brut / 15,2 Ko gzip** | **-32 % brut** |
-| **1er chargement réseau (avec `on-the-fly`)** | ~406 Ko brut / **~103 Ko gzip** | ~487 Ko brut / ~123 Ko gzip | **430 Ko brut / 113 Ko gzip** | **+10 Ko gzip** *(pour toute la surcouche + PWA)* |
-| **Dépendances runtime (`package.json`)** | 17 paquets | 17 paquets | **6 paquets** | **-11 dépendances** *(0 vulnérabilité)* |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/taille-fr-dark.svg">
+  <img alt="Poids des fichiers : dossier bibi 2282 Ko contre 950 Ko, lecteur .epub 467 Ko contre 9 Ko, bibi.js 215 contre 194 Ko, ajouts 144 Ko" src="docs/images/taille-fr-light.svg" width="900">
+</picture>
+
+* **Lecteur de fichiers `.epub` réécrit.** Il passe de 467 Ko à 9 Ko : la décompression est confiée au navigateur (`DecompressionStream`) au lieu d'une bibliothèque embarquée.
+* **Poids mort supprimé :** le moteur de secours pour Internet Explorer 11 (796 Ko), 11 polyfills, les anciens formats de police et les extensions inutilisées (`zine.js`, `analytics.js`, `unaccessibilizer.js`).
+* **Toutes les nouveautés réunies** (bibliothèque, notes, recherche, thèmes, 12 langues, voix…) pèsent 144 Ko. La lecture à voix haute n'est chargée qu'à la demande.
+* **Dépendances :** 4 paquets nécessaires au lecteur au lieu de 17.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/failles-fr-dark.svg">
+  <img alt="Failles connues dans les dépendances : 186 dont 22 critiques à l'origine, 0 aujourd'hui" src="docs/images/failles-fr-light.svg" width="900">
+</picture>
+
+* `npm audit` relève **186 failles connues** dans les dépendances d'origine, dont 22 critiques et 60 hautes. Il n'en relève **aucune** aujourd'hui, y compris dans les outils de compilation.
+* En plus des dépendances, des failles ont été corrigées dans le code de Bibi lui-même. Elles sont détaillées dans la section 2 :
+  * **XSS dans le cœur :** titre et couverture lus dans le livre, sommaire, `<meta http-equiv>` ;
+  * **import protégé** par jeton et CSRF ;
+  * **protection contre les bombes ZIP et images** ;
+  * **CSP stricte**.
+* **Bugs signalés sur le Bibi d'origine et corrigés ici (14) :** [#150](https://github.com/satorumurmur/bibi/issues/150), [#152](https://github.com/satorumurmur/bibi/issues/152), [#43](https://github.com/satorumurmur/bibi/issues/43), [#97](https://github.com/satorumurmur/bibi/issues/97), [#113](https://github.com/satorumurmur/bibi/issues/113), [#136](https://github.com/satorumurmur/bibi/issues/136), [#153](https://github.com/satorumurmur/bibi/issues/153), [#122](https://github.com/satorumurmur/bibi/issues/122), [#110](https://github.com/satorumurmur/bibi/issues/110), [#126](https://github.com/satorumurmur/bibi/issues/126), [#112](https://github.com/satorumurmur/bibi/issues/112), [#98](https://github.com/satorumurmur/bibi/issues/98), [#118](https://github.com/satorumurmur/bibi/issues/118), [#42](https://github.com/satorumurmur/bibi/issues/42).
+* **Demandes de fonctions réalisées (10) :** [#63](https://github.com/satorumurmur/bibi/issues/63), [#144](https://github.com/satorumurmur/bibi/issues/144), [#54](https://github.com/satorumurmur/bibi/issues/54), [#145](https://github.com/satorumurmur/bibi/issues/145), [#50](https://github.com/satorumurmur/bibi/issues/50), [#51](https://github.com/satorumurmur/bibi/issues/51), [#78](https://github.com/satorumurmur/bibi/issues/78), [#101](https://github.com/satorumurmur/bibi/issues/101), [#111](https://github.com/satorumurmur/bibi/issues/111), [#137](https://github.com/satorumurmur/bibi/issues/137).
 
 ---
 
-## 4. Gains de vitesse d'exécution & performances
+## 4. Vitesse : ce qui est plus rapide, et ce qui ne l'est pas encore
 
-* **Chargement initial (cold start)** : le ciblage ES2018 réduit `bibi.js` de ~19 Ko et supprime les helpers Babel ES5 ainsi que le chargement conditionnel des polyfills ; le surcoût de `bibi-enhancements.js` minifié (12 Ko gzip, vanilla JS sans framework) est inférieur à **2–5 ms** de parse/eval.
-* **Chargements suivants (warm start)** : nettement **plus rapide que le Bibi d'origine** grâce au Service Worker qui sert le shell, les extensions, les polices et les ouvrages déjà ouverts directement depuis le cache local (quasi 0 ms réseau, fonctionnement hors-ligne complet).
-* **Fluidité en lecture** :
-  * `MutationObserver` scopé uniquement à `#bibi-main` avec inspection directe des `addedNodes` (évite tout `querySelectorAll('iframe')` global lors des mouvements du slider ou du menu).
-  * Réapplication des surlignages optimisée en **un seul parcours `TreeWalker` par chapitre** ($O(N_{\text{nœuds}} + N_{\text{notes}})$ en ordre inverse) au lieu d'un parcours complet par note.
-  * Streaming HTTP progressif (`on-the-fly.js` + `worker.js`) conservé pour ouvrir rapidement les EPUB volumineux.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/vitesse-fr-dark.svg">
+  <img alt="Temps d'ouverture : petit livre 2,57 s contre 2,03 s, réouverture 0,79 contre 0,64 s ; gros livre 13 s contre 21,4 s, réouverture 13,2 contre 18,6 s" src="docs/images/vitesse-fr-light.svg" width="900">
+</picture>
+
+**Conditions de mesure.** Le même livre est ouvert par les deux versions, servies de la même façon : gzip et cache d'une semaine, comme sur houss.in. Le test tourne dans Chrome, avec un processeur ralenti 4 fois et un réseau mobile à 9 Mbit/s et 60 ms, pour imiter un téléphone. Chaque chiffre est la médiane de 3 essais. Le chrono s'arrête quand Bibi signale le livre ouvert.
+
+* **Petits livres : environ 20 % plus rapide**, à la première ouverture comme aux suivantes.
+* **Visites suivantes : rien à retélécharger.** L'application et les livres déjà ouverts sont servis par le cache hors-ligne (service worker), ce que le Bibi d'origine ne fait pas. Bibi marche même sans réseau.
+* **Gros livres : plus lent sur téléphone, à corriger.**
+  * Un livre de 2 Mo en 86 parties s'ouvre en 21 s, contre 13 s à l'origine.
+  * Sur PC, sans ralentissement, l'écart disparaît : 5,2 s contre 5,6 s.
+  * Le profilage montre environ 50 % de calcul en plus pour préparer chaque chapitre. Ce calcul vient du nettoyage de sécurité (DOMPurify 3), du cœur et des ajouts.
+  * C'est la prochaine amélioration prévue.
 
 ---
 

@@ -54,6 +54,7 @@ const Config = {
             'bibi/extensions/sanitizer.js',
             'bibi/resources/scripts/bibi.js',
             'bibi/resources/scripts/bibi-enhancements.js',
+            'bibi/resources/scripts/bibi-tts.js',
             'bibi/resources/styles/bibi.css',
             'bibi/resources/styles/bibi-enhancements.css',
             'bibi-demo/embedding/index.css'

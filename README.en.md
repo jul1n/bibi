@@ -4,6 +4,37 @@
 
 A modernized, hardened, and slimmed-down fork of [Bibi v1.2.0](https://github.com/satorumurmur/bibi) tailored for self-hosted personal reading: PHP library with thumbnails, 100% offline PWA, reading themes, self-hosted accessible font, exportable annotations, and server-side EPUB sanitization — while preserving progressive HTTP streaming (`on-the-fly`).
 
+
+## 🔊 New: read aloud
+
+Bibi now reads the book aloud with the voices already on the device, with no account and no online service. The sentence being read is highlighted and pages turn by themselves.
+
+<table>
+  <tr>
+    <td width="66%"><img alt="Read aloud on a PC: the sentence being read is highlighted, the player floats over the text" src="docs/images/lecture-voix-haute-pc.png"></td>
+    <td width="34%"><img alt="Full-screen mode on a phone: book cover, current sentence and large buttons" src="docs/images/lecture-voix-haute-mobile.png"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>On a PC: the sentence being read is highlighted</sub></td>
+    <td align="center"><sub>On a phone: full-screen mode</sub></td>
+  </tr>
+</table>
+
+* **Best voices first.** Bibi ranks voices by keywords, because their names change from one device to another: Edge's *Multilingual* and *Natural* voices, iOS and macOS *Premium* and *Enhanced* voices, Samsung voices and Google network voices. **🗣 Next voice** tries the next one.
+* **A player that stays out of the way.** The panel is semi-transparent and can be moved with the ⠿ handle or the keyboard. It shrinks to a small pill (▁) or goes **full screen (⛶)**, like an audio player, with the book cover.
+* **×1.3 speed by default**, from ×0.75 to ×2. Bibi remembers the chosen speed and, for each language, the voice.
+* **On Android**, **❔ Other voices?** explains how to install better voices in the phone settings.
+* **Light:** 35 KB (14 KB compressed), loaded only the first time 🔊 is pressed.
+
+> The voices offered depend on the browser. On Android, Chrome and Firefox only offer one voice per language: the one set in the phone's text-to-speech settings.
+
+## 📊 At a glance (compared with the original Bibi)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/kpi-en-dark.svg">
+  <img alt="186 known flaws down to 0, 14 original bugs fixed, 58% fewer bytes, .epub reader from 467 to 9 KB" src="docs/images/kpi-en-light.svg" width="900">
+</picture>
+
 ---
 
 ## 1. Enhancements over `satorumurmur/bibi`
@@ -19,9 +50,10 @@ A modernized, hardened, and slimmed-down fork of [Bibi v1.2.0](https://github.co
   * **In-book search**: match highlighting and previous/next navigation with automatic page switching in paged mode (`Bibi.focusOn`).
   * **Highlights & notes**: 4 highlight colors, attached notes, dedicated side panel, **Markdown (`.md`)** and **JSON (`.json`)** export.
   * **Multilingual UI (12 languages)** centralized in `__src/bibi/resources/locales/translations.json` (FR, EN, ZH, ES, HI, AR with RTL, PT, RU, JA, DE, KO, IT) with auto-detection, built-in language selector, and translation of Bibi's native menus.
+  * **Read aloud** (`bibi-tts.js`, loaded on demand): device voices ranked by quality, highlighting of the sentence being read, automatic page turns, movable, minimized or full-screen player.
 * **100% Offline PWA (`bibi/sw.js` & `bibi/manifest.webmanifest`)**:
   * Installable on mobile and desktop (192px & 512px icons, built-in iOS install guide).
-  * Service Worker (`bibi-reader-v15`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
+  * Service Worker (`bibi-reader-v26`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
 * **Server-side EPUB Import & Sanitization (`bibi/sanitize-epub.php`)**:
   * Spec-compliant EPUB repackaging (uncompressed `mimetype` first), removal of files unreferenced by the OPF manifest, DOM-based HTML/XHTML/SVG/CSS sanitization, and GD image re-encoding.
 
@@ -50,29 +82,52 @@ A modernized, hardened, and slimmed-down fork of [Bibi v1.2.0](https://github.co
 
 ---
 
-## 3. Measured Size Reduction (vs Upstream `satorumurmur/bibi`)
+## 3. Size and security, measured (vs `satorumurmur/bibi` v1.2.0)
 
-By removing legacy Internet Explorer 11 dead weight (796 KB `.alt.js` worker, legacy `.ttf`/`.woff`/`.eot` Material Icons formats, 11 IE11 polyfills, obsolete extensions `zine.js`, `analytics.js`, `unaccessibilizer.js`, and `presets/README.md` in production), targeting modern browsers (`not IE 11`, Terser `ecma: 2018`), and minifying `bibi-enhancements.*` through Webpack/Terser/cssnano:
+Measurements were taken on 2026-12-12. The reference is the official `Bibi-v1.2.0.zip` archive, the latest release.
 
-| Metric | `satorumurmur/bibi` (upstream) | `jul1n/bibi` (before) | `jul1n/bibi` (current) | Final Delta |
-| --- | ---: | ---: | ---: | ---: |
-| **`__src/bibi` sources** *(excl. samples)* | 1,898 KB (77 files) | 2,113 KB (96 files) | **1,309 KB** (89 files) | **-31% vs upstream** |
-| **Full `__dist/bibi` distribution** | ~2,310 KB raw | 2,492 KB raw / 1,019 KB gzip | **1,231 KB raw / 516 KB gzip** | **-1,261 KB (-50.6%)** |
-| **Compiled `bibi.js`** | ~215 KB raw | 216.4 KB raw / 60.3 KB gzip | **197.5 KB raw / 57.2 KB gzip** | **-18.9 KB** |
-| **`bibi-enhancements.js` + `.css`** | — | 77.2 KB raw / 18.5 KB gzip | **52.5 KB raw / 15.2 KB gzip** | **-32% raw** |
-| **First-load network payload (`on-the-fly`)** | ~406 KB raw / **~103 KB gzip** | ~487 KB raw / ~123 KB gzip | **430 KB raw / 113 KB gzip** | **+10 KB gzip** *(for all enhancements + PWA)* |
-| **Runtime dependencies (`package.json`)** | 17 packages | 17 packages | **6 packages** | **-11 deps** *(0 vulnerabilities)* |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/size-en-dark.svg">
+  <img alt="File size: bibi folder 2282 KB vs 950 KB, .epub reader 467 KB vs 9 KB, bibi.js 215 vs 194 KB, additions 144 KB" src="docs/images/size-en-light.svg" width="900">
+</picture>
+
+* **Rewritten `.epub` file reader.** It went from 467 KB to 9 KB: decompression is left to the browser (`DecompressionStream`) instead of a bundled library.
+* **Dead weight removed:** the Internet Explorer 11 fallback engine (796 KB), 11 polyfills, old font formats and unused extensions (`zine.js`, `analytics.js`, `unaccessibilizer.js`).
+* **All the additions together** (library, notes, search, themes, 12 languages, voices…) weigh 144 KB. Read aloud is only loaded on demand.
+* **Dependencies:** the reader needs 4 packages instead of 17.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flaws-en-dark.svg">
+  <img alt="Known flaws in dependencies: 186 including 22 critical originally, 0 today" src="docs/images/flaws-en-light.svg" width="900">
+</picture>
+
+* `npm audit` finds **186 known flaws** in the original dependencies, 22 of them critical and 60 high. It finds **none** today, build tools included.
+* Beyond dependencies, flaws were also fixed in Bibi's own code. Section 2 has the details:
+  * **XSS in the core:** title and cover read from the book, table of contents, `<meta http-equiv>`;
+  * **upload protected** by token and CSRF;
+  * **ZIP and image bomb protection**;
+  * **strict CSP**.
+* **Bugs reported on the original Bibi and fixed here (14):** [#150](https://github.com/satorumurmur/bibi/issues/150), [#152](https://github.com/satorumurmur/bibi/issues/152), [#43](https://github.com/satorumurmur/bibi/issues/43), [#97](https://github.com/satorumurmur/bibi/issues/97), [#113](https://github.com/satorumurmur/bibi/issues/113), [#136](https://github.com/satorumurmur/bibi/issues/136), [#153](https://github.com/satorumurmur/bibi/issues/153), [#122](https://github.com/satorumurmur/bibi/issues/122), [#110](https://github.com/satorumurmur/bibi/issues/110), [#126](https://github.com/satorumurmur/bibi/issues/126), [#112](https://github.com/satorumurmur/bibi/issues/112), [#98](https://github.com/satorumurmur/bibi/issues/98), [#118](https://github.com/satorumurmur/bibi/issues/118), [#42](https://github.com/satorumurmur/bibi/issues/42).
+* **Feature requests done (10):** [#63](https://github.com/satorumurmur/bibi/issues/63), [#144](https://github.com/satorumurmur/bibi/issues/144), [#54](https://github.com/satorumurmur/bibi/issues/54), [#145](https://github.com/satorumurmur/bibi/issues/145), [#50](https://github.com/satorumurmur/bibi/issues/50), [#51](https://github.com/satorumurmur/bibi/issues/51), [#78](https://github.com/satorumurmur/bibi/issues/78), [#101](https://github.com/satorumurmur/bibi/issues/101), [#111](https://github.com/satorumurmur/bibi/issues/111), [#137](https://github.com/satorumurmur/bibi/issues/137).
 
 ---
 
-## 4. Execution Speed & Performance Gains
+## 4. Speed: what is faster, and what is not yet
 
-* **Cold start**: targeting ES2018 trims ~19 KB from `bibi.js`, eliminates ES5 Babel helpers and conditional polyfill loading; the minified `bibi-enhancements.js` (12 KB gzip, zero-framework vanilla JS) adds under **2–5 ms** of parse/eval time.
-* **Warm start (subsequent loads)**: **significantly faster than upstream Bibi** thanks to the Service Worker serving the shell, extensions, fonts, and previously opened books directly from Cache Storage (~0 ms network latency, full offline support).
-* **Runtime reading smoothness**:
-  * `MutationObserver` scoped strictly to `#bibi-main` inspecting only `addedNodes` (no global `querySelectorAll('iframe')` on slider or menu updates).
-  * Highlight restoration optimized to a **single `TreeWalker` pass per chapter** ($O(N_{\text{nodes}} + N_{\text{notes}})$ in reverse document order) instead of re-walking the DOM per highlight.
-  * Progressive HTTP streaming (`on-the-fly.js` + `worker.js`) preserved for fast loading of large EPUBs.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-en-dark.svg">
+  <img alt="Time to open: small book 2.57 s vs 2.03 s, reopen 0.79 vs 0.64 s; large book 13 s vs 21.4 s, reopen 13.2 vs 18.6 s" src="docs/images/speed-en-light.svg" width="900">
+</picture>
+
+**How it was measured.** Both versions open the same book and are served the same way: gzip and one-week cache, as on houss.in. The test runs in Chrome with the CPU slowed 4 times and a 9 Mbit/s, 60 ms mobile network, to mimic a phone. Each figure is the median of 3 runs. The clock stops when Bibi reports the book open.
+
+* **Small books: about 20% faster**, on first open and afterwards.
+* **Later visits: nothing to download again.** The app and books already opened are served from the offline cache (service worker), which the original Bibi does not do. Bibi even works without a network.
+* **Large books: slower on phones, to be fixed.**
+  * A 2 MB book in 86 parts opens in 21 s, against 13 s originally.
+  * On a PC, without slowdown, the gap disappears: 5.2 s vs 5.6 s.
+  * Profiling shows about 50% more computing to prepare each chapter. It comes from security cleaning (DOMPurify 3), the core and the additions.
+  * This is the next planned improvement.
 
 ---
 

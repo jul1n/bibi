@@ -1,0 +1,685 @@
+/*!
+ * Bibi read-aloud (text-to-speech) for houss.in.
+ * Loaded on demand by bibi-enhancements.js the first time the reader taps the read-aloud button.
+ * Uses the browser's own speech engine (Web Speech API): Edge's online "Natural"/"Multilingual"
+ * voices, Apple's Premium/Enhanced voices, Android's Google or Samsung engine, etc.
+ * No server and no third-party service.
+ */
+(function () {
+  'use strict';
+  if (window.BibiTTS || !('speechSynthesis' in window)) return;
+
+  var synth = window.speechSynthesis;
+  var RATE_KEY = 'bibi-tts-rate';
+  var VOICE_KEY = 'bibi-tts-voice-';
+  var HL_NAME = 'bibi-tts';
+  var MAX_CHARS = 260; // longer sentences are cut: some online voices stop after ~15 s
+
+  // ---- UI strings (kept here so they load with the module) ------------------------------------
+  var L = {
+    fr: { title: 'Lecture à voix haute', play: 'Lire', pause: 'Pause', prev: 'Phrase précédente', next: 'Phrase suivante', nextVoice: 'Voix suivante', voice: 'Voix', speed: 'Vitesse', close: 'Fermer', noVoice: 'Aucune voix disponible pour la langue de ce livre sur cet appareil.', end: 'Fin du livre.', help: "Autres voix ?", helpTitle: "Les voix ne vous conviennent pas ?", helpBody: "Bibi utilise les voix installées sur le téléphone.\n\nOption 1 – Réglages d’Android\nParamètres → Système → Langues → Voix → Sortie de la synthèse vocale → ⚙ → Installer les données vocales → votre langue, puis choisissez une voix (Voix I, II, III…). Sur Samsung : Paramètres → Gestion globale → Synthèse vocale.\nFermez ensuite complètement le navigateur et rouvrez le livre.\n\nOption 2 – La lecture d’Edge\nOuvrez ce livre dans Microsoft Edge, puis menu ⋯ → « Lire à voix haute ». Edge utilise ses voix naturelles, mais sans le surlignage ni les pages qui tournent de Bibi. Si Edge ne lit pas le livre, revenez à l’option 1.", move: "Déplacer le lecteur", minimize: "Réduire", fullscreen: "Plein écran", restore: "Restaurer le lecteur" },
+    en: { title: 'Read aloud', play: 'Play', pause: 'Pause', prev: 'Previous sentence', next: 'Next sentence', nextVoice: 'Next voice', voice: 'Voice', speed: 'Speed', close: 'Close', noVoice: 'No voice available for this book’s language on this device.', end: 'End of the book.', help: "Other voices?", helpTitle: "Not happy with the voices?", helpBody: "Bibi uses the voices installed on your phone.\n\nOption 1 – Android settings\nSettings → System → Languages → Voice → Text-to-speech output → ⚙ → Install voice data → your language, then pick a voice (Voice I, II, III…). On Samsung: Settings → General management → Text-to-speech.\nThen fully close the browser and reopen the book.\n\nOption 2 – Edge’s Read aloud\nOpen this book in Microsoft Edge, then menu ⋯ → “Read aloud”. Edge uses its natural voices, without Bibi’s highlighting and page turning. If Edge does not read the book, go back to option 1.", move: "Move the player", minimize: "Minimize", fullscreen: "Full screen", restore: "Restore the player" },
+    zh: { title: '朗读', play: '播放', pause: '暂停', prev: '上一句', next: '下一句', nextVoice: '下一个声音', voice: '声音', speed: '语速', close: '关闭', noVoice: '此设备上没有适用于本书语言的声音。', end: '全书完。', help: "其他声音？", helpTitle: "对声音不满意？", helpBody: "Bibi 使用手机上已安装的声音。\n\n方案一：Android 设置\n设置 → 系统 → 语言 → 语音 → 文字转语音输出 → ⚙ → 安装语音数据 → 选择您的语言，然后选择一个声音。三星手机：设置 → 常规管理 → 文字转语音。\n然后完全关闭浏览器并重新打开本书。\n\n方案二：Edge 的大声朗读\n在 Microsoft Edge 中打开本书，然后点菜单 ⋯ →“大声朗读”。Edge 使用其自然声音，但没有 Bibi 的高亮和自动翻页。如果 Edge 无法朗读本书，请使用方案一。", move: "移动播放器", minimize: "最小化", fullscreen: "全屏", restore: "还原播放器" },
+    es: { title: 'Leer en voz alta', play: 'Leer', pause: 'Pausa', prev: 'Frase anterior', next: 'Frase siguiente', nextVoice: 'Voz siguiente', voice: 'Voz', speed: 'Velocidad', close: 'Cerrar', noVoice: 'No hay ninguna voz para el idioma de este libro en este dispositivo.', end: 'Fin del libro.', help: "¿Otras voces?", helpTitle: "¿No te convencen las voces?", helpBody: "Bibi usa las voces instaladas en el teléfono.\n\nOpción 1 – Ajustes de Android\nAjustes → Sistema → Idiomas → Voz → Salida de texto a voz → ⚙ → Instalar datos de voz → tu idioma, y elige una voz (Voz I, II, III…). En Samsung: Ajustes → Administración general → Texto a voz.\nLuego cierra del todo el navegador y vuelve a abrir el libro.\n\nOpción 2 – La lectura de Edge\nAbre este libro en Microsoft Edge y luego menú ⋯ → «Leer en voz alta». Edge usa sus voces naturales, pero sin el resaltado ni el paso de página de Bibi. Si Edge no lee el libro, vuelve a la opción 1.", move: "Mover el reproductor", minimize: "Minimizar", fullscreen: "Pantalla completa", restore: "Restaurar el reproductor" },
+    hi: { title: 'ज़ोर से पढ़ें', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला वाक्य', next: 'अगला वाक्य', nextVoice: 'अगली आवाज़', voice: 'आवाज़', speed: 'गति', close: 'बंद करें', noVoice: 'इस डिवाइस पर इस किताब की भाषा के लिए कोई आवाज़ नहीं है।', end: 'किताब समाप्त।', help: "और आवाज़ें?", helpTitle: "आवाज़ें पसंद नहीं आईं?", helpBody: "Bibi फ़ोन में इंस्टॉल आवाज़ों का उपयोग करता है।\n\nविकल्प 1 – Android सेटिंग\nसेटिंग → सिस्टम → भाषाएँ → आवाज़ → टेक्स्ट-टू-स्पीच आउटपुट → ⚙ → आवाज़ डेटा इंस्टॉल करें → अपनी भाषा चुनें, फिर एक आवाज़ चुनें। Samsung पर: सेटिंग → सामान्य प्रबंधन → टेक्स्ट-टू-स्पीच।\nफिर ब्राउज़र पूरी तरह बंद करके किताब दोबारा खोलें।\n\nविकल्प 2 – Edge का ज़ोर से पढ़ें\nयह किताब Microsoft Edge में खोलें, फिर मेन्यू ⋯ → “ज़ोर से पढ़ें”। Edge अपनी प्राकृतिक आवाज़ें इस्तेमाल करता है, पर Bibi की हाइलाइट और पेज पलटने की सुविधा के बिना। अगर Edge किताब न पढ़े, तो विकल्प 1 अपनाएँ।", move: "प्लेयर खिसकाएँ", minimize: "छोटा करें", fullscreen: "पूर्ण स्क्रीन", restore: "प्लेयर वापस लाएँ" },
+    ar: { title: 'القراءة بصوت عالٍ', play: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'الجملة السابقة', next: 'الجملة التالية', nextVoice: 'الصوت التالي', voice: 'الصوت', speed: 'السرعة', close: 'إغلاق', noVoice: 'لا يوجد صوت للغة هذا الكتاب على هذا الجهاز.', end: 'نهاية الكتاب.', help: "أصوات أخرى؟", helpTitle: "الأصوات لا تناسبك؟", helpBody: "يستخدم Bibi الأصوات المثبّتة على الهاتف.\n\nالخيار 1 – إعدادات Android\nالإعدادات ← النظام ← اللغات ← الصوت ← إخراج تحويل النص إلى كلام ← ⚙ ← تثبيت البيانات الصوتية ← لغتك، ثم اختر صوتًا. على Samsung: الإعدادات ← الإدارة العامة ← تحويل النص إلى كلام.\nثم أغلق المتصفح تمامًا وأعد فتح الكتاب.\n\nالخيار 2 – القراءة في Edge\nافتح هذا الكتاب في Microsoft Edge، ثم القائمة ⋯ ← «القراءة بصوت عالٍ». يستخدم Edge أصواته الطبيعية، لكن دون تظليل Bibi وتقليب الصفحات. إن لم يقرأ Edge الكتاب، فارجع إلى الخيار 1.", move: "تحريك المشغّل", minimize: "تصغير", fullscreen: "ملء الشاشة", restore: "استعادة المشغّل" },
+    pt: { title: 'Ler em voz alta', play: 'Ler', pause: 'Pausa', prev: 'Frase anterior', next: 'Próxima frase', nextVoice: 'Próxima voz', voice: 'Voz', speed: 'Velocidade', close: 'Fechar', noVoice: 'Nenhuma voz disponível para o idioma deste livro neste aparelho.', end: 'Fim do livro.', help: "Outras vozes?", helpTitle: "Não gostou das vozes?", helpBody: "O Bibi usa as vozes instaladas no telefone.\n\nOpção 1 – Configurações do Android\nConfigurações → Sistema → Idiomas → Voz → Saída de conversão de texto em voz → ⚙ → Instalar dados de voz → seu idioma, e escolha uma voz (Voz I, II, III…). No Samsung: Configurações → Gerenciamento geral → Conversão de texto em voz.\nDepois feche totalmente o navegador e reabra o livro.\n\nOpção 2 – A leitura do Edge\nAbra este livro no Microsoft Edge e depois menu ⋯ → “Ler em voz alta”. O Edge usa suas vozes naturais, mas sem o destaque e a virada de página do Bibi. Se o Edge não ler o livro, volte à opção 1.", move: "Mover o leitor", minimize: "Minimizar", fullscreen: "Tela cheia", restore: "Restaurar o leitor" },
+    ru: { title: 'Чтение вслух', play: 'Читать', pause: 'Пауза', prev: 'Предыдущая фраза', next: 'Следующая фраза', nextVoice: 'Следующий голос', voice: 'Голос', speed: 'Скорость', close: 'Закрыть', noVoice: 'На этом устройстве нет голоса для языка этой книги.', end: 'Конец книги.', help: "Другие голоса?", helpTitle: "Голоса не подходят?", helpBody: "Bibi использует голоса, установленные на телефоне.\n\nВариант 1 – настройки Android\nНастройки → Система → Языки → Голос → Синтез речи → ⚙ → Установить голосовые данные → ваш язык, затем выберите голос. На Samsung: Настройки → Общие настройки → Синтез речи.\nЗатем полностью закройте браузер и снова откройте книгу.\n\nВариант 2 – чтение вслух в Edge\nОткройте книгу в Microsoft Edge, затем меню ⋯ → «Читать вслух». Edge использует свои естественные голоса, но без подсветки и перелистывания Bibi. Если Edge не читает книгу, вернитесь к варианту 1.", move: "Переместить плеер", minimize: "Свернуть", fullscreen: "Во весь экран", restore: "Восстановить плеер" },
+    ja: { title: '読み上げ', play: '再生', pause: '一時停止', prev: '前の文', next: '次の文', nextVoice: '次の音声', voice: '音声', speed: '速度', close: '閉じる', noVoice: 'この端末には、この本の言語の音声がありません。', end: '本の終わりです。', help: "ほかの音声？", helpTitle: "音声が気に入りませんか？", helpBody: "Bibi はスマートフォンにインストールされた音声を使います。\n\n方法1 – Android の設定\n設定 → システム → 言語 → 音声 → テキスト読み上げの出力 → ⚙ → 音声データのインストール → 言語を選び、音声を選択します。Samsung の場合：設定 → 一般管理 → テキスト読み上げ。\nその後、ブラウザを完全に閉じて本を開き直してください。\n\n方法2 – Edge の音声読み上げ\nこの本を Microsoft Edge で開き、メニュー ⋯ →「音声で読み上げる」を選びます。Edge の自然な音声が使えますが、Bibi のハイライトやページめくりはありません。Edge で読み上げられない場合は方法1を使ってください。", move: "プレーヤーを移動", minimize: "最小化", fullscreen: "全画面", restore: "プレーヤーを元に戻す" },
+    de: { title: 'Vorlesen', play: 'Abspielen', pause: 'Pause', prev: 'Vorheriger Satz', next: 'Nächster Satz', nextVoice: 'Nächste Stimme', voice: 'Stimme', speed: 'Tempo', close: 'Schließen', noVoice: 'Auf diesem Gerät gibt es keine Stimme für die Sprache dieses Buchs.', end: 'Ende des Buchs.', help: "Andere Stimmen?", helpTitle: "Gefallen dir die Stimmen nicht?", helpBody: "Bibi nutzt die auf dem Telefon installierten Stimmen.\n\nOption 1 – Android-Einstellungen\nEinstellungen → System → Sprachen → Stimme → Sprachausgabe → ⚙ → Sprachdaten installieren → deine Sprache, dann eine Stimme wählen (Stimme I, II, III…). Bei Samsung: Einstellungen → Allgemeine Verwaltung → Text-zu-Sprache.\nSchließe danach den Browser ganz und öffne das Buch erneut.\n\nOption 2 – Vorlesen in Edge\nÖffne dieses Buch in Microsoft Edge, dann Menü ⋯ → „Laut vorlesen“. Edge nutzt seine natürlichen Stimmen, aber ohne Bibis Hervorhebung und Umblättern. Liest Edge das Buch nicht, nimm Option 1.", move: "Player verschieben", minimize: "Minimieren", fullscreen: "Vollbild", restore: "Player wiederherstellen" },
+    ko: { title: '소리 내어 읽기', play: '재생', pause: '일시 정지', prev: '이전 문장', next: '다음 문장', nextVoice: '다음 음성', voice: '음성', speed: '속도', close: '닫기', noVoice: '이 기기에는 이 책의 언어에 맞는 음성이 없습니다.', end: '책의 끝입니다.', help: "다른 음성?", helpTitle: "음성이 마음에 들지 않나요?", helpBody: "Bibi는 휴대폰에 설치된 음성을 사용합니다.\n\n방법 1 – Android 설정\n설정 → 시스템 → 언어 → 음성 → 텍스트 음성 변환 출력 → ⚙ → 음성 데이터 설치 → 언어를 고른 뒤 음성을 선택하세요. 삼성: 설정 → 일반 → 텍스트 음성 변환.\n그다음 브라우저를 완전히 닫고 책을 다시 여세요.\n\n방법 2 – Edge의 소리 내어 읽기\n이 책을 Microsoft Edge에서 열고 메뉴 ⋯ → '소리 내어 읽기'를 누르세요. Edge의 자연스러운 음성을 쓰지만 Bibi의 강조 표시와 페이지 넘김은 없습니다. Edge가 책을 읽지 못하면 방법 1을 쓰세요.", move: "플레이어 이동", minimize: "최소화", fullscreen: "전체 화면", restore: "플레이어 복원" },
+    it: { title: 'Lettura ad alta voce', play: 'Leggi', pause: 'Pausa', prev: 'Frase precedente', next: 'Frase successiva', nextVoice: 'Voce successiva', voice: 'Voce', speed: 'Velocità', close: 'Chiudi', noVoice: 'Nessuna voce disponibile per la lingua di questo libro su questo dispositivo.', end: 'Fine del libro.', help: "Altre voci?", helpTitle: "Le voci non ti convincono?", helpBody: "Bibi usa le voci installate sul telefono.\n\nOpzione 1 – Impostazioni di Android\nImpostazioni → Sistema → Lingue → Voce → Output sintesi vocale → ⚙ → Installa dati vocali → la tua lingua, poi scegli una voce (Voce I, II, III…). Su Samsung: Impostazioni → Gestione generale → Sintesi vocale.\nPoi chiudi del tutto il browser e riapri il libro.\n\nOpzione 2 – La lettura di Edge\nApri questo libro in Microsoft Edge, poi menu ⋯ → «Leggi ad alta voce». Edge usa le sue voci naturali, ma senza l’evidenziazione e il cambio pagina di Bibi. Se Edge non legge il libro, torna all’opzione 1.", move: "Sposta il lettore", minimize: "Riduci", fullscreen: "Schermo intero", restore: "Ripristina il lettore" }
+  };
+  var uiLang = 'fr';
+  function tr(k) { var d = L[uiLang] || L.en; return d[k] || L.en[k] || k; }
+
+  // ---- Voices ---------------------------------------------------------------------------------
+  // Ranked by keywords, never by exact name: names differ between devices and versions.
+  var REGION = { fr: 'fr-fr', en: 'en-us', es: 'es-es', pt: 'pt-br', de: 'de-de', it: 'it-it', zh: 'zh-cn', ja: 'ja-jp', ko: 'ko-kr', ru: 'ru-ru', hi: 'hi-in', ar: 'ar-sa' };
+  var NOVELTY = /\b(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|pipe organ|organ|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+  var ROBOTIC = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|espeak)\b/i;
+
+  function voiceScore(v, lang) {
+    var n = ((v.name || '') + ' ' + (v.voiceURI || '')).toLowerCase();
+    var vl = (v.lang || '').toLowerCase().replace('_', '-');
+    var prim = vl.split('-')[0];
+    var multi = /multilingual|multilingue/.test(n);
+    if (prim !== lang && !multi) return -1;
+    var s = 0;
+    if (multi) s += prim === lang ? 60 : 10; // a voice from the book's language keeps a native accent
+    if (/natural|naturel|neural/.test(n)) s += 50;
+    if (/premium/.test(n)) s += 45;
+    if (/enhanced|améliorée|amélioré|optimis|erweitert|mejorada|migliorata/.test(n)) s += 40;
+    if (/network|online|en ligne/.test(n)) s += 15;
+    if (/samsung/.test(n)) s += 20;
+    if (v.localService === false) s += 5;
+    if (prim === lang) s += 10;
+    if (vl === REGION[lang]) s += 3;
+    if (v.default) s += 2;
+    if (NOVELTY.test(n)) s -= 100;
+    if (ROBOTIC.test(n)) s -= 20;
+    return s;
+  }
+  function rankedVoices(lang) {
+    return synth.getVoices()
+      .map(function (v) { return { v: v, s: voiceScore(v, lang) }; })
+      .filter(function (x) { return x.s >= 0; })
+      .sort(function (a, b) { return b.s - a.s || a.v.name.localeCompare(b.v.name); })
+      .map(function (x) { return x.v; });
+  }
+  function waitForVoices() {
+    return new Promise(function (resolve) {
+      if (synth.getVoices().length) return resolve();
+      var done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      synth.addEventListener('voiceschanged', finish, { once: true });
+      synth.getVoices();
+      setTimeout(finish, 3000);
+    });
+  }
+  function shortVoiceName(v) {
+    return (v.name || '')
+      .replace(/^(Microsoft|Google|Apple|Samsung)\s+/i, '')
+      .replace(/\s*Online\s*\(Natural\)/i, ' (Natural)')
+      .replace(/\s+-\s+[^-]+\([^)]*\)\s*$/, '')
+      .trim() || v.name;
+  }
+
+  // ---- Text: sentences of each item, in reading order ----------------------------------------
+  var BLOCK = 'p,h1,h2,h3,h4,h5,h6,li,blockquote,dd,dt,td,th,figcaption,caption,pre,div,section,article,aside';
+  var SKIP = 'script,style,rt,rp,noscript,template,[aria-hidden="true"],[hidden]';
+  var HAS_WORD = /[\p{L}\p{N}]/u;
+
+  function items() { return (window.R && R.Items) ? R.Items : []; }
+
+  function splitLong(text, start) {
+    var out = [];
+    while (text.length > MAX_CHARS) {
+      var cut = -1;
+      var m, re = /[,;:—–)]\s/g;
+      while ((m = re.exec(text)) && m.index < MAX_CHARS) cut = m.index + 1;
+      if (cut < MAX_CHARS / 3) cut = text.lastIndexOf(' ', MAX_CHARS);
+      if (cut <= 0) cut = MAX_CHARS;
+      out.push({ start: start, text: text.slice(0, cut) });
+      var rest = text.slice(cut);
+      var lead = rest.length - rest.replace(/^\s+/, '').length;
+      start += cut + lead;
+      text = rest.slice(lead);
+    }
+    if (text) out.push({ start: start, text: text });
+    return out;
+  }
+
+  function sentencesOf(text, lang) {
+    var parts = [];
+    if (window.Intl && Intl.Segmenter) {
+      try {
+        var seg = new Intl.Segmenter(lang, { granularity: 'sentence' });
+        for (var it = seg.segment(text)[Symbol.iterator](), r = it.next(); !r.done; r = it.next()) {
+          parts.push({ start: r.value.index, text: r.value.segment });
+        }
+      } catch (e) { parts = []; }
+    }
+    if (!parts.length) {
+      var re = /[^.!?…。！？]+[.!?…。！？]*["»”’)\]]*\s*/g, m;
+      while ((m = re.exec(text))) { if (!m[0]) break; parts.push({ start: m.index, text: m[0] }); }
+    }
+    var out = [];
+    parts.forEach(function (p) {
+      var lead = p.text.length - p.text.replace(/^\s+/, '').length;
+      var t = p.text.trim();
+      if (!t || !HAS_WORD.test(t)) return;
+      splitLong(t, p.start + lead).forEach(function (q) { out.push(q); });
+    });
+    return out;
+  }
+
+  var cache = {};
+  function buildItem(idx, lang) {
+    if (cache[idx]) return cache[idx];
+    var list = [];
+    var item = items()[idx];
+    var doc = null;
+    try { doc = item && item.contentDocument; } catch (e) {}
+    if (!doc || !doc.body) return list;
+    // <br> elements are visited too: they become a space, so "I<br/>Dans lequel" is not read "IDans lequel".
+    var walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function (n) {
+        if (n.nodeType === 1) return n.localName === 'br' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        var p = n.parentElement;
+        if (!p || p.closest(SKIP)) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var groups = [], cur = null, n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeType === 1) {
+        if (cur && cur.block === (n.closest(BLOCK) || doc.body) && !/\s$/.test(cur.text)) cur.text += ' ';
+        continue;
+      }
+      var blk = n.parentElement.closest(BLOCK) || doc.body;
+      if (!cur || cur.block !== blk) { cur = { block: blk, nodes: [], text: '' }; groups.push(cur); }
+      cur.nodes.push({ node: n, start: cur.text.length });
+      cur.text += n.nodeValue;
+    }
+    groups.forEach(function (g) {
+      sentencesOf(g.text, lang).forEach(function (s) {
+        list.push({ item: idx, group: g, start: s.start, end: s.start + s.text.length, text: s.text.replace(/\s+/g, ' ') });
+      });
+    });
+    cache[idx] = list;
+    return list;
+  }
+
+  function rangeOf(s) {
+    var g = s.group, doc = g.block.ownerDocument, range = doc.createRange(), started = false;
+    for (var i = 0; i < g.nodes.length; i++) {
+      var e = g.nodes[i], len = e.node.nodeValue.length;
+      if (!started && s.start < e.start + len) { range.setStart(e.node, Math.max(0, s.start - e.start)); started = true; }
+      if (started && s.end <= e.start + len) { range.setEnd(e.node, s.end - e.start); return range; }
+    }
+    if (started) { var last = g.nodes[g.nodes.length - 1]; range.setEnd(last.node, last.node.nodeValue.length); return range; }
+    return null;
+  }
+
+  // ---- Highlight and page following -----------------------------------------------------------
+  var hlDoc = null;
+  function clearHighlight() {
+    try { if (hlDoc && hlDoc.defaultView && hlDoc.defaultView.CSS.highlights) hlDoc.defaultView.CSS.highlights.delete(HL_NAME); } catch (e) {}
+    hlDoc = null;
+  }
+  function highlight(range) {
+    clearHighlight();
+    if (!range) return;
+    var doc = range.startContainer.ownerDocument, win = doc.defaultView;
+    try {
+      if (!win || !win.CSS || !win.CSS.highlights || typeof win.Highlight !== 'function') return;
+      if (!doc.getElementById('bibi-tts-style')) {
+        var st = doc.createElement('style');
+        st.id = 'bibi-tts-style';
+        st.textContent = '::highlight(' + HL_NAME + '){background-color:rgba(255,196,0,.38);color:inherit;}';
+        (doc.head || doc.documentElement).appendChild(st);
+      }
+      win.CSS.highlights.set(HL_NAME, new win.Highlight(range));
+      hlDoc = doc;
+    } catch (e) {}
+  }
+
+  // Position of a range in the main window (items can be scaled by Bibi).
+  function rectInMain(range, idx) {
+    var item = items()[idx];
+    if (!item || !range) return null;
+    var rects = range.getClientRects();
+    var r = rects.length ? rects[0] : range.getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) return null;
+    var fr = item.getBoundingClientRect();
+    var scale = item.offsetWidth ? fr.width / item.offsetWidth : 1;
+    return { x: fr.left + r.left * scale, y: fr.top + r.top * scale, w: r.width * scale, h: r.height * scale };
+  }
+  function isVisible(p) {
+    if (!p) return true;
+    var cx = p.x + Math.min(p.w, 12) / 2, cy = p.y + Math.min(p.h, 12) / 2;
+    return cx >= 0 && cx <= window.innerWidth && cy >= 0 && cy <= window.innerHeight;
+  }
+  function pageAt(p, idx) {
+    var item = items()[idx];
+    if (!item || !item.Pages || !p) return null;
+    var best = null, bestD = Infinity, cx = p.x + 1, cy = p.y + 1;
+    for (var i = 0; i < item.Pages.length; i++) {
+      var r = item.Pages[i].getBoundingClientRect();
+      var dx = cx < r.left ? r.left - cx : (cx > r.right ? cx - r.right : 0);
+      var dy = cy < r.top ? r.top - cy : (cy > r.bottom ? cy - r.bottom : 0);
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = item.Pages[i]; if (!d) break; }
+    }
+    return best;
+  }
+  function currentPages() {
+    try { return (R.Current && R.Current.Pages) ? R.Current.Pages : []; } catch (e) { return []; }
+  }
+  // Is the sentence on a page Bibi is showing? (Neighbouring pages keep on-screen coordinates
+  // while hidden, so geometry alone is not enough.)
+  function onScreen(s, range) {
+    var p = rectInMain(range, s.item);
+    if (!p) return null;
+    var page = pageAt(p, s.item), shown = currentPages();
+    if (page && shown.length) return shown.indexOf(page) !== -1;
+    return isVisible(p);
+  }
+  function follow(s, range) {
+    var p = rectInMain(range, s.item);
+    if (!p || !window.Bibi || typeof Bibi.focusOn !== 'function') return;
+    var page = pageAt(p, s.item), shown = currentPages();
+    var visible = (page && shown.length) ? shown.indexOf(page) !== -1 : isVisible(p);
+    if (visible) return;
+    var dest = page ? { Page: page } : { Element: s.group.block };
+    try { Bibi.focusOn({ Destination: dest, Duration: 0 }); } catch (e) {}
+  }
+
+  // Sentence the reader is looking at: the first one on a page Bibi is showing.
+  function firstVisible(lang) {
+    var list = items(), shown = currentPages(), startIdx = 0;
+    if (shown[0] && shown[0].Item) startIdx = Math.max(0, list.indexOf(shown[0].Item));
+    for (var i = startIdx; i < list.length && i <= startIdx + 2; i++) {
+      var sents = buildItem(i, lang);
+      for (var j = 0; j < sents.length; j++) {
+        if (onScreen(sents[j], rangeOf(sents[j]))) return { item: i, index: j };
+      }
+    }
+    return { item: startIdx, index: 0 };
+  }
+
+  // ---- Playback -------------------------------------------------------------------------------
+  var DEFAULT_RATE = 1.3;
+  var state = { lang: 'fr', voices: [], voice: null, rate: DEFAULT_RATE, pos: null, playing: false, token: 0, previewOnly: false };
+  var wakeLock = null;
+
+  function lockScreen(on) {
+    try {
+      if (on && !wakeLock && navigator.wakeLock) {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; l.addEventListener('release', function () { wakeLock = null; }); }).catch(function () {});
+      } else if (!on && wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+    } catch (e) {}
+  }
+
+  function current() {
+    if (!state.pos) return null;
+    var list = buildItem(state.pos.item, state.lang);
+    return list[state.pos.index] || null;
+  }
+  // Moves the position by +1/-1 sentence, crossing items; false at the ends of the book.
+  function step(dir) {
+    var pos = state.pos, n = items().length;
+    var list = buildItem(pos.item, state.lang);
+    var idx = pos.index + dir, item = pos.item;
+    while (idx < 0 || idx >= list.length) {
+      item += dir;
+      if (item < 0 || item >= n) return false;
+      list = buildItem(item, state.lang);
+      idx = dir > 0 ? 0 : list.length - 1;
+    }
+    state.pos = { item: item, index: idx };
+    return true;
+  }
+
+  function speakCurrent() {
+    var s = current();
+    if (!s) { if (step(1)) return speakCurrent(); return finished(); }
+    var token = ++state.token;
+    var range = rangeOf(s);
+    highlight(range);
+    follow(s, range);
+    if (ui.line) ui.line.textContent = s.text;
+    var u = new SpeechSynthesisUtterance(s.text);
+    if (state.voice) { u.voice = state.voice; u.lang = state.voice.lang; } else { u.lang = state.lang; }
+    u.rate = state.rate;
+    u.onend = function () {
+      if (token !== state.token || !state.playing) return;
+      if (state.previewOnly) { state.previewOnly = false; return setPlaying(false); }
+      if (step(1)) speakCurrent(); else finished();
+    };
+    u.onerror = function (e) {
+      if (token !== state.token) return;
+      if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
+      if (state.playing && step(1)) setTimeout(speakCurrent, 50); else setPlaying(false);
+    };
+    synth.speak(u);
+  }
+  function stopSpeech() { state.token++; synth.cancel(); }
+  function finished() { setPlaying(false); clearHighlight(); status(tr('end')); }
+
+  function setPlaying(on) {
+    state.playing = on;
+    lockScreen(on);
+    if (ui.play) {
+      ui.play.textContent = on ? '⏸' : '▶';
+      ui.play.setAttribute('aria-label', on ? tr('pause') : tr('play'));
+      ui.play.title = ui.play.getAttribute('aria-label');
+    }
+    if (navigator.mediaSession) { try { navigator.mediaSession.playbackState = on ? 'playing' : 'paused'; } catch (e) {} }
+  }
+  // Pause = cancel and restart the sentence later: speechSynthesis.pause() is unreliable on Android.
+  function play() {
+    if (!state.pos) state.pos = firstVisible(state.lang);
+    status('');
+    state.previewOnly = false;
+    stopSpeech();
+    setPlaying(true);
+    speakCurrent();
+  }
+  function pause() { setPlaying(false); stopSpeech(); }
+  function toggle() { state.playing ? pause() : play(); }
+  function jump(dir) {
+    if (!state.pos) state.pos = firstVisible(state.lang);
+    if (!step(dir)) return;
+    if (state.playing) { stopSpeech(); speakCurrent(); }
+    else { var s = current(); var r = s && rangeOf(s); highlight(r); if (s) follow(s, r); }
+  }
+
+  // ---- Voice choice -----------------------------------------------------------------------------
+  function setVoice(v, preview) {
+    state.voice = v || null;
+    try { if (v) localStorage.setItem(VOICE_KEY + state.lang, v.voiceURI || v.name); } catch (e) {}
+    if (ui.voiceSel && v) ui.voiceSel.value = String(state.voices.indexOf(v));
+    if (!preview) return;
+    // Hear the new voice right away on the current sentence.
+    if (!state.pos) state.pos = firstVisible(state.lang);
+    stopSpeech();
+    if (!state.playing) { state.previewOnly = true; setPlaying(true); }
+    speakCurrent();
+  }
+  function nextVoice() {
+    if (!state.voices.length) return;
+    var i = state.voices.indexOf(state.voice);
+    setVoice(state.voices[(i + 1) % state.voices.length], true);
+  }
+
+  // ---- Panel ------------------------------------------------------------------------------------
+  var ui = {};
+  function status(msg) { if (ui.status) { ui.status.textContent = msg || ''; ui.status.hidden = !msg; } }
+
+  function injectStyle() {
+    if (document.getElementById('bibi-tts-panel-style')) return;
+    var st = document.createElement('style');
+    st.id = 'bibi-tts-panel-style';
+    st.textContent =
+      '#bibi-tts-panel{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:99990;box-sizing:border-box;' +
+      'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;max-width:calc(100vw - 16px);padding:8px 10px;' +
+      'background:var(--bibi-surface,#1e1c19);background:color-mix(in srgb,var(--bibi-surface,#1e1c19) 55%,transparent);' +
+      'color:var(--bibi-text,#e6dfd3);border:1px solid var(--bibi-border,#302c26);border-radius:14px;' +
+      'box-shadow:0 6px 24px rgba(0,0,0,.3);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
+      '#bibi-tts-panel button,#bibi-tts-panel select{font:inherit;color:inherit;background:var(--bibi-surface,#1e1c19);border:1px solid var(--bibi-border,#302c26);border-radius:9px;min-height:38px;padding:0 10px;cursor:pointer}' +
+      '#bibi-tts-panel .tts-icon{min-width:42px;font-size:17px}' +
+      '#bibi-tts-panel .tts-play{background:var(--bibi-accent,#c97b63);border-color:var(--bibi-accent,#c97b63);color:#fff}' +
+      '#bibi-tts-panel select{max-width:190px;background:var(--bibi-surface,#1e1c19)}' +
+      '#bibi-tts-panel button:focus-visible,#bibi-tts-panel select:focus-visible{outline:2px solid var(--bibi-accent,#c97b63);outline-offset:2px}' +
+      '#bibi-tts-panel .tts-grip{cursor:grab;touch-action:none;min-width:34px;padding:0 6px;font-size:18px;letter-spacing:-2px;border-style:dashed}' +
+      '#bibi-tts-panel.tts-dragging .tts-grip{cursor:grabbing}' +
+      '#bibi-tts-panel.tts-moved{margin:0;right:auto;bottom:auto}' +
+      '#bibi-tts-panel .tts-status{flex-basis:100%;text-align:center;color:var(--bibi-muted,#9e9589);font-size:13px}' +
+      '#bibi-tts-panel .tts-art,#bibi-tts-panel .tts-bg,#bibi-tts-panel .tts-restore{display:none}' +
+      // Minimized: handle, play/pause and restore only.
+      '#bibi-tts-panel.tts-mode-mini>:not(.tts-grip):not(.tts-play):not(.tts-restore){display:none}' +
+      '#bibi-tts-panel.tts-mode-mini .tts-restore{display:inline-block}' +
+      // Full screen: like an audio player, the cover behind and the controls on top.
+      '#bibi-tts-panel.tts-mode-full{z-index:100001;inset:0!important;width:auto!important;max-width:none;margin:0;border:0;border-radius:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));' +
+      'flex-direction:row;align-content:center;align-content:safe center;gap:12px;overflow:auto;isolation:isolate;background:#000;color:#fff}' +
+      '#bibi-tts-panel.tts-mode-full .tts-grip,#bibi-tts-panel.tts-mode-full .tts-mini,#bibi-tts-panel.tts-mode-full .tts-full-btn{display:none}' +
+      '#bibi-tts-panel.tts-mode-full .tts-restore{display:inline-block;position:absolute;top:max(12px,env(safe-area-inset-top));right:12px}' +
+      '#bibi-tts-panel.tts-mode-full .tts-bg{display:block;position:absolute;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(28px) brightness(.4);transform:scale(1.1)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-art{display:flex;flex-direction:column;align-items:center;gap:8px;flex-basis:100%;text-align:center}' +
+      '#bibi-tts-panel .tts-cover{max-width:min(78vw,340px);max-height:36vh;max-height:36dvh;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}' +
+      '#bibi-tts-panel .tts-book{font-size:18px;font-weight:600;max-width:600px}' +
+      '#bibi-tts-panel .tts-author{font-size:14px;opacity:.8}' +
+      '#bibi-tts-panel .tts-line{font-size:16px;line-height:1.45;max-width:600px;min-height:4.4em;opacity:.95;font-family:Georgia,serif}' +
+      '#bibi-tts-panel.tts-mode-full button,#bibi-tts-panel.tts-mode-full select{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.35);color:#fff}' +
+      '#bibi-tts-panel.tts-mode-full select option{color:#000}' +
+      '#bibi-tts-panel.tts-mode-full .tts-icon{min-width:60px;min-height:56px;font-size:24px;border-radius:50px}' +
+      '#bibi-tts-panel.tts-mode-full .tts-play{min-width:76px;min-height:76px;font-size:30px;background:var(--bibi-accent,#c97b63);border-color:var(--bibi-accent,#c97b63)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-restore{min-width:44px;min-height:44px;font-size:18px}' +
+      '#bibi-tts-panel.tts-mode-full .tts-status{color:#ddd}' +
+      '#bibi-tts-panel .tts-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
+    document.head.appendChild(st);
+  }
+
+  function button(cls, label, text, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = text;
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function buildPanel() {
+    injectStyle();
+    var p = document.createElement('div');
+    p.id = 'bibi-tts-panel';
+    p.setAttribute('role', 'region');
+    p.setAttribute('aria-label', tr('title'));
+    p.dir = uiLang === 'ar' ? 'rtl' : 'ltr';
+    ['pointerdown', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) {
+      p.addEventListener(ev, function (e) { e.stopPropagation(); }, ev.indexOf('touch') === 0 ? { passive: true } : false);
+    });
+
+    ui.prev = button('tts-icon', tr('prev'), '⏮', function () { jump(-1); });
+    ui.play = button('tts-icon tts-play', tr('play'), '▶', toggle);
+    ui.next = button('tts-icon', tr('next'), '⏭', function () { jump(1); });
+    ui.nextVoice = button('tts-voice-next', tr('nextVoice'), '🗣 ' + tr('nextVoice'), nextVoice);
+
+    ui.voiceSel = document.createElement('select');
+    ui.voiceSel.setAttribute('aria-label', tr('voice'));
+    ui.voiceSel.addEventListener('change', function () { setVoice(state.voices[+this.value], true); });
+
+    ui.rateSel = document.createElement('select');
+    ui.rateSel.setAttribute('aria-label', tr('speed'));
+    [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2].forEach(function (r) {
+      var o = document.createElement('option');
+      o.value = String(r);
+      o.textContent = '×' + String(r).replace('.', uiLang === 'en' || uiLang === 'zh' || uiLang === 'ja' || uiLang === 'ko' || uiLang === 'hi' ? '.' : ',');
+      ui.rateSel.appendChild(o);
+    });
+    ui.rateSel.value = String(state.rate);
+    ui.rateSel.addEventListener('change', function () {
+      state.rate = +this.value;
+      try { localStorage.setItem(RATE_KEY, this.value); } catch (e) {}
+      if (state.playing) { stopSpeech(); speakCurrent(); }
+    });
+
+    ui.close = button('tts-icon', tr('close'), '✕', close);
+    ui.mini = button('tts-icon tts-mini', tr('minimize'), '▁', function () { setMode('mini'); });
+    ui.full = button('tts-icon tts-full-btn', tr('fullscreen'), '⛶', function () { setMode('full'); });
+    ui.restore = button('tts-icon tts-restore', tr('restore'), '▢', function () { setMode('normal'); });
+    ui.bg = document.createElement('div');
+    ui.bg.className = 'tts-bg';
+    ui.bg.setAttribute('aria-hidden', 'true');
+    ui.art = document.createElement('div');
+    ui.art.className = 'tts-art';
+    ui.cover = document.createElement('img');
+    ui.cover.className = 'tts-cover';
+    ui.cover.alt = '';
+    ui.book = document.createElement('div');
+    ui.book.className = 'tts-book';
+    ui.author = document.createElement('div');
+    ui.author.className = 'tts-author';
+    ui.line = document.createElement('div');
+    ui.line.className = 'tts-line';
+    ui.line.setAttribute('aria-hidden', 'true'); // the text is already in the book; avoids double reading by screen readers
+    [ui.cover, ui.book, ui.author, ui.line].forEach(function (el) { ui.art.appendChild(el); });
+    fillBookInfo();
+    ui.grip = button('tts-grip', tr('move'), '⠿', function () {});
+    setupDrag(ui.grip);
+    if (/android/i.test(navigator.userAgent || '') && typeof opts.showDialog === 'function') {
+      ui.help = button('tts-help', tr('helpTitle'), '❔ ' + tr('help'), function () {
+        opts.showDialog({ title: tr('helpTitle'), message: tr('helpBody'), showCancel: false });
+      });
+    }
+    ui.status = document.createElement('div');
+    ui.status.className = 'tts-status';
+    ui.status.setAttribute('role', 'status');
+    ui.status.hidden = true;
+
+    [ui.bg, ui.art, ui.grip, ui.prev, ui.play, ui.next, ui.nextVoice, ui.voiceSel, ui.rateSel, ui.help, ui.mini, ui.full, ui.restore, ui.close, ui.status].forEach(function (el) { if (el) p.appendChild(el); });
+    p.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mode === 'full') setMode('normal'); });
+    document.body.appendChild(p);
+    ui.panel = p;
+    setMode(savedMode(), true);
+    placePanel();
+    window.addEventListener('resize', placePanel);
+  }
+  var MODE_KEY = 'bibi-tts-mode';
+  var mode = 'normal';
+  function savedMode() {
+    try { var m = localStorage.getItem(MODE_KEY); return m === 'mini' || m === 'full' ? m : 'normal'; } catch (e) { return 'normal'; }
+  }
+  function setMode(m, quiet) {
+    mode = m;
+    var p = ui.panel;
+    p.classList.remove('tts-mode-normal', 'tts-mode-mini', 'tts-mode-full');
+    p.classList.add('tts-mode-' + m);
+    p.setAttribute('role', m === 'full' ? 'dialog' : 'region');
+    if (m === 'full') p.setAttribute('aria-modal', 'true'); else p.removeAttribute('aria-modal');
+    try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+    if (m !== 'full') placePanel();
+    if (!quiet) { (m === 'normal' ? ui.full : (m === 'full' ? ui.play : ui.restore)).focus(); }
+  }
+  function fillBookInfo() {
+    var title = '', author = '', cover = '';
+    try { title = B.Title || ''; author = B.Creator || ''; } catch (e) {}
+    try { cover = (B.CoverImage && B.CoverImage.Source && B.CoverImage.Source.URI) || ''; } catch (e) {}
+    if (!cover) { var im = document.querySelector('.with-cover-image img'); if (im) cover = im.src; }
+    ui.book.textContent = title || document.title.replace(/\s*\|\s*houss\.in\s*$/, '');
+    ui.author.textContent = author;
+    if (cover && /^(blob:|data:image\/|https?:)/.test(cover)) {
+      ui.cover.src = cover;
+      ui.bg.style.backgroundImage = 'url("' + cover.replace(/"/g, '%22') + '")';
+    } else {
+      ui.cover.hidden = true;
+    }
+  }
+
+  // Sits just above Bibi's reading toolbar, whatever its height.
+  var MOVED_KEY = 'bibi-tts-panel-pos';
+  function savedSpot() {
+    try { var v = JSON.parse(localStorage.getItem(MOVED_KEY) || 'null'); return v && typeof v.x === 'number' ? v : null; } catch (e) { return null; }
+  }
+  // Puts the panel at (x, y) as fractions of the free space, kept inside the screen.
+  function moveTo(fx, fy, save) {
+    var p = ui.panel, w = p.offsetWidth, h = p.offsetHeight;
+    var maxX = Math.max(0, window.innerWidth - w), maxY = Math.max(0, window.innerHeight - h);
+    fx = Math.min(1, Math.max(0, fx)); fy = Math.min(1, Math.max(0, fy));
+    p.classList.add('tts-moved');
+    p.style.left = Math.round(fx * maxX) + 'px';
+    p.style.top = Math.round(fy * maxY) + 'px';
+    if (save) { try { localStorage.setItem(MOVED_KEY, JSON.stringify({ x: fx, y: fy })); } catch (e) {} }
+  }
+  function setupDrag(grip) {
+    var start = null;
+    grip.addEventListener('pointerdown', function (e) {
+      var r = ui.panel.getBoundingClientRect();
+      start = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+      ui.panel.classList.add('tts-dragging');
+      try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    grip.addEventListener('pointermove', function (e) {
+      if (!start) return;
+      var p = ui.panel;
+      var maxX = Math.max(1, window.innerWidth - p.offsetWidth), maxY = Math.max(1, window.innerHeight - p.offsetHeight);
+      moveTo((e.clientX - start.dx) / maxX, (e.clientY - start.dy) / maxY, false);
+    });
+    function end(e) {
+      if (!start) return;
+      start = null;
+      ui.panel.classList.remove('tts-dragging');
+      var p = ui.panel, r = p.getBoundingClientRect();
+      var maxX = Math.max(1, window.innerWidth - p.offsetWidth), maxY = Math.max(1, window.innerHeight - p.offsetHeight);
+      moveTo(r.left / maxX, r.top / maxY, true);
+    }
+    grip.addEventListener('pointerup', end);
+    grip.addEventListener('pointercancel', end);
+    // Keyboard: arrows move it, Home puts it back above the toolbar.
+    grip.addEventListener('keydown', function (e) {
+      var k = e.key, step = e.shiftKey ? 60 : 20;
+      if (k === 'Home') { try { localStorage.removeItem(MOVED_KEY); } catch (err) {} ui.panel.classList.remove('tts-moved'); ui.panel.style.left = ui.panel.style.top = ''; placePanel(); e.preventDefault(); return; }
+      var d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[k];
+      if (!d) return;
+      var p = ui.panel, r = p.getBoundingClientRect();
+      var maxX = Math.max(1, window.innerWidth - p.offsetWidth), maxY = Math.max(1, window.innerHeight - p.offsetHeight);
+      moveTo((r.left + d[0]) / maxX, (r.top + d[1]) / maxY, true);
+      e.preventDefault();
+    });
+  }
+
+  function placePanel() {
+    if (!ui.panel || mode === 'full') return;
+    var spot = savedSpot();
+    if (spot) { moveTo(spot.x, spot.y, false); return; }
+    var bar = document.getElementById('bibi-reader-tools');
+    var r = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect() : null;
+    ui.panel.style.bottom = (r && r.height ? Math.max(8, window.innerHeight - r.top + 8) : 16) + 'px';
+  }
+
+  function fillVoices() {
+    state.voices = rankedVoices(state.lang);
+    ui.voiceSel.innerHTML = '';
+    state.voices.forEach(function (v, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      var label = shortVoiceName(v);
+      var twins = state.voices.filter(function (w) { return shortVoiceName(w) === label; }).length > 1;
+      if (twins) label += ' · ' + ((v.voiceURI || '').split(/[-_]/).slice(-2).join('-') || v.lang);
+      o.textContent = label;
+      o.title = v.name + ' (' + v.lang + ')';
+      ui.voiceSel.appendChild(o);
+    });
+    var saved = null;
+    try { saved = localStorage.getItem(VOICE_KEY + state.lang); } catch (e) {}
+    var pick = null;
+    state.voices.forEach(function (v) { if (!pick && saved && (v.voiceURI === saved || v.name === saved)) pick = v; });
+    var none = !state.voices.length;
+    ui.voiceSel.disabled = none;
+    ui.nextVoice.disabled = state.voices.length < 2;
+    if (none) status(tr('noVoice'));
+    setVoice(pick || state.voices[0] || null, false);
+  }
+
+  function setupMediaSession() {
+    if (!navigator.mediaSession) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: document.title.replace(/\s*\|\s*houss\.in\s*$/, ''), artist: 'Bibi' });
+      navigator.mediaSession.setActionHandler('play', play);
+      navigator.mediaSession.setActionHandler('pause', pause);
+      navigator.mediaSession.setActionHandler('previoustrack', function () { jump(-1); });
+      navigator.mediaSession.setActionHandler('nexttrack', function () { jump(1); });
+    } catch (e) {}
+  }
+
+  function close() {
+    pause();
+    clearHighlight();
+    if (ui.panel) ui.panel.hidden = true;
+    if (opts.onClose) opts.onClose();
+  }
+
+  var opts = {};
+  var ready = false;
+
+  function bookLang() {
+    var l = '';
+    try { l = (window.B && B.Language) || ''; } catch (e) {}
+    if (!l) { try { l = items()[0].contentDocument.documentElement.lang; } catch (e) {} }
+    return (l || uiLang || 'fr').toLowerCase().split(/[-_]/)[0];
+  }
+
+  window.BibiTTS = {
+    // Shows the panel (building it the first time) and starts reading.
+    open: function (o) {
+      opts = o || {};
+      uiLang = (opts.uiLang || 'fr').split('-')[0];
+      if (!ready) {
+        state.lang = bookLang();
+        try { state.rate = parseFloat(localStorage.getItem(RATE_KEY)) || DEFAULT_RATE; } catch (e) {}
+        buildPanel();
+        setupMediaSession();
+        window.addEventListener('pagehide', function () { stopSpeech(); });
+        synth.addEventListener('voiceschanged', function () { if (ui.voiceSel) fillVoices(); });
+        ready = true;
+        return waitForVoices().then(function () {
+          fillVoices();
+          if (state.voices.length) play();
+        });
+      }
+      ui.panel.hidden = false;
+      placePanel();
+      state.pos = null; // start again from the page on screen
+      if (state.voices.length) play();
+      return Promise.resolve();
+    },
+    close: close,
+    isOpen: function () { return !!(ui.panel && !ui.panel.hidden); }
+  };
+})();

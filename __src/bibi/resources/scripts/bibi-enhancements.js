@@ -781,7 +781,49 @@ import I18N from '../locales/translations.json';
     fab.type = 'button';
     fab.addEventListener('click', cycleTheme);
 
+    // Read aloud: the module (bibi-tts.js) is only downloaded on the first tap.
+    var ttsFab = null;
+    if ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function') {
+      ttsFab = document.createElement('button');
+      ttsFab.id = 'bibi-tts-fab';
+      ttsFab.className = 'bibi-search-btn';
+      ttsFab.type = 'button';
+      ttsFab.textContent = '🔊 ' + t('readAloud');
+      ttsFab.setAttribute('aria-label', t('readAloud'));
+      ttsFab.setAttribute('aria-pressed', 'false');
+      ttsFab.title = t('readAloud');
+      var ttsLoading = null;
+      var loadTts = function () {
+        if (window.BibiTTS) return Promise.resolve();
+        if (ttsLoading) return ttsLoading;
+        ttsLoading = new Promise(function (resolve, reject) {
+          var sc = document.createElement('script');
+          // The build hash changes on every build, so a new module is never served from an old cache.
+          sc.src = 'resources/scripts/bibi-tts.js?v=' + (typeof __webpack_hash__ !== 'undefined' ? __webpack_hash__ : '1');
+          sc.onload = function () { window.BibiTTS ? resolve() : reject(); };
+          sc.onerror = function () { ttsLoading = null; reject(); };
+          document.head.appendChild(sc);
+        });
+        return ttsLoading;
+      };
+      ttsFab.addEventListener('click', function () {
+        if (window.BibiTTS && window.BibiTTS.isOpen()) { window.BibiTTS.close(); return; }
+        ttsFab.setAttribute('aria-busy', 'true');
+        loadTts().then(function () {
+          ttsFab.setAttribute('aria-pressed', 'true');
+          return window.BibiTTS.open({
+            uiLang: getLang(),
+            showDialog: showAccessibleDialog,
+            onClose: function () { ttsFab.setAttribute('aria-pressed', 'false'); ttsFab.focus(); }
+          });
+        }).catch(function () {
+          showAccessibleDialog({ title: t('readAloud'), message: t('readAloudUnavailable'), showCancel: false });
+        }).then(function () { ttsFab.removeAttribute('aria-busy'); });
+      });
+    }
+
     tools.appendChild(storeFab);
+    if (ttsFab) tools.appendChild(ttsFab);
     tools.appendChild(searchFab);
     tools.appendChild(notesFab);
     tools.appendChild(selModeFab);
