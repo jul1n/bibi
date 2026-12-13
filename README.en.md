@@ -53,7 +53,7 @@ Bibi now reads the book aloud with the voices already on the device, with no acc
   * **Read aloud** (`bibi-tts.js`, loaded on demand): device voices ranked by quality, highlighting of the sentence being read, automatic page turns, movable, minimized or full-screen player.
 * **100% Offline PWA (`bibi/sw.js` & `bibi/manifest.webmanifest`)**:
   * Installable on mobile and desktop (192px & 512px icons, built-in iOS install guide).
-  * Service Worker (`bibi-reader-v27`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
+  * Service Worker (`bibi-reader-v28`) pre-caching the app shell, extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker), and fonts, while caching opened books and covers.
 * **Server-side EPUB Import & Sanitization (`bibi/sanitize-epub.php`)**:
   * Spec-compliant EPUB repackaging (uncompressed `mimetype` first), removal of files unreferenced by the OPF manifest, DOM-based HTML/XHTML/SVG/CSS sanitization, and GD image re-encoding.
 

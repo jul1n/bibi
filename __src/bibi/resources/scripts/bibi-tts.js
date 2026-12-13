@@ -397,6 +397,7 @@
       '#bibi-tts-panel .tts-grip{cursor:grab;touch-action:none;min-width:34px;padding:0 6px;font-size:18px;letter-spacing:-2px;border-style:dashed}' +
       '#bibi-tts-panel.tts-dragging .tts-grip{cursor:grabbing}' +
       '#bibi-tts-panel.tts-moved{margin:0;right:auto;bottom:auto}' +
+      '#bibi-tts-panel[hidden]{display:none!important}' +
       '#bibi-tts-panel .tts-status{flex-basis:100%;text-align:center;color:var(--bibi-muted,#9e9589);font-size:13px}' +
       '#bibi-tts-panel .tts-art,#bibi-tts-panel .tts-bg,#bibi-tts-panel .tts-restore{display:none}' +
       // Minimized: handle, play/pause and restore only.
