@@ -631,6 +631,17 @@ import I18N from '../locales/translations.json';
       setTimeout(hideOpenLoader, 6000);
     }
 
+    // The book could not be opened (DRM, empty reading order, invalid file…): say why, instead of an endless spinner.
+    document.addEventListener('bibi:x_x', function (e) {
+      hideOpenLoader();
+      var err = e && e.detail;
+      var msg = String((err && err.message) || err || '').replace(/^(Error:\s*)+/, '');
+      if (!msg || document.getElementById('bibi-open-error')) return;
+      showAccessibleDialog({ title: t('bookOpenFailed'), message: msg, showCancel: false });
+      var last = document.querySelector('.bibi-modal:last-of-type');
+      if (last) last.id = 'bibi-open-error';
+    });
+
     var progTimer = null;
     var mainEl = document.getElementById('bibi-main');
     if (mainEl) {
@@ -733,6 +744,7 @@ import I18N from '../locales/translations.json';
     updateCalmLabel();
     calmFab.addEventListener('click', function () {
       var isCalm = document.documentElement.classList.toggle('bibi-calm');
+      setTimeout(reserveToolbarSpace, 50);
       setPref(CALM_KEY, 'bibi_calm', isCalm ? '1' : '0');
       updateCalmLabel();
     });
@@ -832,6 +844,26 @@ import I18N from '../locales/translations.json';
     tools.appendChild(fab);
     tools.appendChild(calmFab);
     document.body.appendChild(tools);
+
+    // The toolbar floats over the bottom of the page: keep the text above it, so no line is hidden behind the buttons.
+    var relayouts = 0;
+    function reserveToolbarSpace() {
+      var main = document.getElementById('bibi-main');
+      if (!window.S || !main || !tools.isConnected) return;
+      var r = tools.getBoundingClientRect();
+      var need = !r.height ? 24 : Math.ceil(main.getBoundingClientRect().bottom - r.top + 8);
+      need = Math.max(24, Math.min(need, 220));
+      S['item-padding-bottom'] = need;
+      // Pages already laid out with another margin: lay them out again (at most twice, never in a loop).
+      var item = main.querySelector('iframe.item');
+      if (item && item.style.paddingBottom && parseFloat(item.style.paddingBottom) !== need && window.L && L.Opened && relayouts < 2) {
+        relayouts++;
+        window.dispatchEvent(new Event((window.E && E.resize) || 'resize')); // Bibi listens to orientationchange on touch devices
+      }
+    }
+    reserveToolbarSpace();
+    document.addEventListener('bibi:opened', function () { setTimeout(reserveToolbarSpace, 0); });
+    window.addEventListener('resize', function () { setTimeout(reserveToolbarSpace, 300); });
     updateThemeButtons(mode);
 
     // Selection popover for highlights/notes
@@ -1542,16 +1574,22 @@ import I18N from '../locales/translations.json';
       if (status) status.textContent = t('importingClean');
       var fd = new FormData();
       fd.append('epub', file);
-      fetch('sanitize-epub.php', {
+      // The CSRF token (and its session cookie) is only asked for now, when importing:
+      // simply browsing the library sets no cookie.
+      (csrfToken ? Promise.resolve() : fetch('bookshelf.php?csrf=1', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && typeof d.csrfToken === 'string') csrfToken = d.csrfToken; })
+        .catch(function () {})
+      ).then(function () { return fetch('sanitize-epub.php', {
         method: 'POST',
         headers: {
           'X-Bibi-Token': token,
           'X-CSRF-Token': csrfToken
         },
         body: fd
-      })
+      }); })
         .then(function (r) {
-          return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; });
+          return r.json().catch(function () { return { ok: false, error: (r.ok ? 'Unexpected server answer' : 'Server error') + ' (HTTP ' + r.status + ')' }; });
         })
         .then(function (res) {
           if (res && res.ok && res.book) {

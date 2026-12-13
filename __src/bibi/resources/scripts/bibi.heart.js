@@ -766,9 +766,22 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
 }).then(InitializedAs => {
     delete S['book-data'];
     delete S['book-data-mimetype'];
-    return (B.Type == 'Zine' ? X.Zine.loadZineData() : L.loadContainer().then(L.loadPackage)).then(() => E.dispatch('bibi:initialized-book')).then(() => InitializedAs);
+    return (B.Type == 'Zine' ? X.Zine.loadZineData() : L.loadContainer().then(L.checkEncryption).then(L.loadPackage)).then(() => E.dispatch('bibi:initialized-book')).then(() => InitializedAs);
 });
 
+
+// A book protected by DRM can only show unreadable characters: say so instead.
+// Font obfuscation (IDPF, Adobe) is not DRM: those books open normally.
+L.checkEncryption = (Passed) => O.openDocument({ Path: 'META-INF/encryption.xml' }).then(Doc => Doc, () => null).then(Doc => {
+    if(!Doc) return Passed;
+    const FontObfuscation = /^(http:\/\/www\.idpf\.org\/2008\/embedding|http:\/\/ns\.adobe\.com\/pdf\/enc#RC)$/;
+    const Algorithms = Array.from(Doc.getElementsByTagNameNS('*', 'EncryptionMethod')).map(Method => (Method.getAttribute('Algorithm') || '').trim());
+    if(Algorithms.some(Algorithm => !FontObfuscation.test(Algorithm))) throw new Error(O.say(
+        'Ce livre est protégé par des DRM : il ne peut être lu que dans l’application du vendeur (Adobe Digital Editions, Kobo, etc.).',
+        'This book is protected by DRM: it can only be read in the seller’s app (Adobe Digital Editions, Kobo, etc.).'
+    ));
+    return Passed;
+});
 
 L.loadContainer = () => (B.Package && B.Package.Source && B.Package.Source.Path) ? Promise.resolve(B.Package.Source.Path) : O.openDocument(B.Container.Source).then(L.loadContainer.process);
 
@@ -841,7 +854,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
                 'media-type': _Item.getAttribute('media-type')
             };
             if(!Source['id'] || !Source['href'] || (!Source['media-type'] && B.Type == 'EPUB')) return false;
-            Source.Path = O.getPath(PackageDir, Source['href']);
+            Source.Path = O.getPath(PackageDir, O.decodePath(Source['href'].split('#')[0])); // hrefs are URLs: "Chapitre%201.xhtml" is the file "Chapitre 1.xhtml"
             if(Manifest[Source.Path]) Source = Object.assign(Manifest[Source.Path], Source);
             if(!Source.Content) Source.Content = '';
             Source.Of = [];
@@ -887,6 +900,8 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
         if(B.PPD == 'rtl') SpreadBefore = 'right', SpreadAfter = 'left';
         else               SpreadBefore = 'left',  SpreadAfter = 'right';
         const SpreadsDocumentFragment = document.createDocumentFragment();
+        // A spine made only of linear="no" items would leave nothing to read: then read them all.
+        const IgnoreLinear = Array.from(byLocal(_Spine, 'itemref')).every(ItemRef => ItemRef.getAttribute('linear') == 'no');
         sML.forEach(byLocal(_Spine, 'itemref'))(ItemRef => {
             const IDRef = ItemRef.getAttribute('idref'); if(!IDRef) return false;
             const Source = Manifest[SourcePaths[IDRef]]; if(!Source) return false;
@@ -912,7 +927,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
             Item['rendition:page-spread'] = ItemRef['rendition:page-spread'] || ItemRef['page-spread'] || undefined;
             // - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
             Item.IndexInSpine = Spine.push(Item) - 1;
-            if(ItemRef.getAttribute('linear') == 'no') {
+            if(ItemRef.getAttribute('linear') == 'no' && !IgnoreLinear) {
                 Item['linear'] = 'no';
                 Item.IndexInNonLinearItems = R.NonLinearItems.push(Item) - 1;
             } else {
@@ -961,6 +976,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
                 }
             }
         });
+        if(!R.Items.length) throw new Error(O.say('Ce livre ne contient aucun chapitre lisible (sa liste de lecture est vide ou pointe vers des fichiers absents).', 'This book has no readable chapter (its reading order is empty or points to missing files).'));
         R.createSpine(SpreadsDocumentFragment);
         // --------------------------------------------------------------------------------
         B.FileDigit = String(Spine.length).length;
@@ -1112,7 +1128,7 @@ L.coordinateLinkages = (BasePath, RootElement, InNav) => {
                 A.addEventListener('click', Eve => {
                     Eve.preventDefault(); 
                     Eve.stopPropagation();
-                    window.open(A.href);
+                    window.open(A.href, '_blank', 'noopener');
                     return false;
                 });
                 continue;
@@ -1120,10 +1136,10 @@ L.coordinateLinkages = (BasePath, RootElement, InNav) => {
         }
         const HRefPath = O.getPath(BasePath.replace(/\/?([^\/]+)$/, ''), (!/^\.*\/+/.test(HRefPathInSource) ? './' : '') + (/^#/.test(HRefPathInSource) ? BasePath.replace(/^.+?([^\/]+)$/, '$1') : '') + HRefPathInSource);
         const HRefFnH = HRefPath.split('#');
-        const HRefFile = HRefFnH[0] ? HRefFnH[0] : BasePath;
+        const HRefFile = HRefFnH[0] ? O.decodePath(HRefFnH[0]) : BasePath;
         const HRefHash = HRefFnH[1] ? HRefFnH[1] : '';
         sML.forEach(R.Items)(Item => {
-            if(HRefFile == Item.AnchorPath) {
+            if(HRefFile == Item.AnchorPath || HRefFile.toLowerCase() == Item.AnchorPath.toLowerCase()) {
                 A.setAttribute('data-bibi-original-href', HRefPathInSource);
                 A.setAttribute(HRefAttribute, B.Path + '/' + HRefPath);
                 A.InNav = InNav;
@@ -1257,7 +1273,11 @@ L.loadItem = (Item, Opt = {}) => {
                 ItemSource.Content.split('<bibi:boundary/>')
             )
         : Item.Skipped = true && Promise.resolve([])
-    ).then(ItemSourceContent => new Promise(resolve => {
+    ).catch(Err => {
+        if(Item.IsPlaceholder) return Promise.reject(Err);
+        O.log(`Item Not Loaded: "${ Item.Source.Path }"`, '<e/>');
+        return ['', `<p class="bibi-unloadable-item" style="margin:2em 0;font-style:italic;opacity:.75">${ /^fr/i.test(O.Language || navigator.language || '') ? 'Ce passage du livre n’a pas pu être chargé.' : 'This part of the book could not be loaded.' }</p>`];
+    }).then(ItemSourceContent => new Promise(resolve => {
         const DefaultStyleID = 'bibi-default-style';
         if(!Item.ContentURL) {
             let HTML = typeof ItemSourceContent == 'string' ? ItemSourceContent : [`<!DOCTYPE html>`,
@@ -5549,6 +5569,24 @@ O.decodeText = (Buf) => {
     return Text;
 };
 
+O.say = (Fr, En) => /^fr/i.test(document.documentElement.lang || navigator.language || '') ? Fr : En; // the page language is the reader's UI language
+
+O.decodePath = (Path) => { try { return decodeURIComponent(Path); } catch(Err) { return Path; } };
+
+// File names in the book that differ only in letter case from the reference ("Text/Ch2.xhtml" for "text/ch2.xhtml"),
+// a common mistake in books made on Windows or macOS, whose file systems ignore case.
+O.findFileIgnoringCase = (Path) => {
+    const Lower = Path.toLowerCase();
+    if(B.ExtractionPolicy == 'at-once') {
+        for(const Key in B.Package.Manifest) if(Key != Path && Key.toLowerCase() == Lower && B.Package.Manifest[Key].Content) return Promise.resolve(Key);
+        return Promise.resolve(null);
+    }
+    if(B.ExtractionPolicy == 'on-the-fly' && O.RangeLoader && O.RangeLoader.getEntryNames) {
+        return O.RangeLoader.getEntryNames().then(Names => Names.find(Name => Name != Path && Name.toLowerCase() == Lower) || null).catch(() => null);
+    }
+    return Promise.resolve(null);
+};
+
 O.extract = (Source) => {
     Source = O.src(Source);
     if(Source.Retlieving) return Source.Retlieving;
@@ -5618,7 +5656,17 @@ O.file = (Source, Opt = {}) => new Promise((resolve, reject) => {
             case 'on-the-fly': return O.extract(Source);
             case 'at-once':    return Promise.reject(`File Not Included: "${ Source.Path }"`);
         }
-    })().then(Source => {
+    })().catch(Err => O.findFileIgnoringCase(Source.Path).then(Found => {
+        if(!Found) return Promise.reject(Err);
+        const Twin = B.Package.Manifest[Found];
+        if(Twin && Twin.Content) { Source.DataType = Twin.DataType; Source.Content = Twin.Content; return Source; }
+        return O.RangeLoader.getBuffer(Found).then(ABuf => {
+            if(O.isBin(Source)) Source.DataType = 'Blob', Source.Content = new Blob([ABuf], { type: Source['media-type'] });
+            else                Source.DataType = 'Text', Source.Content = O.decodeText(ABuf);
+            Source.Retlieved = true;
+            return Source;
+        });
+    })).then(Source => {
         if(typeof Opt.initialize == 'function') Opt.initialize(Source);
         return (Opt.Preprocess && !Source.Preprocessed) ? O.preprocess(Source) : Source;
     }).then(Source => {
@@ -5684,12 +5732,16 @@ O.preprocess = (Source) => {
             Reses.forEach(Res => {
                 const ResPathInSource = Res.replace(ResRE, ResolveRule.PathRef);
                 const ResPaths = O.getPath(FileDir, (!/^(\.*\/+|#)/.test(ResPathInSource) ? './' : '') + ResPathInSource).split('#');
+                ResPaths[0] = O.decodePath(ResPaths[0]);
                 if(!ExtRE.test(ResPaths[0])) return;
                 const Resource = O.src({ Path: ResPaths[0] });
                 Resources.push(Resource);
                 Promises.push(O.file(Resource, { Preprocess: true, URI: true }).then(ChildSource => {
                     ResPaths[0] = ChildSource.URI;
                     Source.Content = Source.Content.replace(Res, Res.replace(ResPathInSource, ResPaths.join('#')));
+                }).catch(() => {
+                    // A missing image or stylesheet only loses itself: the chapter still opens (it used to hang the whole book).
+                    O.log(`Resource Not Found: "${ ResPaths[0] }"`, '<e/>');
                 }));
             });
         }));

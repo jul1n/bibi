@@ -53,7 +53,7 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
   * **Lecture à voix haute** (`bibi-tts.js`, chargé à la demande) : voix de l'appareil classées par qualité, surlignage de la phrase lue, pages qui tournent seules, lecteur déplaçable, réduit ou plein écran.
 * **PWA 100 % hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** :
   * Installation sur mobile/desktop (icônes 192px et 512px, guide iOS intégré).
-  * Service Worker (`bibi-reader-v28`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
+  * Service Worker (`bibi-reader-v29`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
 * **Import & nettoyage d'EPUB côté serveur (`bibi/sanitize-epub.php`)** :
   * Reconditionnement conforme à la spécification EPUB (`mimetype` non compressé en première entrée), suppression des fichiers non référencés par le manifeste OPF, nettoyage DOM des contenus HTML/XHTML/SVG/CSS et réencodage GD des images.
 

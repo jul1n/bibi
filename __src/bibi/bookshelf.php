@@ -59,6 +59,8 @@ function getCsrfToken(bool $isHttps): string {
 }
 
 function safeLoadXml(string $xml) {
+    // A DOCTYPE naming only an external DTD (old EPUB 2 / OEB) is harmless; internal subsets and ENTITY stay refused.
+    $xml = (string) preg_replace('/<!DOCTYPE\s[^>\[]*>/i', '', $xml);
     if ($xml === '' || preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $xml)) {
         return false;
     }
@@ -183,6 +185,22 @@ function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $ca
         $fullCover = ($opfDir === '.' || $opfDir === '') ? $coverHref : $opfDir . '/' . $coverHref;
         $fullCover = preg_replace('#^\./#', '', $fullCover);
         $raw = $readEntry($fullCover, $coverHref);
+        if (is_string($raw) && preg_match('/^\s*(?:<\?xml[^>]*>\s*)?(?:<!--.*?-->\s*)*<svg\b/is', substr($raw, 0, 4096))) {
+            // An SVG cover cannot be turned into a thumbnail by GD, but it usually wraps a bitmap: <image xlink:href="cover.jpg"/>.
+            $raw = preg_match('/<image\b[^>]*?\b(?:xlink:)?href\s*=\s*["\']([^"\'#]+\.(?:jpe?g|png|gif|webp))["\']/i', $raw, $m)
+                ? (function () use ($m, $fullCover, $readEntry) {
+                    $dir = dirname($fullCover);
+                    $inner = ($dir === '.' || $dir === '') ? urldecode($m[1]) : $dir . '/' . urldecode($m[1]);
+                    $parts = [];
+                    foreach (explode('/', $inner) as $seg) {
+                        if ($seg === '' || $seg === '.') continue;
+                        if ($seg === '..') { array_pop($parts); continue; }
+                        $parts[] = $seg;
+                    }
+                    return $readEntry(implode('/', $parts), basename($m[1]));
+                })()
+                : false;
+        }
         if (is_string($raw) && strlen($raw) > 100 && strlen($raw) <= 20 * 1024 * 1024) {
             $coverFile = $hash . '.jpg';
             if (saveThumbnail($raw, $cacheDir . '/' . $coverFile)) {
@@ -389,5 +407,6 @@ $uploadEnabled = getConfiguredUploadToken() !== '';
 echo json_encode([
     'books' => $books,
     'uploadEnabled' => $uploadEnabled,
-    'csrfToken' => $uploadEnabled ? getCsrfToken($isHttps) : '',
+    // Only when importing (?csrf=1): a plain visit to the library gets no session cookie.
+    'csrfToken' => ($uploadEnabled && isset($_GET['csrf'])) ? getCsrfToken($isHttps) : '',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

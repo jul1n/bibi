@@ -3,6 +3,23 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+@ini_set('display_errors', '0'); // a PHP error page would reveal server paths and break the JSON answer
+@set_time_limit(120);             // large books: allowed where the host permits it
+$GLOBALS['bibiTmpOut'] = null;
+register_shutdown_function(static function (): void {
+    $err = error_get_last();
+    if (!$err || !in_array($err['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR, E_RECOVERABLE_ERROR], true)) return;
+    // The half-built archive would otherwise be written out by ZipArchive's destructor, after this function.
+    $zip = $GLOBALS['outZip'] ?? null;
+    if ($zip instanceof ZipArchive) { @$zip->unchangeAll(); @$zip->close(); }
+    if (!empty($GLOBALS['bibiTmpOut']) && is_file($GLOBALS['bibiTmpOut'])) @unlink($GLOBALS['bibiTmpOut']);
+    $what = stripos((string) $err['message'], 'memory') !== false ? 'memory' : (stripos((string) $err['message'], 'execution time') !== false ? 'time' : 'error');
+    $msg = $what === 'memory' ? 'EPUB too large to clean on this server (memory limit)'
+        : ($what === 'time' ? 'EPUB too long to clean on this server (time limit)' : 'Server error while cleaning the EPUB');
+    if (function_exists('writeImportLog')) @writeImportLog('REFUSÉ   ' . ($GLOBALS['bibiLog']['source'] ?? '') . ' : ' . $msg . (!empty($GLOBALS['bibiLog']['entry']) ? ' (fichier ' . $GLOBALS['bibiLog']['entry'] . ')' : ''));
+    if (!headers_sent()) { http_response_code(500); header('Content-Type: application/json; charset=utf-8'); }
+    echo json_encode(['ok' => false, 'error' => $msg], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+});
 
 const BIBI_MAX_UPLOAD_BYTES = 10485760;        // 10 MiB (keep in step with .user.ini / .htaccess and bibi-enhancements.js)
 const BIBI_MAX_ZIP_ENTRIES = 5000;
@@ -74,6 +91,9 @@ function getConfiguredUploadToken(): string {
 }
 
 function safeLoadXml(string $xml) {
+    // A DOCTYPE that only names an external DTD (old EPUB 2 / OEB packages) is harmless: drop it.
+    // One with an internal subset or any ENTITY declaration is still refused (XXE, billion laughs).
+    $xml = (string) preg_replace('/<!DOCTYPE\s[^>\[]*>/i', '', $xml);
     if ($xml === '' || preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $xml)) {
         return false;
     }
@@ -188,7 +208,10 @@ if ($tmpIn === '' || !is_uploaded_file($tmpIn)) {
 }
 
 $origSize = (int) @filesize($tmpIn);
-if ($origSize <= 0 || $origSize > BIBI_MAX_UPLOAD_BYTES) {
+if ($origSize <= 0) {
+    failJson(400, 'Empty file');
+}
+if ($origSize > BIBI_MAX_UPLOAD_BYTES) {
     failJson(413, 'File too large (max 10 MB)');
 }
 
@@ -205,16 +228,31 @@ if (!$bookshelfDir || !is_dir($bookshelfDir) || !is_writable($bookshelfDir)) {
     failJson(500, 'Bookshelf directory not writable: give the web server write access to bibi-bookshelf/');
 }
 
-$origName = basename((string) ($_FILES['epub']['name'] ?? 'book.epub'));
-$base = preg_replace('/\.epub$/i', '', $origName);
-$safeBase = preg_replace('/[^a-zA-Z0-9._-]+/', '-', (string) $base);
-$safeBase = trim((string) $safeBase, '.-');
-if ($safeBase === '') $safeBase = 'book-' . date('Ymd-His');
-$destName = $safeBase . '.epub';
-$destPath = $bookshelfDir . DIRECTORY_SEPARATOR . $destName;
-if (file_exists($destPath)) {
-    $destName = $safeBase . '-' . substr((string) sha1_file($tmpIn), 0, 6) . '.epub';
-    $destPath = $bookshelfDir . DIRECTORY_SEPARATOR . $destName;
+$origName = basename(str_replace('\\', '/', (string) ($_FILES['epub']['name'] ?? 'book.epub')));
+
+/** ASCII file-name part: "Été à Tōkyō" -> "Ete-a-Tokyo", Chinese or Japanese -> pinyin / romaji where intl is available. */
+function slugify(string $text): string {
+    $text = trim($text);
+    if ($text === '') return '';
+    if (class_exists('Transliterator')) {
+        $tr = Transliterator::create('Any-Latin; Latin-ASCII');
+        if ($tr) { $out = $tr->transliterate($text); if (is_string($out)) $text = $out; }
+    } else {
+        // Without intl: common Latin letters by hand (iconv's transliteration differs between systems).
+        $text = strtr($text, [
+            'à'=>'a','â'=>'a','ä'=>'a','á'=>'a','ã'=>'a','å'=>'a','ā'=>'a','À'=>'A','Â'=>'A','Ä'=>'A','Á'=>'A','Ã'=>'A','Å'=>'A',
+            'ç'=>'c','Ç'=>'C','č'=>'c','Č'=>'C','ć'=>'c','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','ē'=>'e','ę'=>'e','ě'=>'e',
+            'É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ī'=>'i','Í'=>'I','Ì'=>'I','Î'=>'I','Ï'=>'I',
+            'ñ'=>'n','Ñ'=>'N','ń'=>'n','ó'=>'o','ò'=>'o','ô'=>'o','ö'=>'o','õ'=>'o','ø'=>'o','ō'=>'o','Ó'=>'O','Ò'=>'O','Ô'=>'O','Ö'=>'O','Õ'=>'O','Ø'=>'O',
+            'ú'=>'u','ù'=>'u','û'=>'u','ü'=>'u','ū'=>'u','Ú'=>'U','Ù'=>'U','Û'=>'U','Ü'=>'U','ý'=>'y','ÿ'=>'y','Ý'=>'Y',
+            'œ'=>'oe','Œ'=>'OE','æ'=>'ae','Æ'=>'AE','ß'=>'ss','ł'=>'l','Ł'=>'L','š'=>'s','Š'=>'S','ž'=>'z','Ž'=>'Z','ř'=>'r','ś'=>'s','ź'=>'z','ż'=>'z',
+            '’'=>'-',"'"=>'-',
+        ]);
+    }
+    $text = (string) preg_replace('/[^a-zA-Z0-9._-]+/', '-', $text);
+    $text = trim((string) preg_replace('/-{2,}/', '-', $text), '.-');
+    if (strlen($text) > 100) $text = rtrim(substr($text, 0, 100), '.-'); // file systems stop at 255 bytes
+    return $text;
 }
 
 $inZip = new ZipArchive();
@@ -290,6 +328,20 @@ if ($manifestItems) {
         $allowedManifest[$key] = true;
         $manifestTypes[$key] = strtolower(trim((string) $item['media-type']));
     }
+}
+
+$safeBase = slugify((string) preg_replace('/\.epub$/i', '', $origName));
+if (preg_match_all('/[a-zA-Z0-9]/', $safeBase) < 3) {
+    // Nothing readable left from the file name (e.g. only Japanese characters without intl): use the title.
+    $titleNode = $opf->xpath('/*[local-name()="package"]/*[local-name()="metadata"]/*[local-name()="title"]');
+    $fromTitle = $titleNode ? slugify((string) $titleNode[0]) : '';
+    $safeBase = preg_match_all('/[a-zA-Z0-9]/', $fromTitle) >= 3 ? $fromTitle : 'livre-' . date('Ymd-His');
+}
+$destName = $safeBase . '.epub';
+$destPath = $bookshelfDir . DIRECTORY_SEPARATOR . $destName;
+if (file_exists($destPath)) {
+    $destName = $safeBase . '-' . substr((string) sha1_file($tmpIn), 0, 6) . '.epub';
+    $destPath = $bookshelfDir . DIRECTORY_SEPARATOR . $destName;
 }
 
 /** Files allowed under META-INF/ by the EPUB OCF specification. Anything else there is dropped. */
@@ -442,11 +494,38 @@ function isDangerousUri(string $value, bool $allowSafeDataImage = false): bool {
     return false;
 }
 
+/**
+ * CSS escapes can hide a keyword from the filters ("@\\69mport", "u\\72l(", "beh\\61vior").
+ * Outside strings, escapes that stand for a letter, digit, "-" or "_" are written out plainly first;
+ * other escapes (quotes, symbols) are left as they are.
+ */
+function cssUnescapeIdentifiers(string $css): string {
+    $parts = preg_split('/("(?:[^"\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\n]|\\\\.)*\')/s', $css, -1, PREG_SPLIT_DELIM_CAPTURE);
+    if (!is_array($parts)) return $css;
+    foreach ($parts as $i => $part) {
+        if ($i % 2 === 1) continue; // a string literal
+        $parts[$i] = (string) preg_replace_callback('/\\\\(?:([0-9a-fA-F]{1,6})\s?|([^\n0-9a-fA-F]))/', static function ($m) {
+            $ch = (isset($m[2]) && $m[2] !== '') ? $m[2] : (function_exists('mb_chr') ? (string) mb_chr((int) hexdec($m[1]), 'UTF-8') : '');
+            return preg_match('/^[A-Za-z0-9_-]$/', $ch) ? $ch : $m[0];
+        }, $part);
+    }
+    return implode('', $parts);
+}
+
+/** True when an inline style="" value could load something from outside or run code. */
+function isDangerousCss(string $css): bool {
+    $css = cssUnescapeIdentifiers($css);
+    return (bool) preg_match('/(?:expression\s*\(|javascript\s*:|@import|behavior\s*:|-moz-binding|url\s*\(\s*[\'"]?\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?!image\/(?:png|jpe?g|gif|webp)))|image-set\s*\([^)]*(?:https?:|\/\/))/i', $css);
+}
+
 function sanitizeCssContent(string $css): string {
     $css = stripStegoChars($css);
+    $css = cssUnescapeIdentifiers($css);
     $css = (string) preg_replace('/@import\s+[^;]+;?/i', '', $css);
     $css = (string) preg_replace('/expression\s*\([^)]*\)/i', '', $css);
+    $css = (string) preg_replace('/(?:behavior|-moz-binding)\s*:[^;}]*;?/i', '', $css);
     $css = (string) preg_replace('/url\s*\(\s*[\'"]?\s*(?:https?:|\/\/|javascript:|vbscript:|data:(?!image\/(?:png|jpe?g|gif|webp)))[^)]*\)/i', 'none', $css);
+    $css = (string) preg_replace('/(?:-webkit-)?image-set\s*\([^)]*(?:https?:|\/\/)[^)]*\)/i', 'none', $css);
     return $css;
 }
 
@@ -506,6 +585,12 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
             $toRemove[] = $child;
             continue;
         }
+        if ($child instanceof DOMCdataSection) {
+            // <![CDATA[ x> <img onerror=…> ]]> is text for libxml, but a real <img> for an HTML parser.
+            logChange('section CDATA (convertie en texte)');
+            $toRemove[] = [$child, $child->ownerDocument->createTextNode($child->data)];
+            continue;
+        }
         if ($child instanceof DOMElement) {
             $tag = strtolower($child->localName ?? $child->tagName);
             if (isset($blockedTags[$tag]) || ($htmlMode && isset($htmlOnlyBlockedTags[$tag]))) {
@@ -550,7 +635,7 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
                         $attrsToRemove[] = $attr->nodeName;
                     } elseif (isset($uriAttrs[$aname]) && isDangerousUri($aval, $uriAttrs[$aname])) {
                         $attrsToRemove[] = $attr->nodeName;
-                    } elseif ($aname === 'style' && preg_match('/(?:expression\s*\(|javascript\s*:|@import|url\s*\(\s*[\'"]?\s*(?:https?:|\/\/|javascript:|data:(?!image\/(?:png|jpe?g|gif|webp))))/i', $aval)) {
+                    } elseif ($aname === 'style' && isDangerousCss($aval)) {
                         $attrsToRemove[] = $attr->nodeName;
                     }
                 }
@@ -563,7 +648,9 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
         }
     }
     foreach ($toRemove as $rm) {
-        if ($rm->parentNode) {
+        if (is_array($rm)) { // [node, replacement]
+            if ($rm[0]->parentNode) $rm[0]->parentNode->replaceChild($rm[1], $rm[0]);
+        } elseif ($rm->parentNode) {
             $rm->parentNode->removeChild($rm);
         }
     }
@@ -595,11 +682,18 @@ function sanitizeMarkupContent(string $raw, bool $isXml): ?string {
     $loaded = false;
     if ($isXml) {
         $cleanInput = htmlEntitiesToNumeric($cleanInput);
-        $loaded = @$dom->loadXML($cleanInput, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $loaded = @$dom->loadXML($cleanInput, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_PARSEHUGE);
     }
     if (!$loaded) {
-        $loaded = @$dom->loadHTML('<?xml encoding="utf-8" ?>' . $cleanInput, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $loaded = @$dom->loadHTML('<?xml encoding="utf-8" ?>' . $cleanInput, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_PARSEHUGE);
         $isXml = false;
+        // The HTML parser silently drops what it cannot place (e.g. beyond its nesting limit):
+        // refuse rather than publish a chapter that lost its text.
+        if ($loaded) {
+            $before = strlen(trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags((string) preg_replace('/<(script|style)\b.*?<\/\1>/is', '', $cleanInput)), ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
+            $after = strlen(trim((string) preg_replace('/\s+/', ' ', (string) $dom->textContent)));
+            if ($before >= 20 && $after < $before * 0.5) $loaded = false;
+        }
     }
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
@@ -609,10 +703,13 @@ function sanitizeMarkupContent(string $raw, bool $isXml): ?string {
     }
 
     sanitizeDomTree($dom, !$isXml);
+    // Serializing the root element, not the document: DOMDocument::saveXML() of a whole large
+    // document is quadratic (19 MB took 30 s, against 0.06 s this way).
+    $root = $dom->documentElement;
     if ($isXml) {
-        $out = $dom->saveXML();
+        $out = $root ? "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" . $dom->saveXML($root) . "\n" : $dom->saveXML();
     } else {
-        $out = $dom->saveHTML();
+        $out = $root ? "<!DOCTYPE html>\n" . $dom->saveHTML($root) . "\n" : $dom->saveHTML();
         if (is_string($out)) {
             $out = str_replace('<?xml encoding="utf-8" ?>', '', $out);
         }
@@ -637,7 +734,7 @@ function sanitizeStructuralXml(string $raw): ?string {
     $dom = new DOMDocument();
     $dom->resolveExternals = false;
     $dom->substituteEntities = false;
-    $loaded = @$dom->loadXML($raw, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+    $loaded = @$dom->loadXML($raw, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_PARSEHUGE);
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
     if (!$loaded) return null;
@@ -668,7 +765,7 @@ function sanitizeStructuralXml(string $raw): ?string {
     foreach ($toRemove as $n) {
         if ($n->parentNode) $n->parentNode->removeChild($n);
     }
-    $out = $dom->saveXML();
+    $out = $dom->documentElement ? "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" . $dom->saveXML($dom->documentElement) . "\n" : $dom->saveXML();
     return is_string($out) && $out !== '' ? $out : null;
 }
 
@@ -711,6 +808,7 @@ function reencodeImage(string $raw): string {
 }
 
 $tmpOut = tempnam(sys_get_temp_dir(), 'bibisan_');
+$GLOBALS['bibiTmpOut'] = $tmpOut;
 if ($tmpOut === false) {
     $inZip->close();
     failJson(500, 'Cannot create temporary archive');
@@ -808,7 +906,7 @@ for ($i = 0; $i < $inZip->numFiles; $i++) {
         $inZip->close();
         $outZip->close();
         @unlink($tmpOut);
-        failJson(422, 'Cannot sanitize EPUB entry: ' . substr($norm, 0, 200));
+        failJson(422, 'Cannot clean this file of the EPUB (malformed or too deeply nested): ' . substr($norm, 0, 200));
     }
     $data = $clean;
 
