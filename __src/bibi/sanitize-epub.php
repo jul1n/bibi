@@ -618,30 +618,30 @@ function sanitizeDomTree(DOMNode $node, bool $htmlMode = false): void {
                 $child->textContent = str_replace('<', '', $text);
                 if ($tag === 'style') continue;
             }
-            if ($tag === 'use') {
-                foreach (['href', 'xlink:href'] as $uAttr) {
-                    if ($child->hasAttribute($uAttr) && preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', trim($child->getAttribute($uAttr)))) {
-                        logChange('<use> lien externe');
-                        $child->removeAttribute($uAttr);
-                    }
-                }
-            }
             if ($child->hasAttributes()) {
                 $attrsToRemove = [];
                 foreach ($child->attributes as $attr) {
                     $aname = strtolower($attr->nodeName);
+                    // Judge by the local name, not the written prefix: xl:href or x:href bound to the
+                    // XLink namespace is the same link as xlink:href.
+                    $local = strtolower((string) ($attr->localName ?? $aname));
+                    if (($colon = strrpos($local, ':')) !== false) $local = substr($local, $colon + 1);
+                    $uriKey = isset($uriAttrs[$aname]) ? $aname : $local;
                     $aval = (string) $attr->nodeValue;
-                    if (strpos($aname, 'on') === 0) {
-                        $attrsToRemove[] = $attr->nodeName;
-                    } elseif (isset($uriAttrs[$aname]) && isDangerousUri($aval, $uriAttrs[$aname])) {
-                        $attrsToRemove[] = $attr->nodeName;
-                    } elseif ($aname === 'style' && isDangerousCss($aval)) {
-                        $attrsToRemove[] = $attr->nodeName;
+                    if (strpos($aname, 'on') === 0 || strpos($local, 'on') === 0) {
+                        $attrsToRemove[] = $attr;
+                    } elseif (isset($uriAttrs[$uriKey]) && isDangerousUri($aval, $uriAttrs[$uriKey])) {
+                        $attrsToRemove[] = $attr;
+                    } elseif ($tag === 'use' && $local === 'href' && preg_match('#^(?:[a-z][a-z0-9+.-]*:|//)#i', trim($aval))) {
+                        logChange('<use> lien externe');
+                        $attrsToRemove[] = $attr;
+                    } elseif ($local === 'style' && isDangerousCss($aval)) {
+                        $attrsToRemove[] = $attr;
                     }
                 }
                 foreach ($attrsToRemove as $rmAttr) {
-                    logChange('attribut ' . strtolower($rmAttr));
-                    $child->removeAttribute($rmAttr);
+                    logChange('attribut ' . strtolower($rmAttr->nodeName));
+                    $child->removeAttributeNode($rmAttr);
                 }
             }
             sanitizeDomTree($child, $htmlMode);
@@ -758,9 +758,9 @@ function sanitizeStructuralXml(string $raw): ?string {
         }
         $attrs = [];
         foreach ($el->attributes as $attr) {
-            if (stripos($attr->nodeName, 'on') === 0) $attrs[] = $attr->nodeName;
+            if (stripos($attr->nodeName, 'on') === 0 || stripos((string) $attr->localName, 'on') === 0) $attrs[] = $attr;
         }
-        foreach ($attrs as $a) { logChange('attribut ' . strtolower($a)); $el->removeAttribute($a); }
+        foreach ($attrs as $a) { logChange('attribut ' . strtolower($a->nodeName)); $el->removeAttributeNode($a); }
     }
     foreach ($toRemove as $n) {
         if ($n->parentNode) $n->parentNode->removeChild($n);
