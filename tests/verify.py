@@ -269,6 +269,12 @@ def main() -> int:
           (DIST / "bibi" / "extensions" / "extractor" / "at-once.js").stat().st_size < 15000,
           f"{(DIST / 'bibi' / 'extensions' / 'extractor' / 'at-once.js').stat().st_size} B")
 
+    manifest_data = json.loads((DIST / "bibi" / "manifest.webmanifest").read_text(encoding="utf-8"))
+    shortcuts = manifest_data.get("shortcuts") or []
+    check("manifest.webmanifest declares valid PWA shortcuts",
+          isinstance(shortcuts, list) and len(shortcuts) >= 3 and all(s.get("name") and s.get("url") for s in shortcuts),
+          f"{len(shortcuts)} shortcuts")
+
     node_bin = shutil.which("node")
     if node_bin:
         js_files = sorted((DIST / "bibi").rglob("*.js"))

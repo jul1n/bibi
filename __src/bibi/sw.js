@@ -1,6 +1,6 @@
 // Bump together with "bibi-enhancements.js?v=" (in index.html and SHELL_ASSETS below) at every deploy
 // so the old cache is purged; versioned "?v=" requests also bypass stale cache entries online.
-const CACHE_NAME = 'bibi-reader-v33';
+const CACHE_NAME = 'bibi-reader-v35';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
 // origin's storage quota is shared. Books can also be pinned/unpinned explicitly
 // from the library UI.
@@ -25,7 +25,7 @@ const SHELL_ASSETS = [
   './resources/fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2',
   './wardrobe/everyday/bibi.dress.css',
   './resources/scripts/bibi.js',
-  './resources/scripts/bibi-enhancements.js?v=33',
+  './resources/scripts/bibi-enhancements.js?v=35',
   './presets/default.js',
   './extensions/sanitizer.js',
   './extensions/extractor/at-once.js',

@@ -22,5 +22,59 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Reprendre la lecture",
+      "short_name": "Reprendre",
+      "description": "Ouvrir directement le dernier livre lu",
+      "url": "./?resume=1",
+      "icons": [
+        {
+          "src": "resources/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Reprendre l’écoute audio",
+      "short_name": "Audio",
+      "description": "Reprendre la lecture à voix haute là où elle s’est arrêtée",
+      "url": "./?resume=audio",
+      "icons": [
+        {
+          "src": "resources/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Livres hors-ligne",
+      "short_name": "Hors-ligne",
+      "description": "Afficher les livres enregistrés sur cet appareil",
+      "url": "./?filter=offline",
+      "icons": [
+        {
+          "src": "resources/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "En cours de lecture",
+      "short_name": "En cours",
+      "description": "Afficher les livres commencés",
+      "url": "./?filter=reading",
+      "icons": [
+        {
+          "src": "resources/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

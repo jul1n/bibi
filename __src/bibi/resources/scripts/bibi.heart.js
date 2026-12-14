@@ -2683,6 +2683,8 @@ I.PageObserver = { create: () => {
         PageObserver.updateCurrent();
         PageObserver.observeCurrent();
         PageObserver.observePageMove();
+        O.prefetchAhead();
+        E.add(['bibi:flipped', 'bibi:changed-intersection'], () => O.prefetchAhead());
     });
     E.dispatch('bibi:created-page-observer');
 }};
@@ -3384,11 +3386,11 @@ I.EdgeObserver = { create: () => {
                     if(EdgeObserver.HoveringHTML) EdgeObserver.HoveringHTML.removeAttribute('data-bibi-cursor'), EdgeObserver.HoveringHTML = null;
                 }
             });
-            sML.forEach(O.Body.querySelectorAll('img'))(Img => Img.addEventListener(E['pointerdown'], O.preventDefault));
+            sML.forEach(O.Body.querySelectorAll('img'))(Img => Img.addEventListener('dragstart', O.preventDefault));
         }
     });
     if(!O.TouchOS) {
-        E.add('bibi:loaded-item', Item => sML.forEach(Item.Body.querySelectorAll('img'))(Img => Img.addEventListener(E['pointerdown'], O.preventDefault)));
+        E.add('bibi:loaded-item', Item => sML.forEach(Item.Body.querySelectorAll('img'))(Img => Img.addEventListener('dragstart', O.preventDefault)));
     }
     E.dispatch('bibi:created-edge-observer');
 }};
@@ -5524,6 +5526,49 @@ O.src = (Source) => {
 
 
 O.RangeLoader = null;
+
+// Silently warms the worker cache for the next 1–2 spine items (and their inline images) in on-the-fly streaming.
+O._prefetched = new Set();
+O._prefetchTimer = null;
+O.prefetchAhead = () => {
+    if(B.ExtractionPolicy != 'on-the-fly' || !O.RangeLoader || !R.Items || R.Items.length < 2) return;
+    clearTimeout(O._prefetchTimer);
+    const run = () => {
+        if(!O.RangeLoader || !R.Items) return;
+        const CurPage = I.PageObserver && I.PageObserver.Current && I.PageObserver.Current.Pages && I.PageObserver.Current.Pages[0];
+        const CurIdx = (CurPage && CurPage.Item && typeof CurPage.Item.Index == 'number') ? CurPage.Item.Index : 0;
+        const Dir = (I.ScrollObserver && I.ScrollObserver.History && I.ScrollObserver.History.length > 1 && I.ScrollObserver.History[1] * C.L_AXIS_D > I.ScrollObserver.History[0] * C.L_AXIS_D) ? -1 : 1;
+        const warmEntry = (EntryPath) => {
+            if(!EntryPath || O._prefetched.has(EntryPath)) return Promise.resolve(null);
+            O._prefetched.add(EntryPath);
+            return O.RangeLoader.getBuffer(EntryPath).catch(() => { O._prefetched.delete(EntryPath); return null; });
+        };
+        [1, 2].forEach(Step => {
+            const Target = R.Items[CurIdx + Step * Dir];
+            if(!Target || !Target.Source || !Target.Source.Path) return;
+            if(Target.Source.Retlieved || Target.Source.Content || Target.Source.URI || Target.Source.Retlieving) return;
+            const Path = Target.Source.Path;
+            warmEntry(Path).then(ABuf => {
+                if(!ABuf || O.isBin(Target.Source)) return;
+                const Text = O.decodeText(ABuf);
+                const DirPath = Path.replace(/\/?[^\/]+$/, '');
+                const Re = /(?:src|xlink:href|href)\s*=\s*["']([^"'#?]+\.(?:jpe?g|png|webp|gif|svg))["']/gi;
+                let Match, Count = 0;
+                while((Match = Re.exec(Text)) && Count < 3) {
+                    const Raw = Match[1];
+                    if(/^(?:[a-z]+:|\/\/)/i.test(Raw)) continue;
+                    const Resolved = O.decodePath(O.getPath(DirPath, (!/^(\.*\/+)/.test(Raw) ? './' : '') + Raw));
+                    warmEntry(Resolved);
+                    Count++;
+                }
+            });
+        });
+    };
+    O._prefetchTimer = setTimeout(() => {
+        if(typeof requestIdleCallback == 'function') requestIdleCallback(run, { timeout: 600 });
+        else run();
+    }, 150);
+};
 
 O.cancelExtraction = (Source) => {
     if(Source.Resources) Source.Resources.forEach(Res => Res.Retlieved ? Promise.resolve() : O.RangeLoader.abort(Res.Path));
