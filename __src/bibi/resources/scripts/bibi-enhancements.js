@@ -3659,15 +3659,11 @@ import I18N from '../locales/translations.json';
 
               var aBody = document.createElement('div');
               aBody.className = 'bibi-audio-body';
-              var aMeta = document.createElement('div');
-              aMeta.className = 'bibi-audio-kicker';
               var aPct = (typeof savedAudio.pct === 'number' && savedAudio.pct > 0) ? savedAudio.pct : getBookProgress(matchedAudio.name);
-              aMeta.textContent = '🔊 ' + t('audioWidgetTitle') + (aPct > 0 ? ' · ' + aPct + '%' : '');
               var aTitle = document.createElement('a');
               aTitle.className = 'bibi-audio-title';
               aTitle.href = '?book=' + encodeURIComponent(matchedAudio.name);
-              aTitle.textContent = displayTitle(matchedAudio);
-              aBody.appendChild(aMeta);
+              aTitle.textContent = '🔊 ' + displayTitle(matchedAudio) + (aPct > 0 ? ' · ' + aPct + '%' : '');
               aBody.appendChild(aTitle);
               if (savedAudio.text) {
                 var aQuote = document.createElement('div');
@@ -3682,7 +3678,9 @@ import I18N from '../locales/translations.json';
               var aGo = document.createElement('a');
               aGo.className = 'bibi-lib-btn bibi-modal-primary bibi-audio-resume-btn';
               aGo.href = '?book=' + encodeURIComponent(matchedAudio.name) + '&tts=full';
-              aGo.textContent = '▶ ' + t('resumeAudio');
+              aGo.textContent = '▶';
+              aGo.setAttribute('aria-label', t('resumeAudio') + ' — ' + displayTitle(matchedAudio));
+              aGo.title = t('resumeAudio');
               var aClr = document.createElement('button');
               aClr.type = 'button';
               aClr.className = 'bibi-lib-btn bibi-audio-clear-btn';

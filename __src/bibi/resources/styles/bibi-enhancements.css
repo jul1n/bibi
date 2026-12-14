@@ -600,8 +600,8 @@ html.bibi-standalone .bibi-card-menu-btn {
 .bibi-audio-widget {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 12px;
+  gap: 8px;
+  padding: 8px 11px;
   background: var(--bibi-surface);
   border: 1px solid var(--bibi-border);
   border-left: 3px solid var(--bibi-accent);
@@ -652,29 +652,28 @@ html.bibi-standalone .bibi-card-menu-btn {
   text-decoration: underline;
 }
 .bibi-audio-quote {
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-style: italic;
   color: var(--bibi-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  white-space: nowrap;
   overflow: hidden;
-  line-height: 1.35;
+  text-overflow: ellipsis;
+  line-height: 1.3;
 }
 .bibi-audio-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 0 0 auto;
 }
-.bibi-audio-resume-btn {
-  text-decoration: none;
-  font-weight: 600;
-  white-space: nowrap;
-}
+.bibi-audio-resume-btn,
 .bibi-audio-clear-btn {
   min-width: 34px;
-  padding: 6px 9px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 700;
 }
 
 /* Book context menu / action sheet (long-press, right-click, ⋮) */
