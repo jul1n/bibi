@@ -38,5 +38,10 @@ self.onmessage = (event) => {
     } else if (type === MessageType.ABORT_DATA) {
         const handler = dataHandlers[payload];
         if (handler) handler.abort.abort();
+    } else if (type === MessageType.LOAD_ALL) {
+        prepare.then((archive) => archive.loadAll(payload)).then(
+            (loaded) => self.postMessage({ type, payload: loaded, meta }),
+            (error) => self.postMessage(errorMessage(type, error, meta))
+        );
     }
 };

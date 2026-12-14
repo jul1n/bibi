@@ -8,7 +8,7 @@ const LANE_MULTIPLY = 4;
 
 class WorkerWrapper {
     constructor(params) {
-        this.resolvers = { init: createResolver(), getData: {} };
+        this.resolvers = { init: createResolver(), getData: {}, loadAll: null };
         this.onFallback = null;
         this.worker = new Worker(params.worker);
         this.worker.onmessage = (event) => this.onmessage(event);
@@ -35,12 +35,23 @@ class WorkerWrapper {
         if (this.resolvers.getData[entryName]) this.worker.postMessage({ type: MessageType.ABORT_DATA, payload: entryName });
     }
 
+    loadAll(maxBytes) {
+        if (this.resolvers.loadAll) return this.resolvers.loadAll;
+        const resolver = createResolver();
+        this.resolvers.loadAll = resolver;
+        this.worker.postMessage({ type: MessageType.LOAD_ALL, payload: maxBytes });
+        resolver.catch(() => { this.resolvers.loadAll = null; });
+        return resolver;
+    }
+
     onmessage({ data: message }) {
         if (message.type === MessageType.INIT) {
             this.resolvers.init.attachMessage(message);
         } else if (message.type === MessageType.GET_DATA) {
             const resolver = this.resolvers.getData[message.meta];
             if (resolver) resolver.attachMessage(message);
+        } else if (message.type === MessageType.LOAD_ALL) {
+            if (this.resolvers.loadAll) this.resolvers.loadAll.attachMessage(message);
         } else if (message.type === MessageType.UPDATE_STATE) {
             if (this.onFallback) this.onFallback();
         }
@@ -103,10 +114,22 @@ export default class ZipLoader {
         return this.prefetching = promise;
     };
 
+    loadAll = async (maxBytes) => {
+        const workers = await this.setupWorkers;
+        if (!workers.length) return false;
+        return workers[0].loadAll(maxBytes).catch(() => false);
+    };
+
     fallback(worker) {
         this.setupWorkers = this.setupWorkers
             .then((workers) => workers.filter((w) => w !== worker))
-            .then((others) => others.forEach((w) => w.terminate()))
+            .then((others) => {
+                others.forEach((w) => {
+                    const pending = Object.values(w.resolvers.getData);
+                    if (!pending.length) { w.terminate(); return; }
+                    Promise.allSettled(pending).then(() => w.terminate());
+                });
+            })
             .then(() => [worker]);
     }
 }

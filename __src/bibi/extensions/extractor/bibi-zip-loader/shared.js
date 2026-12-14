@@ -8,6 +8,7 @@ export const MessageType = Object.freeze({
     GET_DATA: 'GET_DATA',
     ABORT_DATA: 'ABORT_DATA',
     UPDATE_STATE: 'UPDATE_STATE',
+    LOAD_ALL: 'LOAD_ALL',
 });
 
 /** A promise that can be settled later from another promise or from a worker message. */

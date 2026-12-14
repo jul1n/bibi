@@ -41,7 +41,7 @@ Bibi.preset({
 
 "use-nombre"                 : "yes", // "yes" or "no" or "desktop" or "mobile"
 
-"use-font-size-changer"      : "yes", // "yes" or "no" or "desktop" or "mobile"
+"use-font-size-changer"      : "no", // "yes" or "no" or "desktop" or "mobile" (handled in the unified Aa panel)
 "base-font-size"             : "auto", // Number of pixel or "auto"
 "font-size-scale-per-step"   : 1.25, // Number of scale
 
@@ -50,7 +50,7 @@ Bibi.preset({
 "loupe-scale-per-step"       : 1.6, // Number of scale (greater than 1, less than or equal to "loupe-max-scale")
 "zoom-out-for-utilities"     : "yes", // "yes" or "no" or "desktop" or "mobile"
 
-"use-history"                : "yes", // "yes" or "no" or "desktop" or "mobile"
+"use-history"                : "no", // "yes" or "no" or "desktop" or "mobile"
 "max-history"                : 19, // Number (0-19). If larger than 19, treated as 19. If 0, "use-history" is treated as "no". 
 
 "use-bookmarks"              : "yes", // "yes" or "no" or "desktop" or "mobile"
@@ -104,7 +104,7 @@ Bibi.preset({
 //----------------------------------------------------------------------------------------------------------------------------------------------
 
 "website-name-in-title"    : "houss.in", // "" or name of your website replaces string "Bibi" in <title>.
-"website-name-in-menu"     : "jul1n/bibi (GitHub)", // "" or name of your website appears in setting-menu as a link. (Requires "website-href")
+"website-name-in-menu"     : "", // "" or name of your website appears in setting-menu as a link. (Requires "website-href")
 "website-href"             : "https://github.com/jul1n/bibi", // "" or URL of your website to be used for the link in setting-menu. (Requires "website-name-in-menu")
 "remove-bibi-website-link" : true, // true or false (if true, the link to Bibi Website is not to be added in setting-menu)
 

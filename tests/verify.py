@@ -233,14 +233,18 @@ def main() -> int:
 
     index_html = (DIST / "bibi" / "index.html").read_text(encoding="utf-8")
     sw_js = (DIST / "bibi" / "sw.js").read_text(encoding="utf-8")
-    check("bibi.js has no ?v= query (preserves O.Biscuits.LabelBase)",
-          'resources/scripts/bibi.js"' in index_html and "bibi.js?v=" not in index_html)
+    check("bibi.js and presets/default.js have no ?v= query (preserves O.Biscuits.LabelBase)",
+          'resources/scripts/bibi.js"' in index_html and "bibi.js?v=" not in index_html
+          and 'presets/default.js"' in index_html and "default.js?v=" not in index_html)
     m_idx = re.search(r'bibi-enhancements\.js\?v=(\d+)', index_html)
+    m_idx_css = re.search(r'bibi-enhancements\.css\?v=(\d+)', index_html)
     m_sw_cache = re.search(r"CACHE_NAME\s*=\s*'bibi-reader-v(\d+)'", sw_js)
     m_sw_shell = re.search(r"bibi-enhancements\.js\?v=(\d+)", sw_js)
-    check("index.html ?v=, sw.js CACHE_NAME, and SHELL_ASSETS versions aligned",
-          bool(m_idx and m_sw_cache and m_sw_shell and m_idx.group(1) == m_sw_cache.group(1) == m_sw_shell.group(1)),
-          f"index={m_idx.group(1) if m_idx else None} cache={m_sw_cache.group(1) if m_sw_cache else None} shell={m_sw_shell.group(1) if m_sw_shell else None}")
+    m_sw_css = re.search(r"bibi-enhancements\.css\?v=(\d+)", sw_js)
+    check("index.html JS/CSS ?v=, sw.js CACHE_NAME, and SHELL_ASSETS versions aligned",
+          bool(m_idx and m_idx_css and m_sw_cache and m_sw_shell and m_sw_css
+               and m_idx.group(1) == m_idx_css.group(1) == m_sw_cache.group(1) == m_sw_shell.group(1) == m_sw_css.group(1)),
+          f"js={m_idx.group(1) if m_idx else None} css={m_idx_css.group(1) if m_idx_css else None} cache={m_sw_cache.group(1) if m_sw_cache else None} sw_js={m_sw_shell.group(1) if m_sw_shell else None} sw_css={m_sw_css.group(1) if m_sw_css else None}")
     check("sw.js bypasses Range requests before .epub/shell caching (keeps on-the-fly 206 working)",
           sw_js.find("headers.has('Range')") != -1 and sw_js.find("headers.has('Range')") < sw_js.find("endsWith('.epub')"))
     if m_sw_cache:
@@ -388,6 +392,16 @@ for (const [name, expected] of [
 ]) {{
   const out = dec.decode(await bufReader.readEntryFromBuffer(zipBytes, bufReader.findEntry(name)));
   if (out !== expected) throw new Error(`Buffer mismatch for ${{name}}: got ${{out}}`);
+}}
+// Also test ZIP with >65 KiB trailing padding + decoy PK\\x05\\x06 signature inside file data
+const decoyBytes = Buffer.from([0x50, 0x4b, 0x05, 0x06, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+const paddedZip = new Uint8Array(Buffer.concat([
+  Buffer.from(buildZip([{{ name: 'OEBPS/decoy.bin', data: decoyBytes, method: 0, dd: 0 }}])),
+  Buffer.alloc(70000, 0x00)
+]));
+const paddedReader = ZipReader.fromBuffer(paddedZip);
+if (paddedReader.entries.length !== 1 || paddedReader.entries[0].name !== 'OEBPS/decoy.bin') {{
+  throw new Error('Failed to parse padded/decoy ZIP');
 }}
 console.log('OK');
 """

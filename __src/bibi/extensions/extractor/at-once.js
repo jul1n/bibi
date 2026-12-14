@@ -24,8 +24,19 @@ Bibi.x({
     .then(load)
     .then(extract);
 
+    const fetchBookArrayBuffer = (BookUrl) => {
+        const absUrl = new URL(BookUrl, window.location.href).href;
+        const fromCache = ('caches' in window)
+            ? caches.open('bibi-books-v1').then(c => c.match(absUrl, { ignoreSearch: true })).catch(() => null)
+            : Promise.resolve(null);
+        return fromCache.then(hit => {
+            if (hit && hit.ok) return hit.arrayBuffer();
+            return fetch(BookUrl).then(Res => Res.ok ? Res.arrayBuffer() : Promise.reject());
+        });
+    };
+
     const load = (BookData) => new Promise((resolve, reject) => // resolve(ArrayBuffer)
-        typeof BookData == 'string' ? fetch(BookData).then(Res => Res.ok ? Res.arrayBuffer() : Promise.reject()).then(resolve, () => reject(Bibi.ErrorMessages.NotFound)) :
+        typeof BookData == 'string' ? fetchBookArrayBuffer(BookData).then(resolve, () => reject(Bibi.ErrorMessages.NotFound)) :
         BookData && BookData.size && (BookData.type || BookData.name) ? (
             typeof BookData.arrayBuffer == 'function'
                 ? BookData.arrayBuffer().then(resolve, () => reject(Bibi.ErrorMessages.DataInvalid))

@@ -126,8 +126,6 @@
       "#fbcfe8": "Rose"
     },
     "storeBtn": "← Bibliothèque",
-    "calmOn": "Vue calme",
-    "calmOff": "Options",
     "selMode": "Sélection",
     "openingBook": "Ouverture du livre…",
     "importingClean": "Nettoyage & compression…",
@@ -272,7 +270,11 @@
     "resetProgress": "Réinitialiser la progression",
     "audioWidgetTitle": "Lecture audio",
     "audioWidgetClear": "Effacer le marque-page audio",
-    "offlineSaved": "Enregistré hors-ligne"
+    "offlineSaved": "Enregistré hors-ligne",
+    "recentPrev": "Lecture précédente",
+    "recentNext": "Lecture suivante",
+    "moreOptions": "Plus d’options",
+    "typoTheme": "Thème"
   },
   "en": {
     "libTitle": "Library",
@@ -327,8 +329,6 @@
       "#fbcfe8": "Pink"
     },
     "storeBtn": "← Library",
-    "calmOn": "Calm view",
-    "calmOff": "Options",
     "selMode": "Select",
     "openingBook": "Opening book…",
     "importingClean": "Cleaning & compressing…",
@@ -431,7 +431,11 @@
     "resetProgress": "Reset progress",
     "audioWidgetTitle": "Audio playback",
     "audioWidgetClear": "Clear audio bookmark",
-    "offlineSaved": "Saved offline"
+    "offlineSaved": "Saved offline",
+    "recentPrev": "Previous recent book",
+    "recentNext": "Next recent book",
+    "moreOptions": "More options",
+    "typoTheme": "Theme"
   },
   "zh": {
     "libTitle": "书库",
@@ -486,8 +490,6 @@
       "#fbcfe8": "粉色"
     },
     "storeBtn": "← 书库",
-    "calmOn": "专注模式",
-    "calmOff": "选项",
     "selMode": "选择",
     "openingBook": "正在打开电子书…",
     "importingClean": "正在清理并压缩…",
@@ -632,7 +634,11 @@
     "resetProgress": "重置阅读进度",
     "audioWidgetTitle": "语音朗读",
     "audioWidgetClear": "清除朗读书签",
-    "offlineSaved": "已离线保存"
+    "offlineSaved": "已离线保存",
+    "recentPrev": "上一本最近阅读",
+    "recentNext": "下一本最近阅读",
+    "moreOptions": "更多选项",
+    "typoTheme": "主题"
   },
   "es": {
     "libTitle": "Biblioteca",
@@ -687,8 +693,6 @@
       "#fbcfe8": "Rosa"
     },
     "storeBtn": "← Biblioteca",
-    "calmOn": "Vista calma",
-    "calmOff": "Opciones",
     "selMode": "Selección",
     "openingBook": "Abriendo libro…",
     "importingClean": "Limpiando y comprimiendo…",
@@ -833,7 +837,11 @@
     "resetProgress": "Restablecer progreso",
     "audioWidgetTitle": "Lectura de audio",
     "audioWidgetClear": "Borrar marcador de audio",
-    "offlineSaved": "Guardado sin conexión"
+    "offlineSaved": "Guardado sin conexión",
+    "recentPrev": "Lectura anterior",
+    "recentNext": "Lectura siguiente",
+    "moreOptions": "Más opciones",
+    "typoTheme": "Tema"
   },
   "hi": {
     "libTitle": "पुस्तकालय",
@@ -888,8 +896,6 @@
       "#fbcfe8": "गुलाबी"
     },
     "storeBtn": "← पुस्तकालय",
-    "calmOn": "शांत दृश्य",
-    "calmOff": "विकल्प",
     "selMode": "चयन",
     "openingBook": "पुस्तक खुल रही है…",
     "importingClean": "सफ़ाई और संपीड़न…",
@@ -1034,7 +1040,11 @@
     "resetProgress": "प्रगति रीसेट करें",
     "audioWidgetTitle": "ऑडियो पाठन",
     "audioWidgetClear": "ऑडियो बुकमार्क हटाएँ",
-    "offlineSaved": "ऑफ़लाइन सहेजा गया"
+    "offlineSaved": "ऑफ़लाइन सहेजा गया",
+    "recentPrev": "पिछली हालिया किताब",
+    "recentNext": "अगली हालिया किताब",
+    "moreOptions": "अधिक विकल्प",
+    "typoTheme": "थीम"
   },
   "ar": {
     "libTitle": "المكتبة",
@@ -1089,8 +1099,6 @@
       "#fbcfe8": "وردي"
     },
     "storeBtn": "المكتبة →",
-    "calmOn": "وضع هادئ",
-    "calmOff": "خيارات",
     "selMode": "تحديد",
     "openingBook": "جارٍ فتح الكتاب…",
     "importingClean": "جارٍ التنظيف والضغط…",
@@ -1235,7 +1243,11 @@
     "resetProgress": "إعادة ضبط التقدم",
     "audioWidgetTitle": "القراءة الصوتية",
     "audioWidgetClear": "مسح العلامة الصوتية",
-    "offlineSaved": "محفوظ دون اتصال"
+    "offlineSaved": "محفوظ دون اتصال",
+    "recentPrev": "القراءة السابقة",
+    "recentNext": "القراءة التالية",
+    "moreOptions": "المزيد من الخيارات",
+    "typoTheme": "المظهر"
   },
   "pt": {
     "libTitle": "Biblioteca",
@@ -1290,8 +1302,6 @@
       "#fbcfe8": "Rosa"
     },
     "storeBtn": "← Biblioteca",
-    "calmOn": "Modo calmo",
-    "calmOff": "Opções",
     "selMode": "Seleção",
     "openingBook": "Abrindo livro…",
     "importingClean": "Limpando e comprimindo…",
@@ -1436,7 +1446,11 @@
     "resetProgress": "Redefinir progresso",
     "audioWidgetTitle": "Leitura em áudio",
     "audioWidgetClear": "Limpar marcador de áudio",
-    "offlineSaved": "Salvo offline"
+    "offlineSaved": "Salvo offline",
+    "recentPrev": "Leitura anterior",
+    "recentNext": "Próxima leitura",
+    "moreOptions": "Mais opções",
+    "typoTheme": "Tema"
   },
   "ru": {
     "libTitle": "Библиотека",
@@ -1491,8 +1505,6 @@
       "#fbcfe8": "Розовый"
     },
     "storeBtn": "← Библиотека",
-    "calmOn": "Тихий режим",
-    "calmOff": "Настройки",
     "selMode": "Выделение",
     "openingBook": "Открытие книги…",
     "importingClean": "Очистка и сжатие…",
@@ -1637,7 +1649,11 @@
     "resetProgress": "Сбросить прогресс",
     "audioWidgetTitle": "Аудиочтение",
     "audioWidgetClear": "Очистить аудиозакладку",
-    "offlineSaved": "Сохранено офлайн"
+    "offlineSaved": "Сохранено офлайн",
+    "recentPrev": "Предыдущая книга",
+    "recentNext": "Следующая книга",
+    "moreOptions": "Другие параметры",
+    "typoTheme": "Тема"
   },
   "ja": {
     "libTitle": "本棚",
@@ -1692,8 +1708,6 @@
       "#fbcfe8": "ピンク"
     },
     "storeBtn": "← 本棚",
-    "calmOn": "集中表示",
-    "calmOff": "オプション",
     "selMode": "選択",
     "openingBook": "本を開いています…",
     "importingClean": "クリーニング＆圧縮中…",
@@ -1838,7 +1852,11 @@
     "resetProgress": "進捗をリセット",
     "audioWidgetTitle": "音声読み上げ",
     "audioWidgetClear": "音声しおりを削除",
-    "offlineSaved": "オフライン保存済み"
+    "offlineSaved": "オフライン保存済み",
+    "recentPrev": "前の最近読んだ本",
+    "recentNext": "次の最近読んだ本",
+    "moreOptions": "その他のオプション",
+    "typoTheme": "テーマ"
   },
   "de": {
     "libTitle": "Bibliothek",
@@ -1893,8 +1911,6 @@
       "#fbcfe8": "Rosa"
     },
     "storeBtn": "← Bibliothek",
-    "calmOn": "Ruhemodus",
-    "calmOff": "Optionen",
     "selMode": "Auswahl",
     "openingBook": "Buch wird geöffnet…",
     "importingClean": "Bereinigen & komprimieren…",
@@ -2039,7 +2055,11 @@
     "resetProgress": "Fortschritt zurücksetzen",
     "audioWidgetTitle": "Audiowiedergabe",
     "audioWidgetClear": "Audio-Lesezeichen löschen",
-    "offlineSaved": "Offline gespeichert"
+    "offlineSaved": "Offline gespeichert",
+    "recentPrev": "Vorheriges Buch",
+    "recentNext": "Nächstes Buch",
+    "moreOptions": "Weitere Optionen",
+    "typoTheme": "Design"
   },
   "ko": {
     "libTitle": "서재",
@@ -2094,8 +2114,6 @@
       "#fbcfe8": "분홍"
     },
     "storeBtn": "← 서재",
-    "calmOn": "집중 보기",
-    "calmOff": "옵션",
     "selMode": "선택",
     "openingBook": "책을 여는 중…",
     "importingClean": "정리 및 압축 중…",
@@ -2240,7 +2258,11 @@
     "resetProgress": "진행률 초기화",
     "audioWidgetTitle": "오디오 읽기",
     "audioWidgetClear": "오디오 책갈피 지우기",
-    "offlineSaved": "오프라인 저장됨"
+    "offlineSaved": "오프라인 저장됨",
+    "recentPrev": "이전 최근 책",
+    "recentNext": "다음 최근 책",
+    "moreOptions": "더 많은 옵션",
+    "typoTheme": "테마"
   },
   "it": {
     "libTitle": "Biblioteca",
@@ -2295,8 +2317,6 @@
       "#fbcfe8": "Rosa"
     },
     "storeBtn": "← Biblioteca",
-    "calmOn": "Vista calma",
-    "calmOff": "Opzioni",
     "selMode": "Selezione",
     "openingBook": "Apertura del libro…",
     "importingClean": "Pulizia e compressione…",
@@ -2441,6 +2461,10 @@
     "resetProgress": "Azzera avanzamento",
     "audioWidgetTitle": "Lettura audio",
     "audioWidgetClear": "Rimuovi segnalibro audio",
-    "offlineSaved": "Salvato offline"
+    "offlineSaved": "Salvato offline",
+    "recentPrev": "Lettura precedente",
+    "recentNext": "Lettura successiva",
+    "moreOptions": "Altre opzioni",
+    "typoTheme": "Tema"
   }
 }

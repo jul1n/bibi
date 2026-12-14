@@ -19,18 +19,18 @@
 
   // ---- UI strings (kept here so they load with the module) ------------------------------------
   var L = {
-    fr: { title: 'Lecture à voix haute', play: 'Lire', pause: 'Pause', prev: 'Phrase précédente', next: 'Phrase suivante', nextVoice: 'Voix suivante', voice: 'Voix', speed: 'Vitesse', close: 'Fermer', noVoice: 'Aucune voix disponible pour la langue de ce livre sur cet appareil.', end: 'Fin du livre.', help: "Autres voix ?", helpTitle: "Les voix ne vous conviennent pas ?", helpBody: "Bibi utilise les voix installées sur le téléphone.\n\nOption 1 – Réglages d’Android\nParamètres → Système → Langues → Voix → Sortie de la synthèse vocale → ⚙ → Installer les données vocales → votre langue, puis choisissez une voix (Voix I, II, III…). Sur Samsung : Paramètres → Gestion globale → Synthèse vocale.\nFermez ensuite complètement le navigateur et rouvrez le livre.\n\nOption 2 – La lecture d’Edge\nOuvrez ce livre dans Microsoft Edge, puis menu ⋯ → « Lire à voix haute ». Edge utilise ses voix naturelles, mais sans le surlignage ni les pages qui tournent de Bibi. Si Edge ne lit pas le livre, revenez à l’option 1.", move: "Déplacer le lecteur", minimize: "Réduire", fullscreen: "Plein écran", restore: "Restaurer le lecteur", sleep: "Minuterie de veille", sleepOff: "Veille : non", sleepChapter: "Fin du chapitre", sleepDone: "Minuterie de veille terminée.", resumeSpot: "Reprendre ici", tapToResume: "Appuyez sur ▶ pour reprendre l’écoute." },
-    en: { title: 'Read aloud', play: 'Play', pause: 'Pause', prev: 'Previous sentence', next: 'Next sentence', nextVoice: 'Next voice', voice: 'Voice', speed: 'Speed', close: 'Close', noVoice: 'No voice available for this book’s language on this device.', end: 'End of the book.', help: "Other voices?", helpTitle: "Not happy with the voices?", helpBody: "Bibi uses the voices installed on your phone.\n\nOption 1 – Android settings\nSettings → System → Languages → Voice → Text-to-speech output → ⚙ → Install voice data → your language, then pick a voice (Voice I, II, III…). On Samsung: Settings → General management → Text-to-speech.\nThen fully close the browser and reopen the book.\n\nOption 2 – Edge’s Read aloud\nOpen this book in Microsoft Edge, then menu ⋯ → “Read aloud”. Edge uses its natural voices, without Bibi’s highlighting and page turning. If Edge does not read the book, go back to option 1.", move: "Move the player", minimize: "Minimize", fullscreen: "Full screen", restore: "Restore the player", sleep: "Sleep timer", sleepOff: "Sleep: off", sleepChapter: "End of chapter", sleepDone: "Sleep timer ended.", resumeSpot: "Resume spot", tapToResume: "Tap ▶ to resume listening." },
-    zh: { title: '朗读', play: '播放', pause: '暂停', prev: '上一句', next: '下一句', nextVoice: '下一个声音', voice: '声音', speed: '语速', close: '关闭', noVoice: '此设备上没有适用于本书语言的声音。', end: '全书完。', help: "其他声音？", helpTitle: "对声音不满意？", helpBody: "Bibi 使用手机上已安装的声音。\n\n方案一：Android 设置\n设置 → 系统 → 语言 → 语音 → 文字转语音输出 → ⚙ → 安装语音数据 → 选择您的语言，然后选择一个声音。三星手机：设置 → 常规管理 → 文字转语音。\n然后完全关闭浏览器并重新打开本书。\n\n方案二：Edge 的大声朗读\n在 Microsoft Edge 中打开本书，然后点菜单 ⋯ →“大声朗读”。Edge 使用其自然声音，但没有 Bibi 的高亮和自动翻页。如果 Edge 无法朗读本书，请使用方案一。", move: "移动播放器", minimize: "最小化", fullscreen: "全屏", restore: "还原播放器", sleep: "睡眠定时", sleepOff: "定时：关", sleepChapter: "本章结束", sleepDone: "睡眠定时已结束。", resumeSpot: "回到上次位置", tapToResume: "点击 ▶ 继续朗读。" },
-    es: { title: 'Leer en voz alta', play: 'Leer', pause: 'Pausa', prev: 'Frase anterior', next: 'Frase siguiente', nextVoice: 'Voz siguiente', voice: 'Voz', speed: 'Velocidad', close: 'Cerrar', noVoice: 'No hay ninguna voz para el idioma de este libro en este dispositivo.', end: 'Fin del libro.', help: "¿Otras voces?", helpTitle: "¿No te convencen las voces?", helpBody: "Bibi usa las voces instaladas en el teléfono.\n\nOpción 1 – Ajustes de Android\nAjustes → Sistema → Idiomas → Voz → Salida de texto a voz → ⚙ → Instalar datos de voz → tu idioma, y elige una voz (Voz I, II, III…). En Samsung: Ajustes → Administración general → Texto a voz.\nLuego cierra del todo el navegador y vuelve a abrir el libro.\n\nOpción 2 – La lectura de Edge\nAbre este libro en Microsoft Edge y luego menú ⋯ → «Leer en voz alta». Edge usa sus voces naturales, pero sin el resaltado ni el paso de página de Bibi. Si Edge no lee el libro, vuelve a la opción 1.", move: "Mover el reproductor", minimize: "Minimizar", fullscreen: "Pantalla completa", restore: "Restaurar el reproductor", sleep: "Temporizador", sleepOff: "Temporizador: no", sleepChapter: "Fin del capítulo", sleepDone: "Temporizador finalizado.", resumeSpot: "Reanudar punto", tapToResume: "Pulsa ▶ para reanudar la escucha." },
-    hi: { title: 'ज़ोर से पढ़ें', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला वाक्य', next: 'अगला वाक्य', nextVoice: 'अगली आवाज़', voice: 'आवाज़', speed: 'गति', close: 'बंद करें', noVoice: 'इस डिवाइस पर इस किताब की भाषा के लिए कोई आवाज़ नहीं है।', end: 'किताब समाप्त।', help: "और आवाज़ें?", helpTitle: "आवाज़ें पसंद नहीं आईं?", helpBody: "Bibi फ़ोन में इंस्टॉल आवाज़ों का उपयोग करता है।\n\nविकल्प 1 – Android सेटिंग\nसेटिंग → सिस्टम → भाषाएँ → आवाज़ → टेक्स्ट-टू-स्पीच आउटपुट → ⚙ → आवाज़ डेटा इंस्टॉल करें → अपनी भाषा चुनें, फिर एक आवाज़ चुनें। Samsung पर: सेटिंग → सामान्य प्रबंधन → टेक्स्ट-टू-स्पीच।\nफिर ब्राउज़र पूरी तरह बंद करके किताब दोबारा खोलें।\n\nविकल्प 2 – Edge का ज़ोर से पढ़ें\nयह किताब Microsoft Edge में खोलें, फिर मेन्यू ⋯ → “ज़ोर से पढ़ें”। Edge अपनी प्राकृतिक आवाज़ें इस्तेमाल करता है, पर Bibi की हाइलाइट और पेज पलटने की सुविधा के बिना। अगर Edge किताब न पढ़े, तो विकल्प 1 अपनाएँ।", move: "प्लेयर खिसकाएँ", minimize: "छोटा करें", fullscreen: "पूर्ण स्क्रीन", restore: "प्लेयर वापस लाएँ", sleep: "स्लीप टाइमर", sleepOff: "टाइमर: बंद", sleepChapter: "अध्याय का अंत", sleepDone: "स्लीप टाइमर समाप्त हुआ।", resumeSpot: "पिछले स्थान पर जाएँ", tapToResume: "सुनना जारी रखने के लिए ▶ दबाएँ।" },
-    ar: { title: 'القراءة بصوت عالٍ', play: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'الجملة السابقة', next: 'الجملة التالية', nextVoice: 'الصوت التالي', voice: 'الصوت', speed: 'السرعة', close: 'إغلاق', noVoice: 'لا يوجد صوت للغة هذا الكتاب على هذا الجهاز.', end: 'نهاية الكتاب.', help: "أصوات أخرى؟", helpTitle: "الأصوات لا تناسبك؟", helpBody: "يستخدم Bibi الأصوات المثبّتة على الهاتف.\n\nالخيار 1 – إعدادات Android\nالإعدادات ← النظام ← اللغات ← الصوت ← إخراج تحويل النص إلى كلام ← ⚙ ← تثبيت البيانات الصوتية ← لغتك، ثم اختر صوتًا. على Samsung: الإعدادات ← الإدارة العامة ← تحويل النص إلى كلام.\nثم أغلق المتصفح تمامًا وأعد فتح الكتاب.\n\nالخيار 2 – القراءة في Edge\nافتح هذا الكتاب في Microsoft Edge، ثم القائمة ⋯ ← «القراءة بصوت عالٍ». يستخدم Edge أصواته الطبيعية، لكن دون تظليل Bibi وتقليب الصفحات. إن لم يقرأ Edge الكتاب، فارجع إلى الخيار 1.", move: "تحريك المشغّل", minimize: "تصغير", fullscreen: "ملء الشاشة", restore: "استعادة المشغّل", sleep: "مؤقّت النوم", sleepOff: "المؤقّت: إيقاف", sleepChapter: "نهاية الفصل", sleepDone: "انتهى مؤقّت النوم.", resumeSpot: "استئناف الموضع", tapToResume: "اضغط على ▶ لاستئناف الاستماع." },
-    pt: { title: 'Ler em voz alta', play: 'Ler', pause: 'Pausa', prev: 'Frase anterior', next: 'Próxima frase', nextVoice: 'Próxima voz', voice: 'Voz', speed: 'Velocidade', close: 'Fechar', noVoice: 'Nenhuma voz disponível para o idioma deste livro neste aparelho.', end: 'Fim do livro.', help: "Outras vozes?", helpTitle: "Não gostou das vozes?", helpBody: "O Bibi usa as vozes instaladas no telefone.\n\nOpção 1 – Configurações do Android\nConfigurações → Sistema → Idiomas → Voz → Saída de conversão de texto em voz → ⚙ → Instalar dados de voz → seu idioma, e escolha uma voz (Voz I, II, III…). No Samsung: Configurações → Gerenciamento geral → Conversão de texto em voz.\nDepois feche totalmente o navegador e reabra o livro.\n\nOpção 2 – A leitura do Edge\nAbra este livro no Microsoft Edge e depois menu ⋯ → “Ler em voz alta”. O Edge usa suas vozes naturais, mas sem o destaque e a virada de página do Bibi. Se o Edge não ler o livro, volte à opção 1.", move: "Mover o leitor", minimize: "Minimizar", fullscreen: "Tela cheia", restore: "Restaurar o leitor", sleep: "Temporizador", sleepOff: "Temporizador: não", sleepChapter: "Fim do capítulo", sleepDone: "Temporizador encerrado.", resumeSpot: "Retomar ponto", tapToResume: "Toque em ▶ para retomar a audição." },
-    ru: { title: 'Чтение вслух', play: 'Читать', pause: 'Пауза', prev: 'Предыдущая фраза', next: 'Следующая фраза', nextVoice: 'Следующий голос', voice: 'Голос', speed: 'Скорость', close: 'Закрыть', noVoice: 'На этом устройстве нет голоса для языка этой книги.', end: 'Конец книги.', help: "Другие голоса?", helpTitle: "Голоса не подходят?", helpBody: "Bibi использует голоса, установленные на телефоне.\n\nВариант 1 – настройки Android\nНастройки → Система → Языки → Голос → Синтез речи → ⚙ → Установить голосовые данные → ваш язык, затем выберите голос. На Samsung: Настройки → Общие настройки → Синтез речи.\nЗатем полностью закройте браузер и снова откройте книгу.\n\nВариант 2 – чтение вслух в Edge\nОткройте книгу в Microsoft Edge, затем меню ⋯ → «Читать вслух». Edge использует свои естественные голоса, но без подсветки и перелистывания Bibi. Если Edge не читает книгу, вернитесь к варианту 1.", move: "Переместить плеер", minimize: "Свернуть", fullscreen: "Во весь экран", restore: "Восстановить плеер", sleep: "Таймер сна", sleepOff: "Таймер: выкл", sleepChapter: "Конец главы", sleepDone: "Таймер сна сработал.", resumeSpot: "Вернуться к месту", tapToResume: "Нажмите ▶, чтобы продолжить прослушивание." },
-    ja: { title: '読み上げ', play: '再生', pause: '一時停止', prev: '前の文', next: '次の文', nextVoice: '次の音声', voice: '音声', speed: '速度', close: '閉じる', noVoice: 'この端末には、この本の言語の音声がありません。', end: '本の終わりです。', help: "ほかの音声？", helpTitle: "音声が気に入りませんか？", helpBody: "Bibi はスマートフォンにインストールされた音声を使います。\n\n方法1 – Android の設定\n設定 → システム → 言語 → 音声 → テキスト読み上げの出力 → ⚙ → 音声データのインストール → 言語を選び、音声を選択します。Samsung の場合：設定 → 一般管理 → テキスト読み上げ。\nその後、ブラウザを完全に閉じて本を開き直してください。\n\n方法2 – Edge の音声読み上げ\nこの本を Microsoft Edge で開き、メニュー ⋯ →「音声で読み上げる」を選びます。Edge の自然な音声が使えますが、Bibi のハイライトやページめくりはありません。Edge で読み上げられない場合は方法1を使ってください。", move: "プレーヤーを移動", minimize: "最小化", fullscreen: "全画面", restore: "プレーヤーを元に戻す", sleep: "スリープタイマー", sleepOff: "タイマー：オフ", sleepChapter: "章の終わり", sleepDone: "スリープタイマーが終了しました。", resumeSpot: "前回の位置", tapToResume: "▶ を押して再生を再開してください。" },
-    de: { title: 'Vorlesen', play: 'Abspielen', pause: 'Pause', prev: 'Vorheriger Satz', next: 'Nächster Satz', nextVoice: 'Nächste Stimme', voice: 'Stimme', speed: 'Tempo', close: 'Schließen', noVoice: 'Auf diesem Gerät gibt es keine Stimme für die Sprache dieses Buchs.', end: 'Ende des Buchs.', help: "Andere Stimmen?", helpTitle: "Gefallen dir die Stimmen nicht?", helpBody: "Bibi nutzt die auf dem Telefon installierten Stimmen.\n\nOption 1 – Android-Einstellungen\nEinstellungen → System → Sprachen → Stimme → Sprachausgabe → ⚙ → Sprachdaten installieren → deine Sprache, dann eine Stimme wählen (Stimme I, II, III…). Bei Samsung: Einstellungen → Allgemeine Verwaltung → Text-zu-Sprache.\nSchließe danach den Browser ganz und öffne das Buch erneut.\n\nOption 2 – Vorlesen in Edge\nÖffne dieses Buch in Microsoft Edge, dann Menü ⋯ → „Laut vorlesen“. Edge nutzt seine natürlichen Stimmen, aber ohne Bibis Hervorhebung und Umblättern. Liest Edge das Buch nicht, nimm Option 1.", move: "Player verschieben", minimize: "Minimieren", fullscreen: "Vollbild", restore: "Player wiederherstellen", sleep: "Schlaf-Timer", sleepOff: "Timer: aus", sleepChapter: "Kapitelende", sleepDone: "Schlaf-Timer abgelaufen.", resumeSpot: "Letzte Stelle", tapToResume: "Tippe auf ▶, um weiterzuhören." },
-    ko: { title: '소리 내어 읽기', play: '재생', pause: '일시 정지', prev: '이전 문장', next: '다음 문장', nextVoice: '다음 음성', voice: '음성', speed: '속도', close: '닫기', noVoice: '이 기기에는 이 책의 언어에 맞는 음성이 없습니다.', end: '책의 끝입니다.', help: "다른 음성?", helpTitle: "음성이 마음에 들지 않나요?", helpBody: "Bibi는 휴대폰에 설치된 음성을 사용합니다.\n\n방법 1 – Android 설정\n설정 → 시스템 → 언어 → 음성 → 텍스트 음성 변환 출력 → ⚙ → 음성 데이터 설치 → 언어를 고른 뒤 음성을 선택하세요. 삼성: 설정 → 일반 → 텍스트 음성 변환.\n그다음 브라우저를 완전히 닫고 책을 다시 여세요.\n\n방법 2 – Edge의 소리 내어 읽기\n이 책을 Microsoft Edge에서 열고 메뉴 ⋯ → '소리 내어 읽기'를 누르세요. Edge의 자연스러운 음성을 쓰지만 Bibi의 강조 표시와 페이지 넘김은 없습니다. Edge가 책을 읽지 못하면 방법 1을 쓰세요.", move: "플레이어 이동", minimize: "최소화", fullscreen: "전체 화면", restore: "플레이어 복원", sleep: "취침 타이머", sleepOff: "타이머: 끔", sleepChapter: "챕터 끝", sleepDone: "취침 타이머가 종료되었습니다.", resumeSpot: "이전 위치", tapToResume: "▶ 버튼을 눌러 이어 들으세요." },
-    it: { title: 'Lettura ad alta voce', play: 'Leggi', pause: 'Pausa', prev: 'Frase precedente', next: 'Frase successiva', nextVoice: 'Voce successiva', voice: 'Voce', speed: 'Velocità', close: 'Chiudi', noVoice: 'Nessuna voce disponibile per la lingua di questo libro su questo dispositivo.', end: 'Fine del libro.', help: "Altre voci?", helpTitle: "Le voci non ti convincono?", helpBody: "Bibi usa le voci installate sul telefono.\n\nOpzione 1 – Impostazioni di Android\nImpostazioni → Sistema → Lingue → Voce → Output sintesi vocale → ⚙ → Installa dati vocali → la tua lingua, poi scegli una voce (Voce I, II, III…). Su Samsung: Impostazioni → Gestione generale → Sintesi vocale.\nPoi chiudi del tutto il browser e riapri il libro.\n\nOpzione 2 – La lettura di Edge\nApri questo libro in Microsoft Edge, poi menu ⋯ → «Leggi ad alta voce». Edge usa le sue voci naturali, ma senza l’evidenziazione e il cambio pagina di Bibi. Se Edge non legge il libro, torna all’opzione 1.", move: "Sposta il lettore", minimize: "Riduci", fullscreen: "Schermo intero", restore: "Ripristina il lettore", sleep: "Timer spegnimento", sleepOff: "Timer: off", sleepChapter: "Fine capitolo", sleepDone: "Timer di spegnimento terminato.", resumeSpot: "Riprendi punto", tapToResume: "Tocca ▶ per riprendere l’ascolto." }
+    fr: { title: 'Lecture à voix haute', play: 'Lire', pause: 'Pause', prev: 'Phrase précédente', next: 'Phrase suivante', nextVoice: 'Voix suivante', voice: 'Voix', speed: 'Vitesse', close: 'Fermer', noVoice: 'Aucune voix disponible pour la langue de ce livre sur cet appareil.', end: 'Fin du livre.', help: "Autres voix ?", helpTitle: "Les voix ne vous conviennent pas ?", helpBody: "Bibi utilise les voix installées sur le téléphone.\n\nOption 1 – Réglages d’Android\nParamètres → Système → Langues → Voix → Sortie de la synthèse vocale → ⚙ → Installer les données vocales → votre langue, puis choisissez une voix (Voix I, II, III…). Sur Samsung : Paramètres → Gestion globale → Synthèse vocale.\nFermez ensuite complètement le navigateur et rouvrez le livre.\n\nOption 2 – La lecture d’Edge\nOuvrez ce livre dans Microsoft Edge, puis menu ⋯ → « Lire à voix haute ». Edge utilise ses voix naturelles, mais sans le surlignage ni les pages qui tournent de Bibi. Si Edge ne lit pas le livre, revenez à l’option 1.", move: "Déplacer le lecteur", minimize: "Réduire", fullscreen: "Plein écran", restore: "Restaurer le lecteur", sleep: "Minuterie de veille", sleepShort: "Veille", sleepOff: "Veille : non", sleepChapter: "Fin du chapitre", sleepDone: "Minuterie de veille terminée.", resumeSpot: "Reprendre ici", tapToResume: "Appuyez sur ▶ pour reprendre l’écoute." },
+    en: { title: 'Read aloud', play: 'Play', pause: 'Pause', prev: 'Previous sentence', next: 'Next sentence', nextVoice: 'Next voice', voice: 'Voice', speed: 'Speed', close: 'Close', noVoice: 'No voice available for this book’s language on this device.', end: 'End of the book.', help: "Other voices?", helpTitle: "Not happy with the voices?", helpBody: "Bibi uses the voices installed on your phone.\n\nOption 1 – Android settings\nSettings → System → Languages → Voice → Text-to-speech output → ⚙ → Install voice data → your language, then pick a voice (Voice I, II, III…). On Samsung: Settings → General management → Text-to-speech.\nThen fully close the browser and reopen the book.\n\nOption 2 – Edge’s Read aloud\nOpen this book in Microsoft Edge, then menu ⋯ → “Read aloud”. Edge uses its natural voices, without Bibi’s highlighting and page turning. If Edge does not read the book, go back to option 1.", move: "Move the player", minimize: "Minimize", fullscreen: "Full screen", restore: "Restore the player", sleep: "Sleep timer", sleepShort: "Sleep", sleepOff: "Sleep: off", sleepChapter: "End of chapter", sleepDone: "Sleep timer ended.", resumeSpot: "Resume spot", tapToResume: "Tap ▶ to resume listening." },
+    zh: { title: '朗读', play: '播放', pause: '暂停', prev: '上一句', next: '下一句', nextVoice: '下一个声音', voice: '声音', speed: '语速', close: '关闭', noVoice: '此设备上没有适用于本书语言的声音。', end: '全书完。', help: "其他声音？", helpTitle: "对声音不满意？", helpBody: "Bibi 使用手机上已安装的声音。\n\n方案一：Android 设置\n设置 → 系统 → 语言 → 语音 → 文字转语音输出 → ⚙ → 安装语音数据 → 选择您的语言，然后选择一个声音。三星手机：设置 → 常规管理 → 文字转语音。\n然后完全关闭浏览器并重新打开本书。\n\n方案二：Edge 的大声朗读\n在 Microsoft Edge 中打开本书，然后点菜单 ⋯ →“大声朗读”。Edge 使用其自然声音，但没有 Bibi 的高亮和自动翻页。如果 Edge 无法朗读本书，请使用方案一。", move: "移动播放器", minimize: "最小化", fullscreen: "全屏", restore: "还原播放器", sleep: "睡眠定时", sleepShort: "定时", sleepOff: "定时：关", sleepChapter: "本章结束", sleepDone: "睡眠定时已结束。", resumeSpot: "回到上次位置", tapToResume: "点击 ▶ 继续朗读。" },
+    es: { title: 'Leer en voz alta', play: 'Leer', pause: 'Pausa', prev: 'Frase anterior', next: 'Frase siguiente', nextVoice: 'Voz siguiente', voice: 'Voz', speed: 'Velocidad', close: 'Cerrar', noVoice: 'No hay ninguna voz para el idioma de este libro en este dispositivo.', end: 'Fin del libro.', help: "¿Otras voces?", helpTitle: "¿No te convencen las voces?", helpBody: "Bibi usa las voces instaladas en el teléfono.\n\nOpción 1 – Ajustes de Android\nAjustes → Sistema → Idiomas → Voz → Salida de texto a voz → ⚙ → Instalar datos de voz → tu idioma, y elige una voz (Voz I, II, III…). En Samsung: Ajustes → Administración general → Texto a voz.\nLuego cierra del todo el navegador y vuelve a abrir el libro.\n\nOpción 2 – La lectura de Edge\nAbre este libro en Microsoft Edge y luego menú ⋯ → «Leer en voz alta». Edge usa sus voces naturales, pero sin el resaltado ni el paso de página de Bibi. Si Edge no lee el libro, vuelve a la opción 1.", move: "Mover el reproductor", minimize: "Minimizar", fullscreen: "Pantalla completa", restore: "Restaurar el reproductor", sleep: "Temporizador", sleepShort: "Temporiz.", sleepOff: "Temporizador: no", sleepChapter: "Fin del capítulo", sleepDone: "Temporizador finalizado.", resumeSpot: "Reanudar punto", tapToResume: "Pulsa ▶ para reanudar la escucha." },
+    hi: { title: 'ज़ोर से पढ़ें', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला वाक्य', next: 'अगला वाक्य', nextVoice: 'अगली आवाज़', voice: 'आवाज़', speed: 'गति', close: 'बंद करें', noVoice: 'इस डिवाइस पर इस किताब की भाषा के लिए कोई आवाज़ नहीं है।', end: 'किताब समाप्त।', help: "और आवाज़ें?", helpTitle: "आवाज़ें पसंद नहीं आईं?", helpBody: "Bibi फ़ोन में इंस्टॉल आवाज़ों का उपयोग करता है।\n\nविकल्प 1 – Android सेटिंग\nसेटिंग → सिस्टम → भाषाएँ → आवाज़ → टेक्स्ट-टू-स्पीच आउटपुट → ⚙ → आवाज़ डेटा इंस्टॉल करें → अपनी भाषा चुनें, फिर एक आवाज़ चुनें। Samsung पर: सेटिंग → सामान्य प्रबंधन → टेक्स्ट-टू-स्पीच।\nफिर ब्राउज़र पूरी तरह बंद करके किताब दोबारा खोलें।\n\nविकल्प 2 – Edge का ज़ोर से पढ़ें\nयह किताब Microsoft Edge में खोलें, फिर मेन्यू ⋯ → “ज़ोर से पढ़ें”। Edge अपनी प्राकृतिक आवाज़ें इस्तेमाल करता है, पर Bibi की हाइलाइट और पेज पलटने की सुविधा के बिना। अगर Edge किताब न पढ़े, तो विकल्प 1 अपनाएँ।", move: "प्लेयर खिसकाएँ", minimize: "छोटा करें", fullscreen: "पूर्ण स्क्रीन", restore: "प्लेयर वापस लाएँ", sleep: "स्लीप टाइमर", sleepShort: "टाइमर", sleepOff: "टाइमर: बंद", sleepChapter: "अध्याय का अंत", sleepDone: "स्लीप टाइमर समाप्त हुआ।", resumeSpot: "पिछले स्थान पर जाएँ", tapToResume: "सुनना जारी रखने के लिए ▶ दबाएँ।" },
+    ar: { title: 'القراءة بصوت عالٍ', play: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'الجملة السابقة', next: 'الجملة التالية', nextVoice: 'الصوت التالي', voice: 'الصوت', speed: 'السرعة', close: 'إغلاق', noVoice: 'لا يوجد صوت للغة هذا الكتاب على هذا الجهاز.', end: 'نهاية الكتاب.', help: "أصوات أخرى؟", helpTitle: "الأصوات لا تناسبك؟", helpBody: "يستخدم Bibi الأصوات المثبّتة على الهاتف.\n\nالخيار 1 – إعدادات Android\nالإعدادات ← النظام ← اللغات ← الصوت ← إخراج تحويل النص إلى كلام ← ⚙ ← تثبيت البيانات الصوتية ← لغتك، ثم اختر صوتًا. على Samsung: الإعدادات ← الإدارة العامة ← تحويل النص إلى كلام.\nثم أغلق المتصفح تمامًا وأعد فتح الكتاب.\n\nالخيار 2 – القراءة في Edge\nافتح هذا الكتاب في Microsoft Edge، ثم القائمة ⋯ ← «القراءة بصوت عالٍ». يستخدم Edge أصواته الطبيعية، لكن دون تظليل Bibi وتقليب الصفحات. إن لم يقرأ Edge الكتاب، فارجع إلى الخيار 1.", move: "تحريك المشغّل", minimize: "تصغير", fullscreen: "ملء الشاشة", restore: "استعادة المشغّل", sleep: "مؤقّت النوم", sleepShort: "المؤقّت", sleepOff: "المؤقّت: إيقاف", sleepChapter: "نهاية الفصل", sleepDone: "انتهى مؤقّت النوم.", resumeSpot: "استئناف الموضع", tapToResume: "اضغط على ▶ لاستئناف الاستماع." },
+    pt: { title: 'Ler em voz alta', play: 'Ler', pause: 'Pausa', prev: 'Frase anterior', next: 'Próxima frase', nextVoice: 'Próxima voz', voice: 'Voz', speed: 'Velocidade', close: 'Fechar', noVoice: 'Nenhuma voz disponível para o idioma deste livro neste aparelho.', end: 'Fim do livro.', help: "Outras vozes?", helpTitle: "Não gostou das vozes?", helpBody: "O Bibi usa as vozes instaladas no telefone.\n\nOpção 1 – Configurações do Android\nConfigurações → Sistema → Idiomas → Voz → Saída de conversão de texto em voz → ⚙ → Instalar dados de voz → seu idioma, e escolha uma voz (Voz I, II, III…). No Samsung: Configurações → Gerenciamento geral → Conversão de texto em voz.\nDepois feche totalmente o navegador e reabra o livro.\n\nOpção 2 – A leitura do Edge\nAbra este livro no Microsoft Edge e depois menu ⋯ → “Ler em voz alta”. O Edge usa suas vozes naturais, mas sem o destaque e a virada de página do Bibi. Se o Edge não ler o livro, volte à opção 1.", move: "Mover o leitor", minimize: "Minimizar", fullscreen: "Tela cheia", restore: "Restaurar o leitor", sleep: "Temporizador", sleepShort: "Timer", sleepOff: "Temporizador: não", sleepChapter: "Fim do capítulo", sleepDone: "Temporizador encerrado.", resumeSpot: "Retomar ponto", tapToResume: "Toque em ▶ para retomar a audição." },
+    ru: { title: 'Чтение вслух', play: 'Читать', pause: 'Пауза', prev: 'Предыдущая фраза', next: 'Следующая фраза', nextVoice: 'Следующий голос', voice: 'Голос', speed: 'Скорость', close: 'Закрыть', noVoice: 'На этом устройстве нет голоса для языка этой книги.', end: 'Конец книги.', help: "Другие голоса?", helpTitle: "Голоса не подходят?", helpBody: "Bibi использует голоса, установленные на телефоне.\n\nВариант 1 – настройки Android\nНастройки → Система → Языки → Голос → Синтез речи → ⚙ → Установить голосовые данные → ваш язык, затем выберите голос. На Samsung: Настройки → Общие настройки → Синтез речи.\nЗатем полностью закройте браузер и снова откройте книгу.\n\nВариант 2 – чтение вслух в Edge\nОткройте книгу в Microsoft Edge, затем меню ⋯ → «Читать вслух». Edge использует свои естественные голоса, но без подсветки и перелистывания Bibi. Если Edge не читает книгу, вернитесь к варианту 1.", move: "Переместить плеер", minimize: "Свернуть", fullscreen: "Во весь экран", restore: "Восстановить плеер", sleep: "Таймер сна", sleepShort: "Таймер", sleepOff: "Таймер: выкл", sleepChapter: "Конец главы", sleepDone: "Таймер сна сработал.", resumeSpot: "Вернуться к месту", tapToResume: "Нажмите ▶, чтобы продолжить прослушивание." },
+    ja: { title: '読み上げ', play: '再生', pause: '一時停止', prev: '前の文', next: '次の文', nextVoice: '次の音声', voice: '音声', speed: '速度', close: '閉じる', noVoice: 'この端末には、この本の言語の音声がありません。', end: '本の終わりです。', help: "ほかの音声？", helpTitle: "音声が気に入りませんか？", helpBody: "Bibi はスマートフォンにインストールされた音声を使います。\n\n方法1 – Android の設定\n設定 → システム → 言語 → 音声 → テキスト読み上げの出力 → ⚙ → 音声データのインストール → 言語を選び、音声を選択します。Samsung の場合：設定 → 一般管理 → テキスト読み上げ。\nその後、ブラウザを完全に閉じて本を開き直してください。\n\n方法2 – Edge の音声読み上げ\nこの本を Microsoft Edge で開き、メニュー ⋯ →「音声で読み上げる」を選びます。Edge の自然な音声が使えますが、Bibi のハイライトやページめくりはありません。Edge で読み上げられない場合は方法1を使ってください。", move: "プレーヤーを移動", minimize: "最小化", fullscreen: "全画面", restore: "プレーヤーを元に戻す", sleep: "スリープタイマー", sleepShort: "タイマー", sleepOff: "タイマー：オフ", sleepChapter: "章の終わり", sleepDone: "スリープタイマーが終了しました。", resumeSpot: "前回の位置", tapToResume: "▶ を押して再生を再開してください。" },
+    de: { title: 'Vorlesen', play: 'Abspielen', pause: 'Pause', prev: 'Vorheriger Satz', next: 'Nächster Satz', nextVoice: 'Nächste Stimme', voice: 'Stimme', speed: 'Tempo', close: 'Schließen', noVoice: 'Auf diesem Gerät gibt es keine Stimme für die Sprache dieses Buchs.', end: 'Ende des Buchs.', help: "Andere Stimmen?", helpTitle: "Gefallen dir die Stimmen nicht?", helpBody: "Bibi nutzt die auf dem Telefon installierten Stimmen.\n\nOption 1 – Android-Einstellungen\nEinstellungen → System → Sprachen → Stimme → Sprachausgabe → ⚙ → Sprachdaten installieren → deine Sprache, dann eine Stimme wählen (Stimme I, II, III…). Bei Samsung: Einstellungen → Allgemeine Verwaltung → Text-zu-Sprache.\nSchließe danach den Browser ganz und öffne das Buch erneut.\n\nOption 2 – Vorlesen in Edge\nÖffne dieses Buch in Microsoft Edge, dann Menü ⋯ → „Laut vorlesen“. Edge nutzt seine natürlichen Stimmen, aber ohne Bibis Hervorhebung und Umblättern. Liest Edge das Buch nicht, nimm Option 1.", move: "Player verschieben", minimize: "Minimieren", fullscreen: "Vollbild", restore: "Player wiederherstellen", sleep: "Schlaf-Timer", sleepShort: "Timer", sleepOff: "Timer: aus", sleepChapter: "Kapitelende", sleepDone: "Schlaf-Timer abgelaufen.", resumeSpot: "Letzte Stelle", tapToResume: "Tippe auf ▶, um weiterzuhören." },
+    ko: { title: '소리 내어 읽기', play: '재생', pause: '일시 정지', prev: '이전 문장', next: '다음 문장', nextVoice: '다음 음성', voice: '음성', speed: '속도', close: '닫기', noVoice: '이 기기에는 이 책의 언어에 맞는 음성이 없습니다.', end: '책의 끝입니다.', help: "다른 음성?", helpTitle: "음성이 마음에 들지 않나요?", helpBody: "Bibi는 휴대폰에 설치된 음성을 사용합니다.\n\n방법 1 – Android 설정\n설정 → 시스템 → 언어 → 음성 → 텍스트 음성 변환 출력 → ⚙ → 음성 데이터 설치 → 언어를 고른 뒤 음성을 선택하세요. 삼성: 설정 → 일반 → 텍스트 음성 변환.\n그다음 브라우저를 완전히 닫고 책을 다시 여세요.\n\n방법 2 – Edge의 소리 내어 읽기\n이 책을 Microsoft Edge에서 열고 메뉴 ⋯ → '소리 내어 읽기'를 누르세요. Edge의 자연스러운 음성을 쓰지만 Bibi의 강조 표시와 페이지 넘김은 없습니다. Edge가 책을 읽지 못하면 방법 1을 쓰세요.", move: "플레이어 이동", minimize: "최소화", fullscreen: "전체 화면", restore: "플레이어 복원", sleep: "취침 타이머", sleepShort: "타이머", sleepOff: "타이머: 끔", sleepChapter: "챕터 끝", sleepDone: "취침 타이머가 종료되었습니다.", resumeSpot: "이전 위치", tapToResume: "▶ 버튼을 눌러 이어 들으세요." },
+    it: { title: 'Lettura ad alta voce', play: 'Leggi', pause: 'Pausa', prev: 'Frase precedente', next: 'Frase successiva', nextVoice: 'Voce successiva', voice: 'Voce', speed: 'Velocità', close: 'Chiudi', noVoice: 'Nessuna voce disponibile per la lingua di questo libro su questo dispositivo.', end: 'Fine del libro.', help: "Altre voci?", helpTitle: "Le voci non ti convincono?", helpBody: "Bibi usa le voci installate sul telefono.\n\nOpzione 1 – Impostazioni di Android\nImpostazioni → Sistema → Lingue → Voce → Output sintesi vocale → ⚙ → Installa dati vocali → la tua lingua, poi scegli una voce (Voce I, II, III…). Su Samsung: Impostazioni → Gestione generale → Sintesi vocale.\nPoi chiudi del tutto il browser e riapri il libro.\n\nOpzione 2 – La lettura di Edge\nApri questo libro in Microsoft Edge, poi menu ⋯ → «Leggi ad alta voce». Edge usa le sue voci naturali, ma senza l’evidenziazione e il cambio pagina di Bibi. Se Edge non legge il libro, torna all’opzione 1.", move: "Sposta il lettore", minimize: "Riduci", fullscreen: "Schermo intero", restore: "Ripristina il lettore", sleep: "Timer spegnimento", sleepShort: "Timer", sleepOff: "Timer: off", sleepChapter: "Fine capitolo", sleepDone: "Timer di spegnimento terminato.", resumeSpot: "Riprendi punto", tapToResume: "Tocca ▶ per riprendere l’ascolto." }
   };
   var uiLang = 'fr';
   function tr(k) { var d = L[uiLang] || L.en; return d[k] || L.en[k] || k; }
@@ -93,6 +93,13 @@
   var HAS_WORD = /[\p{L}\p{N}]/u;
 
   function items() { return (window.R && R.Items) ? R.Items : []; }
+  function hydrateItemIfNeeded(idx) {
+    var item = items()[idx];
+    if (item && item.Deferred && window.L && typeof L.hydrateSpread === 'function') {
+      return L.hydrateSpread(item.Spread).then(function () { delete cache[idx]; }).catch(function () {});
+    }
+    return Promise.resolve();
+  }
 
   function splitLong(text, start) {
     var out = [];
@@ -412,19 +419,33 @@
     updateSleepBadge();
   }
   function updateSleepBadge() {
-    if (!ui.sleepBadge) return;
+    var active = false;
+    var shortTxt = '';
     if (state.sleepMode === 'chapter') {
-      ui.sleepBadge.textContent = '🌙 ' + tr('sleepChapter');
-      ui.sleepBadge.hidden = false;
+      active = true;
+      shortTxt = 'Ch.';
+      if (ui.sleepBadge) {
+        ui.sleepBadge.textContent = '🌙 ' + tr('sleepChapter');
+        ui.sleepBadge.hidden = false;
+      }
     } else if (state.sleepMode === 'minutes' && state.sleepUntil > 0) {
+      active = true;
       var rem = Math.max(0, Math.ceil((state.sleepUntil - Date.now()) / 1000));
       var mm = Math.floor(rem / 60);
       var ss = rem % 60;
-      ui.sleepBadge.textContent = '🌙 ' + mm + ':' + (ss < 10 ? '0' : '') + ss;
-      ui.sleepBadge.hidden = false;
-    } else {
+      shortTxt = mm + ':' + (ss < 10 ? '0' : '') + ss;
+      if (ui.sleepBadge) {
+        ui.sleepBadge.textContent = '🌙 ' + shortTxt;
+        ui.sleepBadge.hidden = false;
+      }
+    } else if (ui.sleepBadge) {
       ui.sleepBadge.textContent = '';
       ui.sleepBadge.hidden = true;
+    }
+    if (ui.sleepTile) ui.sleepTile.classList.toggle('tts-tile-active', active);
+    if (ui.sleepVal) {
+      if (active) ui.sleepVal.textContent = shortTxt;
+      else ui.sleepVal.innerHTML = TTS_SVG.sleep;
     }
   }
   function triggerSleepStop() {
@@ -474,6 +495,11 @@
     while (idx < 0 || idx >= list.length) {
       item += dir;
       if (item < 0 || item >= n) return false;
+      var targetItem = items()[item];
+      if (targetItem && targetItem.Deferred) {
+        state.pos = { item: item, index: dir > 0 ? 0 : -1 };
+        return true;
+      }
       list = buildItem(item, state.lang);
       idx = dir > 0 ? 0 : list.length - 1;
     }
@@ -482,6 +508,18 @@
   }
 
   function speakCurrent() {
+    var curItem = state.pos ? items()[state.pos.item] : null;
+    if (curItem && curItem.Deferred) {
+      var waitToken = ++state.token;
+      var wantEnd = state.pos.index < 0;
+      hydrateItemIfNeeded(state.pos.item).then(function () {
+        if (waitToken !== state.token || !state.playing || !state.pos) return;
+        var list = buildItem(state.pos.item, state.lang);
+        state.pos.index = wantEnd ? Math.max(0, list.length - 1) : 0;
+        speakCurrent();
+      });
+      return;
+    }
     var s = current();
     if (!s) { if (step(1)) return speakCurrent(); return finished(); }
     var token = ++state.token;
@@ -525,11 +563,28 @@
   function stopSpeech() { state.token++; synth.cancel(); }
   function finished() { state.pos = null; setPlaying(false); clearHighlight(); clearAudioPos(); status(tr('end')); }
 
+  var TTS_SVG = {
+    prev: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6 6h2.2v12H6zm3.5 6 9.5 6V6z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.8 6H18v12h-2.2zM5 18l9.5-6L5 6z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M7 5.5h3.5v13H7zm6.5 0H17v13h-3.5z"/></svg>',
+    sleep: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+    voice: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    book: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>',
+    help: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.9c0 1.6-2.3 2-2.3 3.3M12 17h.01"/></svg>'
+  };
+
+  function formatRateLabel(r) {
+    var dec = (uiLang === 'en' || uiLang === 'zh' || uiLang === 'ja' || uiLang === 'ko' || uiLang === 'hi') ? '.' : ',';
+    return String(r).replace('.', dec) + '×';
+  }
+
   function setPlaying(on) {
     state.playing = on;
     lockScreen(on);
     if (ui.play) {
-      ui.play.textContent = on ? '⏸' : '▶';
+      ui.play.innerHTML = on ? TTS_SVG.pause : TTS_SVG.play;
       ui.play.setAttribute('aria-label', on ? tr('pause') : tr('play'));
       ui.play.title = ui.play.getAttribute('aria-label');
     }
@@ -567,17 +622,19 @@
     state.voice = v || null;
     try { if (v) localStorage.setItem(VOICE_KEY + state.lang, v.voiceURI || v.name); } catch (e) {}
     if (ui.voiceSel && v) ui.voiceSel.value = String(state.voices.indexOf(v));
+    if (ui.voiceLbl) {
+      var shortN = v ? shortVoiceName(v).replace(/\s*\([^)]*\)\s*/g, '').trim() : '';
+      ui.voiceLbl.textContent = shortN || tr('voice');
+    }
+    if (ui.voiceTile) {
+      ui.voiceTile.title = v ? (tr('voice') + ' : ' + shortVoiceName(v)) : tr('voice');
+    }
     if (!preview) return;
     // Hear the new voice right away on the current sentence.
     if (!state.pos) state.pos = firstVisible(state.lang);
     stopSpeech();
     if (!state.playing) { state.previewOnly = true; setPlaying(true); }
     speakCurrent();
-  }
-  function nextVoice() {
-    if (!state.voices.length) return;
-    var i = state.voices.indexOf(state.voice);
-    setVoice(state.voices[(i + 1) % state.voices.length], true);
   }
 
   // ---- Panel ------------------------------------------------------------------------------------
@@ -590,56 +647,103 @@
     st.id = 'bibi-tts-panel-style';
     st.textContent =
       '#bibi-tts-panel{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:99990;box-sizing:border-box;' +
-      'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;max-width:calc(100vw - 16px);padding:8px 10px;' +
-      'background:var(--bibi-surface,#1e1c19);background:color-mix(in srgb,var(--bibi-surface,#1e1c19) 55%,transparent);' +
+      'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100vw - 16px);padding:7px 9px;' +
+      'background:var(--bibi-surface,#1e1c19);background:color-mix(in srgb,var(--bibi-surface,#1e1c19) 78%,transparent);backdrop-filter:blur(10px);' +
       'color:var(--bibi-text,#e6dfd3);border:1px solid var(--bibi-border,#302c26);border-radius:14px;' +
       'box-shadow:0 6px 24px rgba(0,0,0,.3);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}' +
-      '#bibi-tts-panel button,#bibi-tts-panel select{font:inherit;color:inherit;background:var(--bibi-surface,#1e1c19);border:1px solid var(--bibi-border,#302c26);border-radius:9px;min-height:38px;padding:0 10px;cursor:pointer}' +
-      '#bibi-tts-panel .tts-icon{min-width:42px;font-size:17px}' +
+      '#bibi-tts-panel svg{display:block;flex:0 0 auto}' +
+      '#bibi-tts-panel button{font:inherit;color:inherit;background:var(--bibi-surface,#1e1c19);border:1px solid var(--bibi-border,#302c26);border-radius:9px;min-height:36px;padding:0 9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}' +
+      '#bibi-tts-panel .tts-icon{min-width:36px;padding:0;font-size:16px}' +
       '#bibi-tts-panel .tts-play{background:var(--bibi-accent,#c97b63);border-color:var(--bibi-accent,#c97b63);color:var(--bibi-on-accent,#fff)}' +
-      '#bibi-tts-panel select{max-width:190px;background:var(--bibi-surface,#1e1c19);border-color:var(--bibi-control-border,var(--bibi-border,#302c26))}' +
-      '#bibi-tts-panel button:focus-visible,#bibi-tts-panel select:focus-visible{outline:2px solid var(--bibi-accent,#c97b63);outline-offset:2px}' +
-      '#bibi-tts-panel .tts-grip{cursor:grab;touch-action:none;min-width:34px;padding:0 6px;font-size:18px;letter-spacing:-2px;border-style:dashed}' +
+      '#bibi-tts-panel button:focus-visible,#bibi-tts-panel .tts-tile:focus-within{outline:2px solid var(--bibi-accent,#c97b63);outline-offset:2px}' +
+      '#bibi-tts-panel .tts-grip{cursor:grab;touch-action:none;min-width:30px;padding:0 4px;font-size:16px;letter-spacing:-2px;border-style:dashed}' +
       '#bibi-tts-panel.tts-dragging .tts-grip{cursor:grabbing}' +
       '#bibi-tts-panel.tts-moved{margin:0;right:auto;bottom:auto}' +
       '#bibi-tts-panel[hidden]{display:none!important}' +
-      '#bibi-tts-panel .tts-status{flex-basis:100%;text-align:center;color:var(--bibi-muted,#9e9589);font-size:13px}' +
+      '#bibi-tts-panel .tts-top-bar,#bibi-tts-panel .tts-transport,#bibi-tts-panel .tts-utils{display:contents}' +
+      '#bibi-tts-panel .tts-close{order:10}' +
+      '#bibi-tts-panel .tts-status{flex-basis:100%;text-align:center;color:var(--bibi-muted,#9e9589);font-size:13px;order:20}' +
       '#bibi-tts-panel .tts-sleep-badge{font-size:12px;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:999px;background:var(--bibi-accent,#c97b63);color:var(--bibi-on-accent,#fff);font-weight:600}' +
       '#bibi-tts-panel .tts-sleep-badge[hidden],#bibi-tts-panel .tts-resume-spot[hidden]{display:none!important}' +
       '#bibi-tts-panel .tts-art,#bibi-tts-panel .tts-bg,#bibi-tts-panel .tts-restore{display:none}' +
+      // Audible-style compact utility tiles (speed, sleep, voice/lang)
+      '#bibi-tts-panel .tts-tile{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:38px;min-height:36px;padding:0 8px;border-radius:9px;border:1px solid var(--bibi-border,#302c26);background:var(--bibi-surface,#1e1c19);color:inherit;cursor:pointer;overflow:hidden;box-sizing:border-box}' +
+      '#bibi-tts-panel .tts-tile.tts-tile-active{border-color:var(--bibi-accent,#c97b63);color:var(--bibi-accent,#c97b63)}' +
+      '#bibi-tts-panel .tts-tile-val{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;display:inline-flex;align-items:center;justify-content:center;pointer-events:none}' +
+      '#bibi-tts-panel .tts-tile-lbl{display:none;font-size:11px;line-height:1.15;opacity:.75;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}' +
+      '#bibi-tts-panel .tts-tile-select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}' +
+      '#bibi-tts-panel .tts-tile-select option{color:#111;background:#fff}' +
+      '#bibi-tts-panel .tts-tile-select:disabled{cursor:default}' +
       // Minimized: compact floating audio widget (handle, prev/play/next, sleep badge and restore).
-      '#bibi-tts-panel.tts-mode-mini>:not(.tts-grip):not(.tts-prev):not(.tts-play):not(.tts-next):not(.tts-restore):not(.tts-sleep-badge){display:none}' +
-      '#bibi-tts-panel.tts-mode-mini .tts-restore{display:inline-block}' +
-      // Full screen: like an audio player, the cover behind and the controls on top.
-      '#bibi-tts-panel.tts-mode-full{z-index:100001;inset:0!important;width:auto!important;max-width:none;margin:0;border:0;border-radius:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));' +
-      'flex-direction:row;align-content:center;align-content:safe center;gap:12px;overflow:auto;isolation:isolate;background:#000;color:#fff}' +
+      '#bibi-tts-panel.tts-mode-mini .tts-utils,#bibi-tts-panel.tts-mode-mini .tts-close,#bibi-tts-panel.tts-mode-mini .tts-resume-spot,#bibi-tts-panel.tts-mode-mini .tts-status{display:none}' +
+      '#bibi-tts-panel.tts-mode-mini .tts-restore{display:inline-flex;order:8}' +
+      // Full screen: Audible-inspired audiobook player (✕ top-left, cover & quote, 3 centered buttons, discreet bottom dock).
+      'html.bibi-tts-full-open #bibi-spinner,html.bibi-tts-full-open #bibi-poweredby{visibility:hidden!important}' +
+      '#bibi-tts-panel.tts-mode-full{z-index:2147482900;inset:0!important;width:auto!important;max-width:none;margin:0;border:0;border-radius:0;' +
+      'padding:max(14px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom));' +
+      'flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:14px;overflow-y:auto;isolation:isolate;background:#0d0c0b;color:#fff;backdrop-filter:none}' +
       '#bibi-tts-panel.tts-mode-full .tts-grip,#bibi-tts-panel.tts-mode-full .tts-mini,#bibi-tts-panel.tts-mode-full .tts-full-btn{display:none}' +
-      '#bibi-tts-panel.tts-mode-full .tts-restore{display:inline-block;position:absolute;top:max(12px,env(safe-area-inset-top));right:12px}' +
-      '#bibi-tts-panel.tts-mode-full .tts-bg{display:block;position:absolute;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(28px) brightness(.4);transform:scale(1.1)}' +
-      '#bibi-tts-panel.tts-mode-full .tts-art{display:flex;flex-direction:column;align-items:center;gap:8px;flex-basis:100%;text-align:center}' +
-      '#bibi-tts-panel .tts-cover{max-width:min(78vw,340px);max-height:36vh;max-height:36dvh;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6)}' +
-      '#bibi-tts-panel .tts-book{font-size:18px;font-weight:600;max-width:600px}' +
-      '#bibi-tts-panel .tts-author{font-size:14px;opacity:.8}' +
-      '#bibi-tts-panel .tts-line{font-size:16px;line-height:1.45;max-width:600px;min-height:4.4em;opacity:.95;font-family:Georgia,serif}' +
-      '#bibi-tts-panel.tts-mode-full button,#bibi-tts-panel.tts-mode-full select{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.5);color:#fff}' +
-      '#bibi-tts-panel.tts-mode-full select option{color:#000}' +
-      '#bibi-tts-panel.tts-mode-full .tts-icon{min-width:60px;min-height:56px;font-size:24px;border-radius:50px}' +
-      '#bibi-tts-panel.tts-mode-full .tts-play{min-width:76px;min-height:76px;font-size:30px;background:var(--bibi-accent,#c97b63);border-color:var(--bibi-accent,#c97b63);color:var(--bibi-on-accent,#fff)}' +
-      '#bibi-tts-panel.tts-mode-full .tts-restore{min-width:44px;min-height:44px;font-size:18px}' +
-      '#bibi-tts-panel.tts-mode-full .tts-status{color:#ddd}' +
+      '#bibi-tts-panel.tts-mode-full .tts-bg{display:block;position:fixed;inset:-40px;z-index:-1;background:center/cover no-repeat;filter:blur(34px) brightness(.34) saturate(1.15);transform:scale(1.12)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-top-bar{display:flex;align-items:center;justify-content:space-between;width:100%;flex:0 0 auto;direction:ltr}' +
+      '#bibi-tts-panel.tts-mode-full .tts-close{order:0;width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.1);border:0;color:#fff}' +
+      '#bibi-tts-panel.tts-mode-full .tts-restore{display:inline-flex;order:2;width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.1);border:0;color:#fff}' +
+      '#bibi-tts-panel.tts-mode-full .tts-close:hover,#bibi-tts-panel.tts-mode-full .tts-restore:hover{background:rgba(255,255,255,.2)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;max-width:520px;text-align:center;flex:1 1 auto;min-height:0}' +
+      '#bibi-tts-panel .tts-cover{max-width:min(66vw,270px);max-height:34vh;max-height:34dvh;border-radius:12px;box-shadow:0 16px 46px rgba(0,0,0,.62)}' +
+      '#bibi-tts-panel .tts-book{font-size:19px;font-weight:700;max-width:520px;line-height:1.25}' +
+      '#bibi-tts-panel .tts-author{font-size:14px;opacity:.74;margin-top:-4px}' +
+      '#bibi-tts-panel .tts-line{font-size:15px;line-height:1.5;max-width:520px;min-height:3em;opacity:.88;font-family:Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
+      // Centered 3 primary playback buttons with generous spacing
+      '#bibi-tts-panel.tts-mode-full .tts-transport{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:28px;width:100%;max-width:420px;padding:8px 0;flex:0 0 auto;direction:ltr}' +
+      '#bibi-tts-panel.tts-mode-full .tts-prev,#bibi-tts-panel.tts-mode-full .tts-next{width:56px;height:56px;border-radius:999px;background:rgba(255,255,255,.1);border:0;color:#fff}' +
+      '#bibi-tts-panel.tts-mode-full .tts-prev:hover,#bibi-tts-panel.tts-mode-full .tts-next:hover{background:rgba(255,255,255,.2)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-prev svg,#bibi-tts-panel.tts-mode-full .tts-next svg{width:26px;height:26px}' +
+      '#bibi-tts-panel.tts-mode-full .tts-play{width:78px;height:78px;border-radius:999px;border:0;background:var(--bibi-accent,#c97b63);color:var(--bibi-on-accent,#fff);box-shadow:0 10px 28px rgba(0,0,0,.42)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-play svg{width:34px;height:34px}' +
+      '#bibi-tts-panel.tts-mode-full .tts-resume-spot{flex-basis:100%;max-width:220px;margin:2px auto 0;border-radius:999px;background:rgba(255,255,255,.12);border:0;color:#fff;font-size:13px}' +
+      // Discreet Audible-style bottom dock
+      '#bibi-tts-panel.tts-mode-full .tts-utils{display:flex;align-items:center;justify-content:space-around;gap:8px;width:100%;max-width:440px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);flex:0 0 auto}' +
+      '#bibi-tts-panel.tts-mode-full .tts-tile{flex:1 1 0;min-height:54px;padding:6px 4px;border:0;border-radius:10px;background:transparent;color:rgba(255,255,255,.9)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-tile:hover{background:rgba(255,255,255,.08)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-tile.tts-tile-active{color:var(--bibi-accent,#e89a82)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-tile-val{font-size:16px;min-height:22px}' +
+      '#bibi-tts-panel.tts-mode-full .tts-tile-lbl{display:block;color:rgba(255,255,255,.68)}' +
+      '#bibi-tts-panel.tts-mode-full .tts-help{flex:0 0 auto;min-width:44px;min-height:54px;border:0;background:transparent;color:rgba(255,255,255,.72);padding:0}' +
+      '#bibi-tts-panel.tts-mode-full .tts-status{color:rgba(255,255,255,.8);flex-basis:auto;margin-top:-6px}' +
       '#bibi-tts-panel .tts-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
     document.head.appendChild(st);
   }
 
-  function button(cls, label, text, onClick) {
+  function button(cls, label, htmlOrText, onClick, isHtml) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = cls;
-    b.textContent = text;
+    if (isHtml) b.innerHTML = htmlOrText;
+    else b.textContent = htmlOrText;
     b.title = label;
     b.setAttribute('aria-label', label);
     b.addEventListener('click', onClick);
     return b;
+  }
+
+  function makeSelectTile(cls, label, initialValHtml, captionText, isHtmlVal) {
+    var wrap = document.createElement('div');
+    wrap.className = 'tts-tile ' + cls;
+    wrap.title = label;
+    var val = document.createElement('span');
+    val.className = 'tts-tile-val';
+    if (isHtmlVal) val.innerHTML = initialValHtml;
+    else val.textContent = initialValHtml;
+    var lbl = document.createElement('span');
+    lbl.className = 'tts-tile-lbl';
+    lbl.textContent = captionText;
+    var sel = document.createElement('select');
+    sel.className = 'tts-tile-select';
+    sel.setAttribute('aria-label', label);
+    wrap.appendChild(val);
+    wrap.appendChild(lbl);
+    wrap.appendChild(sel);
+    return { wrap: wrap, val: val, lbl: lbl, sel: sel };
   }
 
   function buildPanel() {
@@ -653,58 +757,19 @@
       p.addEventListener(ev, function (e) { e.stopPropagation(); }, ev.indexOf('touch') === 0 ? { passive: true } : false);
     });
 
-    ui.prev = button('tts-icon tts-prev', tr('prev'), '⏮', function () { jump(-1); });
-    ui.play = button('tts-icon tts-play', tr('play'), '▶', toggle);
-    ui.next = button('tts-icon tts-next', tr('next'), '⏭', function () { jump(1); });
-    ui.resumeBtn = button('tts-resume-spot', tr('resumeSpot'), '↺ ' + tr('resumeSpot'), jumpToSavedSpot);
-    ui.resumeBtn.hidden = true;
-    ui.nextVoice = button('tts-voice-next', tr('nextVoice'), '🗣 ' + tr('nextVoice'), nextVoice);
-
-    ui.voiceSel = document.createElement('select');
-    ui.voiceSel.setAttribute('aria-label', tr('voice'));
-    ui.voiceSel.addEventListener('change', function () { setVoice(state.voices[+this.value], true); });
-
-    ui.rateSel = document.createElement('select');
-    ui.rateSel.setAttribute('aria-label', tr('speed'));
-    [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2].forEach(function (r) {
-      var o = document.createElement('option');
-      o.value = String(r);
-      o.textContent = '×' + String(r).replace('.', uiLang === 'en' || uiLang === 'zh' || uiLang === 'ja' || uiLang === 'ko' || uiLang === 'hi' ? '.' : ',');
-      ui.rateSel.appendChild(o);
-    });
-    ui.rateSel.value = String(state.rate);
-    ui.rateSel.addEventListener('change', function () {
-      state.rate = +this.value;
-      try { localStorage.setItem(RATE_KEY, this.value); } catch (e) {}
-      if (state.playing) { stopSpeech(); speakCurrent(); }
-    });
-
-    ui.sleepSel = document.createElement('select');
-    ui.sleepSel.className = 'tts-sleep';
-    ui.sleepSel.setAttribute('aria-label', tr('sleep'));
-    ui.sleepSel.title = tr('sleep');
-    [
-      { v: '', t: '🌙 ' + tr('sleepOff') },
-      { v: '10', t: '🌙 10 min' },
-      { v: '20', t: '🌙 20 min' },
-      { v: '30', t: '🌙 30 min' },
-      { v: 'chapter', t: '🌙 ' + tr('sleepChapter') }
-    ].forEach(function (opt) {
-      var o = document.createElement('option');
-      o.value = opt.v;
-      o.textContent = opt.t;
-      ui.sleepSel.appendChild(o);
-    });
-    ui.sleepSel.addEventListener('change', function () { setSleepTimer(this.value); });
+    ui.close = button('tts-icon tts-close', tr('close'), TTS_SVG.close, close, true);
+    ui.restore = button('tts-icon tts-restore', tr('restore'), TTS_SVG.book, function () { setMode('normal'); }, true);
     ui.sleepBadge = document.createElement('span');
     ui.sleepBadge.className = 'tts-sleep-badge';
     ui.sleepBadge.setAttribute('aria-live', 'off');
     ui.sleepBadge.hidden = true;
 
-    ui.close = button('tts-icon', tr('close'), '✕', close);
-    ui.mini = button('tts-icon tts-mini', tr('minimize'), '▁', function () { setMode('mini'); });
-    ui.full = button('tts-icon tts-full-btn', tr('fullscreen'), '⛶', function () { setMode('full'); });
-    ui.restore = button('tts-icon tts-restore', tr('restore'), '▢', function () { setMode('normal'); });
+    var topBar = document.createElement('div');
+    topBar.className = 'tts-top-bar';
+    topBar.appendChild(ui.close);
+    topBar.appendChild(ui.sleepBadge);
+    topBar.appendChild(ui.restore);
+
     ui.bg = document.createElement('div');
     ui.bg.className = 'tts-bg';
     ui.bg.setAttribute('aria-hidden', 'true');
@@ -722,23 +787,85 @@
     ui.line.setAttribute('aria-hidden', 'true'); // the text is already in the book; avoids double reading by screen readers
     [ui.cover, ui.book, ui.author, ui.line].forEach(function (el) { ui.art.appendChild(el); });
     fillBookInfo();
+
     ui.grip = button('tts-grip', tr('move'), '⠿', function () {});
     setupDrag(ui.grip);
+    ui.prev = button('tts-icon tts-prev', tr('prev'), TTS_SVG.prev, function () { jump(-1); }, true);
+    ui.play = button('tts-icon tts-play', tr('play'), TTS_SVG.play, toggle, true);
+    ui.next = button('tts-icon tts-next', tr('next'), TTS_SVG.next, function () { jump(1); }, true);
+    ui.resumeBtn = button('tts-resume-spot', tr('resumeSpot'), '↺ ' + tr('resumeSpot'), jumpToSavedSpot);
+    ui.resumeBtn.hidden = true;
+
+    var transport = document.createElement('div');
+    transport.className = 'tts-transport';
+    [ui.grip, ui.prev, ui.play, ui.next, ui.resumeBtn].forEach(function (el) { transport.appendChild(el); });
+
+    // Audible-style discreet bottom utility tiles: Speed, Sleep, Voice/Language
+    var rateTile = makeSelectTile('tts-tile-rate', tr('speed'), formatRateLabel(state.rate), tr('speed'), false);
+    ui.rateTile = rateTile.wrap;
+    ui.rateVal = rateTile.val;
+    ui.rateSel = rateTile.sel;
+    [0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2].forEach(function (r) {
+      var o = document.createElement('option');
+      o.value = String(r);
+      o.textContent = formatRateLabel(r);
+      ui.rateSel.appendChild(o);
+    });
+    ui.rateSel.value = String(state.rate);
+    ui.rateSel.addEventListener('change', function () {
+      state.rate = +this.value;
+      ui.rateVal.textContent = formatRateLabel(state.rate);
+      try { localStorage.setItem(RATE_KEY, this.value); } catch (e) {}
+      if (state.playing) { stopSpeech(); speakCurrent(); }
+    });
+
+    var sleepTile = makeSelectTile('tts-tile-sleep', tr('sleep'), TTS_SVG.sleep, tr('sleepShort'), true);
+    ui.sleepTile = sleepTile.wrap;
+    ui.sleepVal = sleepTile.val;
+    ui.sleepSel = sleepTile.sel;
+    ui.sleepSel.classList.add('tts-sleep');
+    [
+      { v: '', t: tr('sleepOff') },
+      { v: '10', t: '10 min' },
+      { v: '20', t: '20 min' },
+      { v: '30', t: '30 min' },
+      { v: 'chapter', t: tr('sleepChapter') }
+    ].forEach(function (opt) {
+      var o = document.createElement('option');
+      o.value = opt.v;
+      o.textContent = opt.t;
+      ui.sleepSel.appendChild(o);
+    });
+    ui.sleepSel.addEventListener('change', function () { setSleepTimer(this.value); });
+
+    var voiceTile = makeSelectTile('tts-tile-voice', tr('voice'), TTS_SVG.voice, tr('voice'), true);
+    ui.voiceTile = voiceTile.wrap;
+    ui.voiceLbl = voiceTile.lbl;
+    ui.voiceSel = voiceTile.sel;
+    ui.voiceSel.addEventListener('change', function () { setVoice(state.voices[+this.value], true); });
+
+    ui.mini = button('tts-icon tts-mini', tr('minimize'), '▁', function () { setMode('mini'); });
+    ui.full = button('tts-icon tts-full-btn', tr('fullscreen'), '⛶', function () { setMode('full'); });
     if (/android/i.test(navigator.userAgent || '') && typeof opts.showDialog === 'function') {
-      ui.help = button('tts-help', tr('helpTitle'), '❔ ' + tr('help'), function () {
+      ui.help = button('tts-icon tts-help', tr('helpTitle'), TTS_SVG.help, function () {
         opts.showDialog({ title: tr('helpTitle'), message: tr('helpBody'), showCancel: false });
-      });
+      }, true);
     }
+
+    var utils = document.createElement('div');
+    utils.className = 'tts-utils';
+    [ui.rateTile, ui.sleepTile, ui.voiceTile, ui.help, ui.mini, ui.full].forEach(function (el) { if (el) utils.appendChild(el); });
+
     ui.status = document.createElement('div');
     ui.status.className = 'tts-status';
     ui.status.setAttribute('role', 'status');
     ui.status.hidden = true;
 
-    [ui.bg, ui.art, ui.grip, ui.prev, ui.play, ui.next, ui.resumeBtn, ui.nextVoice, ui.voiceSel, ui.rateSel, ui.sleepSel, ui.sleepBadge, ui.help, ui.mini, ui.full, ui.restore, ui.close, ui.status].forEach(function (el) { if (el) p.appendChild(el); });
+    [ui.bg, topBar, ui.art, transport, utils, ui.status].forEach(function (el) { p.appendChild(el); });
     p.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mode === 'full') setMode('normal'); });
     document.body.appendChild(p);
     ui.panel = p;
-    setMode(savedMode(), true);
+    setMode(opts.forceMode || savedMode(), true, !!opts.forceMode);
     placePanel();
     window.addEventListener('resize', placePanel);
   }
@@ -746,6 +873,7 @@
   var mode = 'normal';
   var inerted = [];
   function setBgInert(on) {
+    document.documentElement.classList.toggle('bibi-tts-full-open', !!on);
     if (on) {
       for (var k = 0; k < document.body.children.length; k++) {
         var el = document.body.children[k];
@@ -760,7 +888,7 @@
   function savedMode() {
     try { var m = localStorage.getItem(MODE_KEY); return m === 'mini' || m === 'full' ? m : 'normal'; } catch (e) { return 'normal'; }
   }
-  function setMode(m, quiet) {
+  function setMode(m, quiet, skipSave) {
     mode = m;
     var p = ui.panel;
     p.classList.remove('tts-mode-normal', 'tts-mode-mini', 'tts-mode-full');
@@ -768,7 +896,7 @@
     p.setAttribute('role', m === 'full' ? 'dialog' : 'region');
     if (m === 'full') p.setAttribute('aria-modal', 'true'); else p.removeAttribute('aria-modal');
     setBgInert(m === 'full' && !p.hidden);
-    try { localStorage.setItem(MODE_KEY, m); } catch (e) {}
+    if (!skipSave) { try { localStorage.setItem(MODE_KEY, m); } catch (e) {} }
     if (m !== 'full') placePanel();
     if (!quiet) { (m === 'normal' ? ui.full : (m === 'full' ? ui.play : ui.restore)).focus(); }
   }
@@ -884,7 +1012,7 @@
     state.voices.forEach(function (v) { if (!pick && saved && (v.voiceURI === saved || v.name === saved)) pick = v; });
     var none = !state.voices.length;
     ui.voiceSel.disabled = none;
-    ui.nextVoice.disabled = state.voices.length < 2;
+    if (ui.voiceTile) ui.voiceTile.style.opacity = none ? '0.45' : '';
     if (none) status(tr('noVoice'));
     setVoice(pick || state.voices[0] || null, false);
   }
@@ -924,7 +1052,7 @@
     var l = '';
     var missing = false;
     try { missing = !!(window.B && B.LanguageMissing); l = missing ? '' : ((window.B && B.Language) || ''); } catch (e) {}
-    if (!l) { try { items().some(function (it) { l = it.contentDocument.documentElement.lang; return !!l; }); } catch (e) {} }
+    if (!l) { try { items().some(function (it) { if (!it || !it.contentDocument || !it.contentDocument.documentElement) return false; l = it.contentDocument.documentElement.lang; return !!l; }); } catch (e) {} }
     if (!l && missing) l = guessLang();
     return (l || uiLang || 'fr').toLowerCase().split(/[-_]/)[0];
   }
@@ -939,7 +1067,7 @@
   };
   function guessLang() {
     var text = '';
-    try { items().some(function (it) { text += ' ' + (it.contentDocument.body.textContent || ''); return text.length > 4000; }); } catch (e) {}
+    try { items().some(function (it) { if (!it || !it.contentDocument || !it.contentDocument.body) return false; text += ' ' + (it.contentDocument.body.textContent || ''); return text.length > 4000; }); } catch (e) {}
     var words = text.toLowerCase().match(/[\p{L}’']+/gu) || [];
     if (words.length < 30) return '';
     var best = '', bestScore = 0;
@@ -995,6 +1123,9 @@
         synth.addEventListener('voiceschanged', function () { if (ui.voiceSel) fillVoices(); });
         ready = true;
         return waitForVoices().then(function () {
+          var saved = loadSavedPos(currentBookId());
+          return (wantResume && saved) ? hydrateItemIfNeeded(saved.item) : Promise.resolve();
+        }).then(function () {
           fillVoices();
           prepareStartPosition(wantResume);
           if (state.voices.length) play();
@@ -1002,11 +1133,14 @@
         });
       }
       ui.panel.hidden = false;
-      setBgInert(mode === 'full');
+      if (opts.forceMode === 'full') setMode('full', true, true);
+      else setBgInert(mode === 'full');
       placePanel();
-      prepareStartPosition(wantResume);
-      if (state.voices.length) play();
-      return Promise.resolve();
+      var savedAgain = loadSavedPos(currentBookId());
+      return ((wantResume && savedAgain) ? hydrateItemIfNeeded(savedAgain.item) : Promise.resolve()).then(function () {
+        prepareStartPosition(wantResume);
+        if (state.voices.length) play();
+      });
     },
     close: close,
     isOpen: function () { return !!(ui.panel && !ui.panel.hidden); }

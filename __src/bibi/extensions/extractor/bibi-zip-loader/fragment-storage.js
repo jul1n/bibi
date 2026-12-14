@@ -3,7 +3,7 @@
  * Port of bibi-zip-loader 0.9.0 (https://github.com/lunascape/bibi-zip-loader, MIT © 2019 Lunascape).
  */
 
-const DB_VERSION = 22;
+const DB_VERSION = 23; // v40: flush any stale pre-v40 :eocd/:cd fragments
 const LIVE_FRAGMENT_COUNT = 1000;
 const LIVE_FRAGMENT_AGE = 1000 * 60 * 60; // 1 hour
 const FRAGMENTS = 'fragment';

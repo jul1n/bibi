@@ -349,7 +349,18 @@ Bibi.loadExtensions = () => {
         } else {
             if(S['accept-local-file'] || S['accept-blob-converted-data']) ReadyForExtraction = true;
         }
-        (ReadyForExtraction ? ((S['book'] && O.canInflateRaw()) ? O.tryRangeRequest().then(() => 'on-the-fly') : Promise.reject()).catch(() => 'at-once').then(_ => AdditionalExtensions.unshift('extractor/' + _ + '.js')) : Promise.resolve()).then(() => {
+        const checkCachedBook = () => {
+            if(!S['book'] || !('caches' in window)) return Promise.resolve(false);
+            try {
+                const BookURL = new URL(S['book'], location.href).href;
+                return caches.open('bibi-books-v1').then(c => c.match(BookURL, { ignoreSearch: true })).then(hit => !!(hit && hit.ok)).catch(() => false);
+            } catch(_) { return Promise.resolve(false); }
+        };
+        (ReadyForExtraction ? (
+            (S['book'] && O.canInflateRaw())
+                ? checkCachedBook().then(Cached => Cached ? 'at-once' : O.tryRangeRequest().then(() => 'on-the-fly'))
+                : Promise.reject()
+        ).catch(() => 'at-once').then(_ => AdditionalExtensions.unshift('extractor/' + _ + '.js')) : Promise.resolve()).then(() => {
             if(AdditionalExtensions.length) AdditionalExtensions.forEach(AX => S['extensions'].unshift({ 'src': new URL('../../extensions/' + AX, Bibi.Script.src).href }));
             if(S['extensions'].length == 0) return reject();
             O.log(`Loading Extension${ S['extensions'].length > 1 ? 's' : '' }...`, '<g:>');
@@ -425,7 +436,8 @@ Bibi.loadBook = (BookInfo) => Promise.resolve().then(() => {
     } else {
         O.log(`Will Be Created. (w/o Image)`, '</g>');
     }
-    return L.createCover(); // ← loading is async
+    const CoverPromise = L.createCover(); // ← loading is async
+    return S['autostart'] ? undefined : CoverPromise;
 }).then(() => {
     // Load Navigation
     if(!B.Nav.Source) return O.log(`No Navigation.`)
@@ -497,14 +509,28 @@ Bibi.loadBook = (BookInfo) => Promise.resolve().then(() => {
         LayoutOption.Destination = R.StartOn;
     }
     LayoutOption.addResetter();
+    const ProgressiveReflow = (S['book-rendition-layout'] == 'reflowable' && R.Spreads.length > 6);
+    LayoutOption.ProgressiveReflow = ProgressiveReflow;
+    const InitialSpreadMin = Math.max(0, LayoutOption.TargetSpreadIndex - 1);
+    const InitialSpreadMax = Math.min(R.Spreads.length - 1, LayoutOption.TargetSpreadIndex + (LayoutOption.TargetSpreadIndex === 0 ? 2 : 1));
+    const InitialItemTotal = ProgressiveReflow
+        ? R.Spreads.reduce((Sum, Spread) => Sum + ((Spread.Index >= InitialSpreadMin && Spread.Index <= InitialSpreadMax) ? Spread.Items.length : 0), 0)
+        : R.Items.length;
     let LoadedItems = 0;
-    R.Spreads.forEach(Spread => Promises.push(new Promise(resolve => L.loadSpread(Spread, { AllowPlaceholderItems: S['allow-placeholders'] && Spread.Index != LayoutOption.TargetSpreadIndex }).then(() => {
-        LoadedItems += Spread.Items.length;
-        I.note(`Loading... (${ LoadedItems }/${ R.Items.length } Items Loaded.)`);
-        !LayoutOption.Reset ? R.layOutSpreadAndItsItems(Spread).then(resolve) : resolve();
-    }))));
+    R.Spreads.forEach(Spread => {
+        if(ProgressiveReflow && (Spread.Index < InitialSpreadMin || Spread.Index > InitialSpreadMax)) {
+            Spread.Items.forEach(Item => { Item.Deferred = true; });
+            Promises.push(!LayoutOption.Reset ? R.layOutSpreadAndItsItems(Spread) : Promise.resolve());
+            return;
+        }
+        Promises.push(new Promise(resolve => L.loadSpread(Spread, { AllowPlaceholderItems: S['allow-placeholders'] && Spread.Index != LayoutOption.TargetSpreadIndex }).then(() => {
+            LoadedItems += Spread.Items.length;
+            I.note(`Loading... (${ LoadedItems }/${ InitialItemTotal } Items Loaded.)`);
+            !LayoutOption.Reset ? R.layOutSpreadAndItsItems(Spread).then(resolve) : resolve();
+        })));
+    });
     return Promise.all(Promises).then(() => {
-        O.log(`Loaded. (${ R.Items.length } in ${ R.Spreads.length })`, '</g>');
+        O.log(`Loaded. (${ LoadedItems }/${ R.Items.length } in ${ R.Spreads.length })`, '</g>');
         return LayoutOption;
     });
 });
@@ -541,6 +567,10 @@ Bibi.openBook = (LayoutOption) => new Promise(resolve => {
         I.History.update();
     }
     if(S['allow-placeholders']) E.add('bibi:scrolled', () => I.PageObserver.turnItems());
+    if(LayoutOption.ProgressiveReflow) {
+        E.add(['bibi:flipped', 'bibi:changed-intersection', 'bibi:scrolled'], () => L.hydrateNearby());
+        L.startBackgroundHydration(LayoutOption.TargetSpreadIndex);
+    }
     if(S['resume-from-last-position']) E.add('bibi:changed-intersection', () => { try { if(O.Biscuits) O.Biscuits.memorize('Book', { Position: { IIPP: I.PageObserver.getIIPP() } }); } catch(Err) {} });
     E.add('bibi:commands:move-by',     R.moveBy);
     E.add('bibi:commands:scroll-by',   R.scrollBy);
@@ -1331,6 +1361,133 @@ L.loadItem = (Item, Opt = {}) => {
 };
 
 
+// ---- Progressive chapter hydration for large reflowable EPUBs ----
+L._bulkLoadingOrLoaded = false;
+L._bulkLoadPromise = null;
+L._allItemsNotified = false;
+
+L.hasDeferredItems = () => R.Items.some(Item => !!Item.Deferred);
+
+L._waitNotLayingOut = () => !R.LayingOut
+    ? Promise.resolve()
+    : new Promise(resolve => {
+        const Done = () => { E.remove('bibi:laid-out', Done); resolve(); };
+        E.add('bibi:laid-out', Done);
+    });
+
+L.hydrateSpread = (Spread) => {
+    if(!Spread || !Spread.Items || !Spread.Items.some(Item => Item.Deferred)) return Promise.resolve(Spread);
+    if(Spread._hydrating) return Spread._hydrating;
+    const Run = L.loadSpread(Spread, { AllowPlaceholderItems: false })
+        .then(() => L._waitNotLayingOut())
+        .then(() => {
+            let Changed = false;
+            Spread.Items.forEach(Item => {
+                if(Item.Deferred) {
+                    Item.Deferred = false;
+                    Item.Box.classList.remove('bibi-deferred');
+                    Changed = true;
+                }
+            });
+            if(!Changed) return Spread;
+            return R.layOutSpreadAndItsItems(Spread, { Makeover: true });
+        })
+        .catch(() => Spread)
+        .then(Res => {
+            delete Spread._hydrating;
+            if(!L._allItemsNotified && !L.hasDeferredItems()) {
+                L._allItemsNotified = true;
+                if(I.Slider && typeof I.Slider.resetUISize == 'function') {
+                    I.Slider.resetUISize();
+                    I.Slider.progress();
+                }
+                E.dispatch('bibi:all-items-loaded');
+            }
+            return Res;
+        });
+    return Spread._hydrating = Run;
+};
+
+L._hydrateNearbyTimer = null;
+L.hydrateNearby = () => {
+    if(!L.hasDeferredItems()) return;
+    clearTimeout(L._hydrateNearbyTimer);
+    L._hydrateNearbyTimer = setTimeout(() => {
+        const Pages = (I.PageObserver && I.PageObserver.Current && I.PageObserver.Current.Pages && I.PageObserver.Current.Pages.length)
+            ? I.PageObserver.Current.Pages
+            : (I.PageObserver && I.PageObserver.IntersectingPages) || [];
+        const CurSpread = Pages[0] && Pages[0].Spread;
+        if(!CurSpread) return;
+        const CurIdx = CurSpread.Index;
+        [CurIdx, CurIdx + 1, CurIdx - 1].forEach(Idx => {
+            const Sp = R.Spreads[Idx];
+            if(Sp && Sp.Items.some(it => it.Deferred)) L.hydrateSpread(Sp);
+        });
+    }, 60);
+};
+
+L._ensureBulkLoaded = () => {
+    if(B.ExtractionPolicy != 'on-the-fly' || !O.RangeLoader || typeof O.RangeLoader.loadAll != 'function') {
+        return Promise.resolve(true);
+    }
+    if(L._bulkLoadPromise) return L._bulkLoadPromise;
+    L._bulkLoadingOrLoaded = true;
+    L._bulkLoadPromise = O.RangeLoader.loadAll(12 * 1024 * 1024).then(Loaded => {
+        if(!Loaded) L._bulkLoadingOrLoaded = false;
+        return !!Loaded;
+    }).catch(() => {
+        L._bulkLoadingOrLoaded = false;
+        return false;
+    });
+    return L._bulkLoadPromise;
+};
+
+L.startBackgroundHydration = (TargetSpreadIndex) => {
+    const Queue = [];
+    for(let i = TargetSpreadIndex + 1; i < R.Spreads.length; i++) Queue.push(R.Spreads[i]);
+    for(let i = TargetSpreadIndex - 1; i >= 0; i--) Queue.push(R.Spreads[i]);
+    const yieldFrame = () => new Promise(resolve => {
+        if(typeof requestIdleCallback == 'function') requestIdleCallback(() => resolve(), { timeout: 140 });
+        else setTimeout(resolve, 35);
+    });
+    L._ensureBulkLoaded().then(BulkReady => {
+        if(!BulkReady) {
+            // Very large reflowable book (> 12 MiB): keep Range streaming on demand without auto-fetching everything.
+            L.hydrateNearby();
+            return;
+        }
+        let Pos = 0;
+        const next = () => {
+            while(Pos < Queue.length && !Queue[Pos].Items.some(it => it.Deferred)) Pos++;
+            if(Pos >= Queue.length) return;
+            if(R.Moving || R.LayingOut) { setTimeout(next, 120); return; }
+            const Batch = [];
+            while(Pos < Queue.length && Batch.length < 2) {
+                const Sp = Queue[Pos++];
+                if(Sp.Items.some(it => it.Deferred)) Batch.push(L.hydrateSpread(Sp));
+            }
+            Promise.all(Batch).then(yieldFrame).then(next);
+        };
+        setTimeout(next, 120);
+    });
+};
+
+L.hydrateAllNow = () => {
+    if(!L.hasDeferredItems()) return Promise.resolve();
+    return L._ensureBulkLoaded().then(() => {
+        const Remaining = R.Spreads.filter(Sp => Sp.Items.some(it => it.Deferred));
+        let i = 0;
+        const runBatch = () => {
+            if(i >= Remaining.length) return Promise.resolve();
+            const Slice = Remaining.slice(i, i + 4);
+            i += 4;
+            return Promise.all(Slice.map(Sp => L.hydrateSpread(Sp))).then(runBatch);
+        };
+        return runBatch();
+    });
+};
+
+
 L.postprocessItem = (Item) => {
     // Item.stamp('Postprocess');
     Item.HTML = Item.contentDocument.getElementsByTagName('html')[0]; Item.HTML.classList.add(...sML.Environments);
@@ -1487,9 +1644,13 @@ R.layOutSpreadAndItsItems = (Spread, Opt = {}) => {
 
 
 R.layOutSpread = (Spread, Opt = {}) => new Promise(resolve => {
+    let WasBeforeViewport = false;
     if(Opt.Makeover) {
         Spread.PreviousSpreadBoxLength = Spread.Box['offset' + C.L_SIZE_L];
         Spread.OldPages = Spread.Pages.concat(); // copy
+        const ScrollPos = R.Main['scroll' + C.L_OOBL_L];
+        const BoxCoord = O.getElementCoord(Spread.Box, R.Main)[C.L_AXIS_L];
+        WasBeforeViewport = (BoxCoord + Spread.PreviousSpreadBoxLength <= ScrollPos + 1);
     }
     Spread.Pages = [];
     Spread.Items.forEach(Item => Item.Pages.forEach(Page => Page.IndexInSpread = Spread.Pages.push(Page) - 1));
@@ -1556,13 +1717,14 @@ R.layOutSpread = (Spread, Opt = {}) => new Promise(resolve => {
     SpreadBox.style[C.L_SIZE_l] =     Spread.style[C.L_SIZE_l] = Math.ceil(SpreadSize[C.L_SIZE_L]) + 'px';
     //sML.style(Spread, { 'border-radius': S['spread-border-radius'], 'box-shadow': S['spread-box-shadow'] });
     if(Opt.Makeover) {
-        if(!Spread.PrePaginated) R.replacePages(Spread.OldPages, Spread.Pages);
+        if(!Spread.PrePaginated && Spread.OldPages.length && Spread.Pages.length) R.replacePages(Spread.OldPages, Spread.Pages);
         const ChangedSpreadBoxLength = Spread.Box['offset' + C.L_SIZE_L] - Spread.PreviousSpreadBoxLength;
         if(ChangedSpreadBoxLength != 0) {
-            const Correct = (C.L_AXIS_L == 'X' && O.getElementCoord(Spread, R.Main).X + Spread.offsetWidth <= R.Main.scrollLeft + R.Main.offsetWidth);
             R.Main.Book.style[C.L_SIZE_l] = (parseFloat(getComputedStyle(R.Main.Book)[C.L_SIZE_l]) + ChangedSpreadBoxLength) + 'px';
-            if(Correct) {
-                R.Main.scrollLeft += ChangedSpreadBoxLength;
+            if(WasBeforeViewport) {
+                R.Main['scroll' + C.L_OOBL_L] += ChangedSpreadBoxLength;
+            }
+            if(I.Slider && typeof I.Slider.resetUISize == 'function') {
                 I.Slider.resetUISize();
                 I.Slider.progress();
             }
@@ -1577,10 +1739,32 @@ R.layOutItem = (Item) => new Promise(resolve => {
     // Item.stamp('Reset...');
     Item.Scale = 1;
     //Item.Box.style.width = Item.Box.style.height = Item.style.width = Item.style.height = '';
-    (Item['rendition:layout'] != 'pre-paginated') ? R.renderReflowableItem(Item) : R.renderPrePaginatedItem(Item);
+    if(Item.Deferred) R.layOutDeferredItem(Item);
+    else (Item['rendition:layout'] != 'pre-paginated') ? R.renderReflowableItem(Item) : R.renderPrePaginatedItem(Item);
     // Item.stamp('Reset.');
     resolve(Item);
 });
+
+
+R.layOutDeferredItem = (Item) => {
+    const StageB = R.Stage[C.L_SIZE_B];
+    const StageL = R.Stage[C.L_SIZE_L];
+    Item.Spreaded = false;
+    Item.Box.classList.add('bibi-deferred');
+    Item.Box.style[C.L_SIZE_b] = StageB + 'px';
+    Item.Box.style[C.L_SIZE_l] = StageL + 'px';
+    Item.Pages.forEach(Page => {
+        I.PageObserver.unobservePageIntersection(Page);
+        if(Page.parentNode) Page.parentNode.removeChild(Page);
+    });
+    Item.Pages = [];
+    const Page = Item.Box.appendChild(sML.create('span', { className: 'page' }));
+    Page.Item = Item, Page.Spread = Item.Spread;
+    Page.IndexInItem = 0;
+    Item.Pages.push(Page);
+    I.PageObserver.observePageIntersection(Page);
+    return Item;
+};
 
 
 R.renderReflowableItem = (Item) => {
@@ -1961,10 +2145,62 @@ Object.defineProperties(R, { // To ensure backward compatibility.
 });
 
 
-R.focusOn = (Par) => new Promise((resolve, reject) => {
-    if(R.Moving) return reject();
+R.findDeferredSpreadForDestination = (Dest) => {
+    if(!Dest && Dest !== 0) return null;
+    let Spread = null, Item = null;
+    if(typeof Dest == 'number' || (typeof Dest == 'string' && /^\d+$/.test(Dest))) {
+        Item = R.Items[Dest * 1];
+    } else if(typeof Dest == 'string') {
+        if(Dest == 'head') Spread = R.Spreads[0];
+        else if(Dest == 'foot') Spread = R.Spreads[R.Spreads.length - 1];
+        else if(X['EPUBCFI']) {
+            const CfiDest = X['EPUBCFI'].getDestination(Dest);
+            if(CfiDest) return R.findDeferredSpreadForDestination(CfiDest);
+        }
+    } else if(typeof Dest == 'object') {
+        if(Dest.Page) { Spread = Dest.Page.Spread; Item = Dest.Page.Item; }
+        else if(Dest.Item) { Item = Dest.Item; }
+        else if(Dest.Spread) { Spread = Dest.Spread; }
+        else if(typeof Dest.ItemIndex == 'number') { Item = R.Items[Dest.ItemIndex]; }
+        else if(typeof Dest.ItemIndexInSpine == 'number') { Item = B.Package.Spine[Dest.ItemIndexInSpine]; }
+        else if(typeof Dest.SpreadIndex == 'number') { Spread = R.Spreads[Dest.SpreadIndex]; }
+        else if(typeof Dest.PageIndex == 'number' && R.Pages[Dest.PageIndex]) { Spread = R.Pages[Dest.PageIndex].Spread; Item = R.Pages[Dest.PageIndex].Item; }
+        else if(typeof Dest.IIPP == 'number') { Item = R.Items[Math.floor(Dest.IIPP)]; }
+        else if(typeof Dest.SIPP == 'number') { Spread = R.Spreads[Math.floor(Dest.SIPP)]; }
+        else if(typeof Dest.P == 'string' && Dest.P) { Item = R.Items[parseInt(Dest.P.split('.')[0], 10) - 1]; }
+        else if(Dest.Edge == 'head') { Spread = R.Spreads[0]; }
+        else if(Dest.Edge == 'foot') { Spread = R.Spreads[R.Spreads.length - 1]; }
+        else if(typeof Dest.IndexInItem == 'number' && Dest.Spread) { Spread = Dest.Spread; Item = Dest.Item; }
+        else if(typeof Dest.Index == 'number') { Spread = Dest.Spread || (Dest.Items ? Dest : null); }
+    }
+    if(!Spread && Item) Spread = Item.Spread;
+    if(Spread && Spread.Items && Spread.Items.some(it => it.Deferred)) return Spread;
+    return null;
+};
+
+
+R.focusOn = (Par) => {
+    if(R.Moving) return Promise.resolve();
     if(typeof Par == 'number' || /^\d+$/.test(Par)) Par = { Destination: Par * 1 };
-    if(!Par) return reject();
+    if(!Par) return Promise.resolve();
+    const DeferredSpread = R.findDeferredSpreadForDestination(Par.Destination);
+    if(DeferredSpread) {
+        const OldDest = Par.Destination;
+        const OldPage = (OldDest && typeof OldDest == 'object') ? (OldDest.Page || (typeof OldDest.IndexInItem == 'number' ? OldDest : null)) : null;
+        const OldItem = OldPage ? OldPage.Item : null;
+        const OldSide = (OldDest && typeof OldDest == 'object' && OldDest.Side) ? OldDest.Side : '';
+        return L.hydrateSpread(DeferredSpread).then(() => {
+            if(OldPage && OldItem && OldItem.Pages && OldItem.Pages.length) {
+                const FreshPage = OldSide == 'after' ? OldItem.Pages[OldItem.Pages.length - 1] : OldItem.Pages[0];
+                if(OldDest.Page) Par.Destination = Object.assign({}, OldDest, { Page: FreshPage });
+                else Par.Destination = FreshPage;
+            }
+            if(R.findDeferredSpreadForDestination(Par.Destination) === DeferredSpread) return Promise.resolve();
+            return R.focusOn(Par);
+        });
+    }
+    return new Promise((resolve, reject) => {
+    if(R.Moving) return reject();
     const _ = Par.Destination = R.hatchDestination(Par.Destination);
     if(!_) return reject();
     E.dispatch('bibi:is-going-to:focus-on', Par);
@@ -2003,6 +2239,7 @@ R.focusOn = (Par) => new Promise((resolve, reject) => {
         R.Moving = false;
     });
 }).catch(() => Promise.resolve());
+};
 
     R.hatchDestination = (_) => {
         if(!_) return null;
@@ -5531,7 +5768,7 @@ O.RangeLoader = null;
 O._prefetched = new Set();
 O._prefetchTimer = null;
 O.prefetchAhead = () => {
-    if(B.ExtractionPolicy != 'on-the-fly' || !O.RangeLoader || !R.Items || R.Items.length < 2) return;
+    if(L._bulkLoadingOrLoaded || B.ExtractionPolicy != 'on-the-fly' || !O.RangeLoader || !R.Items || R.Items.length < 2) return;
     clearTimeout(O._prefetchTimer);
     const run = () => {
         if(!O.RangeLoader || !R.Items) return;
@@ -5638,6 +5875,7 @@ O.extract = (Source) => {
                 /404/.test(Err) ? Bibi.ErrorMessages.NotFound :
             /aborted/.test(Err) ? Bibi.ErrorMessages.Canceled :
               /fetch/.test(Err) ? Bibi.ErrorMessages.CORSBlocked :
+            /ParseEOCDError|ParseCDError/i.test(Err) ? O.say('Fichier EPUB invalide ou incomplet (archive ZIP endommagée).', 'Invalid or truncated EPUB file (corrupt ZIP archive).') :
           /not found/.test(Err) ? Bibi.ErrorMessages.DataInvalid :
             /invalid/.test(Err) ? Bibi.ErrorMessages.DataInvalid :
         Err);

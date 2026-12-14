@@ -16,6 +16,7 @@ import I18N from '../locales/translations.json';
   var TYPO_KEY = 'bibi-typo';
   var CALM_KEY = 'bibi-calm';
   var LAST_BOOK_KEY = 'bibi-last-book';
+  var RECENT_BOOKS_KEY = 'bibi-recent-books';
   var LAST_AUDIO_KEY = 'bibi-tts-last';
   var AUDIO_POS_PREFIX = 'bibi-tts-pos:';
   var UPLOAD_TOKEN_SESSION_KEY = 'bibi-upload-token';
@@ -27,6 +28,62 @@ import I18N from '../locales/translations.json';
       var parsed = JSON.parse(raw);
       return (parsed && typeof parsed === 'object') ? parsed : null;
     } catch (e) { return null; }
+  }
+  function recordRecentBook(bookName) {
+    if (!bookName) return;
+    try {
+      var raw = localStorage.getItem(RECENT_BOOKS_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) arr = [];
+      var now = Date.now();
+      var next = [{ name: bookName, ts: now }];
+      for (var i = 0; i < arr.length && next.length < 10; i++) {
+        var it = arr[i];
+        var n = typeof it === 'string' ? it : (it && typeof it.name === 'string' ? it.name : '');
+        if (!n || n === bookName) continue;
+        next.push({ name: n, ts: (it && typeof it.ts === 'number') ? it.ts : 0 });
+      }
+      localStorage.setItem(RECENT_BOOKS_KEY, JSON.stringify(next));
+    } catch (e) {}
+  }
+
+  var SVG_ICONS = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+    filter: '<path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>',
+    sort: '<path d="M7 16V4m0 0L3.5 7.5M7 4l3.5 3.5M17 8v12m0 0l-3.5-3.5M17 20l3.5-3.5"/>',
+    'theme-auto': '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/>',
+    'theme-light': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4"/>',
+    'theme-sepia': '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16.5H6.5A2.5 2.5 0 0 0 4 22V5.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>',
+    'theme-dark': '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    'theme-oled': '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/>',
+    lang: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    backup: '<path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M4 20v-4.5h4.5M20 4v4.5h-4.5"/>',
+    add: '<path d="M12 5v14M5 12h14"/>',
+    install: '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v6m0 0l-2.5-2.5M12 13l2.5-2.5"/>',
+    audio: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    more: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>'
+  };
+  var LANG_FLAG_SVG = {
+    fr: '<rect width="7" height="15" fill="#0055a4"/><rect x="7" width="7" height="15" fill="#fff"/><rect x="14" width="7" height="15" fill="#ef4135"/>',
+    en: '<rect width="21" height="15" fill="#012169"/><path d="M0 0L21 15M21 0L0 15" stroke="#fff" stroke-width="2.6"/><path d="M0 0L21 15M21 0L0 15" stroke="#c8102e" stroke-width="1.2"/><path d="M10.5 0v15M0 7.5h21" stroke="#fff" stroke-width="4.2"/><path d="M10.5 0v15M0 7.5h21" stroke="#c8102e" stroke-width="2.4"/>',
+    zh: '<rect width="21" height="15" fill="#de2910"/><polygon points="5,2.4 5.7,4.6 8,4.6 6.1,5.9 6.8,8.1 5,6.8 3.2,8.1 3.9,5.9 2,4.6 4.3,4.6" fill="#ffde00"/>',
+    es: '<rect width="21" height="15" fill="#aa151b"/><rect y="3.75" width="21" height="7.5" fill="#f1bf00"/>',
+    hi: '<rect width="21" height="5" fill="#ff9933"/><rect y="5" width="21" height="5" fill="#fff"/><rect y="10" width="21" height="5" fill="#138808"/><circle cx="10.5" cy="7.5" r="1.8" fill="none" stroke="#000080" stroke-width="0.7"/>',
+    ar: '<rect width="21" height="15" fill="#006c35"/><path d="M5 6.2h11M6.5 9.6h8" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>',
+    pt: '<rect width="8.5" height="15" fill="#006600"/><rect x="8.5" width="12.5" height="15" fill="#ff0000"/><circle cx="8.5" cy="7.5" r="2.7" fill="#ffcc00"/>',
+    ru: '<rect width="21" height="5" fill="#fff"/><rect y="5" width="21" height="5" fill="#0039a6"/><rect y="10" width="21" height="5" fill="#d52b1e"/>',
+    ja: '<rect width="21" height="15" fill="#fff"/><circle cx="10.5" cy="7.5" r="3.8" fill="#bc002d"/>',
+    de: '<rect width="21" height="5" fill="#111"/><rect y="5" width="21" height="5" fill="#dd0000"/><rect y="10" width="21" height="5" fill="#ffce00"/>',
+    ko: '<rect width="21" height="15" fill="#fff"/><path d="M10.5 4.2a3.3 3.3 0 0 1 0 6.6 1.65 1.65 0 0 1 0-3.3 1.65 1.65 0 0 0 0-3.3z" fill="#cd2e3a"/><path d="M10.5 10.8a3.3 3.3 0 0 1 0-6.6 1.65 1.65 0 0 1 0 3.3 1.65 1.65 0 0 0 0 3.3z" fill="#0047a0"/>',
+    it: '<rect width="7" height="15" fill="#009246"/><rect x="7" width="7" height="15" fill="#fff"/><rect x="14" width="7" height="15" fill="#ce2b37"/>'
+  };
+  function flagIconHtml(code) {
+    var inner = LANG_FLAG_SVG[code] || LANG_FLAG_SVG.en;
+    return '<svg class="bibi-flag-svg" viewBox="0 0 21 15" width="21" height="15" aria-hidden="true">' + inner + '</svg>';
+  }
+  function svgIconHtml(name) {
+    var body = SVG_ICONS[name] || '';
+    return '<svg class="bibi-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
   }
 
   // Cookies are a backup of localStorage (which some browsers clear). They are limited to the
@@ -324,6 +381,45 @@ import I18N from '../locales/translations.json';
     return mode;
   }
 
+  function bindModalViewport(backdrop, dialog) {
+    var vv = window.visualViewport;
+    function sync() {
+      if (!vv) return;
+      var h = Math.round(vv.height);
+      var top = Math.round(vv.offsetTop || 0);
+      backdrop.style.top = top + 'px';
+      backdrop.style.height = h + 'px';
+      backdrop.style.bottom = 'auto';
+      if (h <= 600 || window.innerWidth <= 640) {
+        backdrop.style.alignItems = 'flex-start';
+      } else {
+        backdrop.style.alignItems = '';
+      }
+      dialog.style.maxHeight = Math.max(200, h - 24) + 'px';
+    }
+    function onFocusIn(ev) {
+      var el = ev.target;
+      if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+      setTimeout(function () {
+        sync();
+        try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      }, 140);
+    }
+    dialog.addEventListener('focusin', onFocusIn);
+    if (vv) {
+      sync();
+      vv.addEventListener('resize', sync);
+      vv.addEventListener('scroll', sync);
+    }
+    return function cleanup() {
+      dialog.removeEventListener('focusin', onFocusIn);
+      if (vv) {
+        vv.removeEventListener('resize', sync);
+        vv.removeEventListener('scroll', sync);
+      }
+    };
+  }
+
   function showAccessibleDialog(opts) {
     var opener = document.activeElement;
     var backdrop = document.createElement('div');
@@ -364,8 +460,10 @@ import I18N from '../locales/translations.json';
     var actions = document.createElement('div');
     actions.className = 'bibi-modal-actions';
 
+    var unbindViewport = null;
     function close(result) {
       document.removeEventListener('keydown', onKeyDown, true);
+      if (unbindViewport) { unbindViewport(); unbindViewport = null; }
       if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
       if (opener && typeof opener.focus === 'function') {
         try { opener.focus(); } catch (e) {}
@@ -403,6 +501,7 @@ import I18N from '../locales/translations.json';
     dialog.appendChild(actions);
     backdrop.appendChild(dialog);
     document.body.appendChild(backdrop);
+    unbindViewport = bindModalViewport(backdrop, dialog);
 
     function onKeyDown(e) {
       if (e.key === 'Escape') {
@@ -508,17 +607,25 @@ import I18N from '../locales/translations.json';
   function updateThemeButtons(mode) {
     var dict = I18N[getLang()] || I18N.fr;
     var label = dict.themePrefix + (dict.themes[mode] || dict.themes.auto);
-    var fab = document.getElementById('bibi-theme-fab');
-    if (fab) { fab.textContent = label; fab.setAttribute('aria-label', label); fab.title = label; }
+    var iconHtml = svgIconHtml('theme-' + (THEMES.indexOf(mode) !== -1 ? mode : 'auto'));
     var libBtn = document.getElementById('bibi-lib-theme-btn');
-    if (libBtn) { libBtn.textContent = label; libBtn.setAttribute('aria-label', label); libBtn.title = label; }
+    if (libBtn) { libBtn.innerHTML = iconHtml; libBtn.setAttribute('aria-label', label); libBtn.title = label; }
+    var swatches = document.querySelectorAll('#bibi-typo-panel [data-bibi-theme-opt]');
+    for (var i = 0; i < swatches.length; i++) {
+      swatches[i].setAttribute('aria-pressed', swatches[i].getAttribute('data-bibi-theme-opt') === mode ? 'true' : 'false');
+    }
   }
 
+  var activeLibToast = null;
   function cycleTheme() {
     var cur = getPref(THEME_KEY, 'bibi_theme', 'auto');
     var next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
     setPref(THEME_KEY, 'bibi_theme', next);
     applyTheme(next);
+    if (typeof activeLibToast === 'function' && document.documentElement.classList.contains('bibi-lib-open')) {
+      var dict = I18N[getLang()] || I18N.fr;
+      activeLibToast(dict.themePrefix + (dict.themes[next] || dict.themes.auto));
+    }
   }
 
   function applyTheme(mode) {
@@ -712,10 +819,17 @@ import I18N from '../locales/translations.json';
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
     if (String(e.key || '').toLowerCase() !== 'f') return;
     if (document.documentElement.classList.contains('bibi-lib-open')) {
+      var libSearchWrap = document.getElementById('bibi-lib-search-wrap');
+      var libSearchToggle = document.getElementById('bibi-lib-search-toggle');
       var libSearch = document.getElementById('bibi-lib-search');
       if (libSearch) {
         e.preventDefault();
         e.stopPropagation();
+        if (libSearchWrap && !libSearchWrap.classList.contains('open')) {
+          libSearchWrap.hidden = false;
+          libSearchWrap.classList.add('open');
+          if (libSearchToggle) libSearchToggle.setAttribute('aria-expanded', 'true');
+        }
         libSearch.focus();
         libSearch.select();
       }
@@ -980,25 +1094,11 @@ import I18N from '../locales/translations.json';
     }
     if (!addLibraryToMenu()) document.addEventListener('bibi:created-menu', addLibraryToMenu);
 
-    var selModeFab = document.createElement('button');
-    selModeFab.id = 'bibi-sel-mode-fab';
-    selModeFab.className = 'bibi-search-btn';
-    selModeFab.type = 'button';
-    selModeFab.textContent = t('selMode');
-    selModeFab.setAttribute('aria-label', t('selMode'));
-    selModeFab.setAttribute('aria-pressed', 'false');
-    selModeFab.title = t('selMode');
-    selModeFab.addEventListener('click', function () {
-      selectModeActive = !selectModeActive;
-      selModeFab.classList.toggle('active', selectModeActive);
-      selModeFab.setAttribute('aria-pressed', selectModeActive ? 'true' : 'false');
-    });
-
     var typoFab = document.createElement('button');
     typoFab.id = 'bibi-typo-fab';
-    typoFab.className = 'bibi-search-btn';
+    typoFab.className = 'bibi-reader-icon-btn bibi-typo-icon-btn';
     typoFab.type = 'button';
-    typoFab.textContent = 'Aa ' + t('typoTitle');
+    typoFab.textContent = 'Aa';
     typoFab.setAttribute('aria-label', t('typoTitle'));
     typoFab.setAttribute('aria-expanded', 'false');
     typoFab.setAttribute('aria-controls', 'bibi-typo-panel');
@@ -1028,6 +1128,7 @@ import I18N from '../locales/translations.json';
     function renderTypoPanel() {
       var typo = getTypo();
       var cols = getPref(COLS_KEY, 'bibi_cols', '1');
+      var curTheme = getPref(THEME_KEY, 'bibi_theme', 'auto');
       typoPanel.textContent = '';
 
       var header = document.createElement('div');
@@ -1044,6 +1145,40 @@ import I18N from '../locales/translations.json';
       header.appendChild(heading);
       header.appendChild(closeTypoBtn);
       typoPanel.appendChild(header);
+
+      // Theme swatches row (Auto, Light, Sepia, Dark, OLED) unified inside Aa panel
+      var themeRow = document.createElement('div');
+      themeRow.className = 'bibi-typo-row';
+      var themeLbl = document.createElement('span');
+      themeLbl.className = 'bibi-typo-label';
+      themeLbl.textContent = t('typoTheme');
+      var themeGrp = document.createElement('div');
+      themeGrp.className = 'bibi-typo-group bibi-theme-swatches';
+      themeGrp.setAttribute('role', 'group');
+      themeGrp.setAttribute('aria-label', t('typoTheme'));
+      var themeNames = t('themes') || {};
+      THEMES.forEach(function (th) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bibi-typo-opt bibi-theme-opt';
+        b.setAttribute('data-bibi-theme-opt', th);
+        b.setAttribute('aria-pressed', curTheme === th ? 'true' : 'false');
+        var dot = document.createElement('span');
+        dot.className = 'bibi-theme-dot bibi-theme-dot-' + th;
+        dot.setAttribute('aria-hidden', 'true');
+        var tx = document.createElement('span');
+        tx.textContent = themeNames[th] || th;
+        b.appendChild(dot);
+        b.appendChild(tx);
+        b.addEventListener('click', function () {
+          setPref(THEME_KEY, 'bibi_theme', th);
+          applyTheme(th);
+        });
+        themeGrp.appendChild(b);
+      });
+      themeRow.appendChild(themeLbl);
+      themeRow.appendChild(themeGrp);
+      typoPanel.appendChild(themeRow);
 
       function addOptionRow(labelText, items, currentVal, onPick) {
         var row = document.createElement('div');
@@ -1194,49 +1329,15 @@ import I18N from '../locales/translations.json';
       typoPanel.appendChild(footer);
     }
 
-    var calmFab = document.createElement('button');
-    calmFab.id = 'bibi-calm-fab';
-    calmFab.className = 'bibi-search-btn';
-    calmFab.type = 'button';
-    var updateCalmLabel = function () {
-      var isCalm = document.documentElement.classList.contains('bibi-calm');
-      var lbl = isCalm ? t('calmOff') : t('calmOn');
-      calmFab.textContent = lbl;
-      calmFab.setAttribute('aria-label', lbl);
-      calmFab.setAttribute('aria-pressed', isCalm ? 'true' : 'false');
-      calmFab.title = lbl;
-    };
-    updateCalmLabel();
-    calmFab.addEventListener('click', function () {
-      var isCalm = document.documentElement.classList.toggle('bibi-calm');
-      setTimeout(reserveToolbarSpace, 50);
-      setPref(CALM_KEY, 'bibi_calm', isCalm ? '1' : '0');
-      updateCalmLabel();
-    });
-
     var searchFab = document.createElement('button');
     searchFab.id = 'bibi-search-fab';
+    searchFab.className = 'bibi-reader-icon-btn';
     searchFab.type = 'button';
-    searchFab.textContent = t('search');
+    searchFab.innerHTML = svgIconHtml('search');
     searchFab.setAttribute('aria-label', t('search'));
     searchFab.setAttribute('aria-expanded', 'false');
     searchFab.setAttribute('aria-controls', 'bibi-search-bar');
     searchFab.title = t('search');
-
-    var notesFab = document.createElement('button');
-    notesFab.id = 'bibi-notes-fab';
-    notesFab.className = 'bibi-search-btn';
-    notesFab.type = 'button';
-    notesFab.textContent = t('notes');
-    notesFab.setAttribute('aria-label', t('notes'));
-    notesFab.setAttribute('aria-expanded', 'false');
-    notesFab.setAttribute('aria-controls', 'bibi-notes-panel');
-    notesFab.title = t('notes');
-
-    var fab = document.createElement('button');
-    fab.id = 'bibi-theme-fab';
-    fab.type = 'button';
-    fab.addEventListener('click', cycleTheme);
 
     // Read aloud: the module (bibi-tts.js) is only downloaded on the first tap.
     var ttsFab = null;
@@ -1244,9 +1345,9 @@ import I18N from '../locales/translations.json';
     if ('speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function') {
       ttsFab = document.createElement('button');
       ttsFab.id = 'bibi-tts-fab';
-      ttsFab.className = 'bibi-search-btn';
+      ttsFab.className = 'bibi-reader-icon-btn';
       ttsFab.type = 'button';
-      ttsFab.textContent = '🔊 ' + t('readAloud');
+      ttsFab.innerHTML = svgIconHtml('audio');
       ttsFab.setAttribute('aria-label', t('readAloud'));
       ttsFab.setAttribute('aria-pressed', 'false');
       ttsFab.title = t('readAloud');
@@ -1264,7 +1365,7 @@ import I18N from '../locales/translations.json';
         });
         return ttsLoading;
       };
-      openTtsPlayer = function (resumeSaved) {
+      openTtsPlayer = function (resumeSaved, forceMode) {
         if (!resumeSaved && window.BibiTTS && window.BibiTTS.isOpen()) { window.BibiTTS.close(); return; }
         ttsFab.setAttribute('aria-busy', 'true');
         loadTts().then(function () {
@@ -1273,6 +1374,7 @@ import I18N from '../locales/translations.json';
             uiLang: getLang(),
             bookId: getBookId(),
             resumeSaved: !!resumeSaved,
+            forceMode: forceMode || '',
             showDialog: showAccessibleDialog,
             onClose: function () { ttsFab.setAttribute('aria-pressed', 'false'); ttsFab.focus(); }
           });
@@ -1280,8 +1382,51 @@ import I18N from '../locales/translations.json';
           showAccessibleDialog({ title: t('readAloud'), message: t('readAloudUnavailable'), showCancel: false });
         }).then(function () { ttsFab.removeAttribute('aria-busy'); });
       };
-      ttsFab.addEventListener('click', function () { openTtsPlayer(false); });
+      ttsFab.addEventListener('click', function () {
+        closeMoreMenu(false);
+        openTtsPlayer(false);
+      });
     }
+
+    // Overflow menu (⋯): Notes, Offline pin, Download EPUB, Selection mode
+    var moreFab = document.createElement('button');
+    moreFab.id = 'bibi-more-fab';
+    moreFab.className = 'bibi-reader-icon-btn';
+    moreFab.type = 'button';
+    moreFab.innerHTML = svgIconHtml('more');
+    moreFab.setAttribute('aria-label', t('moreOptions'));
+    moreFab.setAttribute('aria-expanded', 'false');
+    moreFab.setAttribute('aria-controls', 'bibi-more-menu');
+    moreFab.title = t('moreOptions');
+
+    var moreMenu = document.createElement('div');
+    moreMenu.id = 'bibi-more-menu';
+    moreMenu.dir = getLangMeta().dir;
+    moreMenu.setAttribute('role', 'menu');
+    moreMenu.setAttribute('aria-label', t('moreOptions'));
+    stopAllBubbling(moreMenu);
+
+    function closeMoreMenu(restoreFocus) {
+      if (!moreMenu.classList.contains('open')) return;
+      moreMenu.classList.remove('open');
+      moreFab.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) moreFab.focus();
+    }
+
+    var notesFab = document.createElement('button');
+    notesFab.id = 'bibi-notes-fab';
+    notesFab.className = 'bibi-more-item';
+    notesFab.type = 'button';
+    notesFab.setAttribute('role', 'menuitem');
+    notesFab.setAttribute('aria-label', t('notes'));
+    notesFab.setAttribute('aria-expanded', 'false');
+    notesFab.setAttribute('aria-controls', 'bibi-notes-panel');
+    function updateNotesMenuItem() {
+      var n = loadHighlights().length;
+      notesFab.textContent = '📝 ' + t('notes') + (n ? ' (' + n + ')' : '');
+    }
+    updateNotesMenuItem();
+    moreMenu.appendChild(notesFab);
 
     var currentBookId = getBookId();
     var isCurrentEpub = !!(currentBookId && /\.epub$/i.test(currentBookId));
@@ -1289,13 +1434,14 @@ import I18N from '../locales/translations.json';
     if ('caches' in window && isCurrentEpub) {
       offlineFab = document.createElement('button');
       offlineFab.id = 'bibi-offline-fab';
-      offlineFab.className = 'bibi-search-btn';
+      offlineFab.className = 'bibi-more-item';
       offlineFab.type = 'button';
+      offlineFab.setAttribute('role', 'menuitem');
       var readerOfflineState = false;
       var updateReaderOfflineBtn = function (saved) {
         readerOfflineState = !!saved;
-        offlineFab.textContent = readerOfflineState ? ('✓ ' + t('offlineBadge')) : ('⬇ ' + t('offlineBadge'));
         var lbl = readerOfflineState ? t('offlineRemove') : t('offlineSave');
+        offlineFab.textContent = (readerOfflineState ? '✓ ' : '⬇ ') + (readerOfflineState ? t('offlineBadge') : t('offlineSave'));
         offlineFab.setAttribute('aria-label', lbl);
         offlineFab.setAttribute('aria-pressed', readerOfflineState ? 'true' : 'false');
         offlineFab.title = lbl;
@@ -1334,31 +1480,48 @@ import I18N from '../locales/translations.json';
           offlineFab.disabled = false;
         });
       });
+      moreMenu.appendChild(offlineFab);
     }
 
-    var dlFab = null;
     if (ENABLE_EPUB_DOWNLOAD && !isProtected() && isCurrentEpub) {
-      dlFab = document.createElement('a');
+      var dlFab = document.createElement('a');
       dlFab.id = 'bibi-dl-fab';
-      dlFab.className = 'bibi-search-btn';
+      dlFab.className = 'bibi-more-item';
+      dlFab.setAttribute('role', 'menuitem');
       dlFab.href = bookFileUrl(currentBookId);
       dlFab.setAttribute('download', currentBookId);
-      dlFab.textContent = '💾';
+      dlFab.textContent = '💾 ' + t('downloadEpub');
       dlFab.setAttribute('aria-label', t('downloadEpub'));
-      dlFab.title = t('downloadEpub');
+      dlFab.addEventListener('click', function () { closeMoreMenu(false); });
+      moreMenu.appendChild(dlFab);
     }
 
+    var selModeFab = document.createElement('button');
+    selModeFab.id = 'bibi-sel-mode-fab';
+    selModeFab.className = 'bibi-more-item';
+    selModeFab.type = 'button';
+    selModeFab.setAttribute('role', 'menuitemcheckbox');
+    selModeFab.setAttribute('aria-checked', 'false');
+    selModeFab.setAttribute('aria-pressed', 'false');
+    selModeFab.textContent = '✎ ' + t('selMode');
+    selModeFab.addEventListener('click', function () {
+      selectModeActive = !selectModeActive;
+      selModeFab.classList.toggle('active', selectModeActive);
+      selModeFab.setAttribute('aria-checked', selectModeActive ? 'true' : 'false');
+      selModeFab.setAttribute('aria-pressed', selectModeActive ? 'true' : 'false');
+      moreFab.classList.toggle('active', selectModeActive);
+      closeMoreMenu(false);
+    });
+    moreMenu.appendChild(selModeFab);
+    document.body.appendChild(moreMenu);
+
     tools.appendChild(storeFab);
-    if (ttsFab) tools.appendChild(ttsFab);
     tools.appendChild(searchFab);
-    tools.appendChild(notesFab);
-    tools.appendChild(selModeFab);
     tools.appendChild(typoFab);
-    if (offlineFab) tools.appendChild(offlineFab);
-    if (dlFab) tools.appendChild(dlFab);
-    tools.appendChild(fab);
-    tools.appendChild(calmFab);
+    if (ttsFab) tools.appendChild(ttsFab);
+    tools.appendChild(moreFab);
     document.body.appendChild(tools);
+    if (document.documentElement.classList.contains('bibi-calm')) tools.inert = true;
 
     // The toolbar floats over the bottom of the page: keep the text above it, so no line is hidden behind the buttons.
     var relayouts = 0;
@@ -1366,8 +1529,9 @@ import I18N from '../locales/translations.json';
       var main = document.getElementById('bibi-main');
       if (!window.S || !main || !tools.isConnected) return;
       var r = tools.getBoundingClientRect();
-      var need = !r.height ? 24 : Math.ceil(main.getBoundingClientRect().bottom - r.top + 8);
-      need = Math.max(24, Math.min(need, 220));
+      var isCalm = document.documentElement.classList.contains('bibi-calm');
+      var need = (isCalm || !r.height) ? 24 : Math.ceil(main.getBoundingClientRect().bottom - r.top + 8);
+      need = Math.max(24, Math.min(need, 160));
       S['item-padding-bottom'] = need;
       // Pages already laid out with another margin: lay them out again (at most twice, never in a loop).
       var item = main.querySelector('iframe.item');
@@ -1434,7 +1598,7 @@ import I18N from '../locales/translations.json';
       if (!notesPanel.classList.contains('open')) return;
       notesPanel.classList.remove('open');
       notesFab.setAttribute('aria-expanded', 'false');
-      if (restoreFocus) notesFab.focus();
+      if (restoreFocus && !tools.inert) moreFab.focus();
     }
 
     function exportHighlights(format) {
@@ -1602,14 +1766,40 @@ import I18N from '../locales/translations.json';
     }
 
     var searchController = initBookSearch(searchFab, function () {
+      closeMoreMenu(false);
       closeNotesPanel(false);
       closeTypoPanel(false);
     });
     activeSearchController = searchController;
 
+    function toggleNotesPanel() {
+      var willOpen = !notesPanel.classList.contains('open');
+      if (willOpen) {
+        closeMoreMenu(false);
+        if (searchController) searchController.close(false);
+        closeTypoPanel(false);
+      }
+      notesPanel.classList.toggle('open', willOpen);
+      notesFab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (willOpen) renderNotes();
+    }
+
+    moreFab.addEventListener('click', function () {
+      var willOpen = !moreMenu.classList.contains('open');
+      if (willOpen) {
+        if (searchController) searchController.close(false);
+        closeTypoPanel(false);
+        closeNotesPanel(false);
+        updateNotesMenuItem();
+      }
+      moreMenu.classList.toggle('open', willOpen);
+      moreFab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
     typoFab.addEventListener('click', function () {
       var willOpen = !typoPanel.classList.contains('open');
       if (willOpen) {
+        closeMoreMenu(false);
         if (searchController) searchController.close(false);
         closeNotesPanel(false);
         renderTypoPanel();
@@ -1618,15 +1808,40 @@ import I18N from '../locales/translations.json';
       typoFab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     });
 
-    notesFab.addEventListener('click', function () {
-      var willOpen = !notesPanel.classList.contains('open');
-      if (willOpen) {
-        if (searchController) searchController.close(false);
+    notesFab.addEventListener('click', toggleNotesPanel);
+
+    // Center-tap / C shortcut toggles all reader chrome (Bibi top/bottom bars + 4-icon dock + reading time)
+    function setCalmMode(on, save) {
+      var isCalm = !!on;
+      document.documentElement.classList.toggle('bibi-calm', isCalm);
+      tools.inert = isCalm;
+      if (isCalm) {
+        closeMoreMenu(false);
         closeTypoPanel(false);
+        closeNotesPanel(false);
+        if (searchController) searchController.close(false);
       }
-      notesPanel.classList.toggle('open', willOpen);
-      notesFab.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      if (willOpen) renderNotes();
+      if (save) setPref(CALM_KEY, 'bibi_calm', isCalm ? '1' : '0');
+      setTimeout(reserveToolbarSpace, 50);
+    }
+    function toggleCalmMode() {
+      if (window.I && I.Utilities && typeof I.Utilities.toggleGracefuly === 'function') {
+        var wasActive = I.Utilities.UIState === 'active';
+        I.Utilities.toggleGracefuly();
+        setCalmMode(wasActive, true);
+      } else {
+        setCalmMode(!document.documentElement.classList.contains('bibi-calm'), true);
+      }
+    }
+    document.addEventListener('bibi:tapped-center', function () {
+      setTimeout(function () {
+        if (document.documentElement.classList.contains('bibi-lib-open')) return;
+        var utilOpen = !!(window.I && I.Utilities && I.Utilities.UIState === 'active');
+        setCalmMode(!utilOpen, true);
+      }, 0);
+    });
+    document.addEventListener('bibi:opened-menu', function () {
+      if (document.documentElement.classList.contains('bibi-calm')) setCalmMode(false, false);
     });
 
     function commitHighlight(selSnapshot, color, note) {
@@ -2031,6 +2246,7 @@ import I18N from '../locales/translations.json';
         e.preventDefault();
         e.stopPropagation();
         closeShortcutsHelp();
+        setCalmMode(false, false);
         if (searchController) searchController.open('f');
         return;
       } else if (lower === 't') {
@@ -2038,18 +2254,21 @@ import I18N from '../locales/translations.json';
         if (window.I && I.Panel && typeof I.Panel.toggle === 'function') I.Panel.toggle();
       } else if (lower === 'n') {
         closeShortcutsHelp();
-        notesFab.click();
+        setCalmMode(false, false);
+        toggleNotesPanel();
       } else if (lower === 'a') {
         closeShortcutsHelp();
+        setCalmMode(false, false);
         typoFab.click();
       } else if (lower === 'c') {
         closeShortcutsHelp();
-        calmFab.click();
+        toggleCalmMode();
       } else if (lower === 'd') {
         closeShortcutsHelp();
         cycleTheme();
       } else if (lower === 'v' && ttsFab) {
         closeShortcutsHelp();
+        setCalmMode(false, false);
         ttsFab.click();
       } else {
         handled = false;
@@ -2064,10 +2283,17 @@ import I18N from '../locales/translations.json';
       }
     }
     activeShortcutHandler = handleReaderShortcut;
+    activeShortcutDismiss = function () {
+      closeShortcutsHelp();
+      closeMoreMenu(false);
+    };
     document.addEventListener('keydown', handleReaderShortcut);
     document.addEventListener('click', function (e) {
       if (shortcutsEl.classList.contains('open') && !shortcutsEl.contains(e.target)) {
         closeShortcutsHelp();
+      }
+      if (moreMenu.classList.contains('open') && !moreMenu.contains(e.target) && !moreFab.contains(e.target)) {
+        closeMoreMenu(false);
       }
     });
 
@@ -2076,6 +2302,8 @@ import I18N from '../locales/translations.json';
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (shortcutsEl.classList.contains('open')) {
         closeShortcutsHelp();
+      } else if (moreMenu.classList.contains('open')) {
+        closeMoreMenu(true);
       } else if (pop.classList.contains('open')) {
         pop.classList.remove('open');
         activeSel = null;
@@ -2089,19 +2317,24 @@ import I18N from '../locales/translations.json';
     });
 
     // Re-apply iframe styles once Bibi finishes classifying the book (reflowable vs pre-paginated)
-    var autoOpenTts = new URLSearchParams(window.location.search).get('tts') === '1';
+    var ttsUrlMode = new URLSearchParams(window.location.search).get('tts') || '';
+    var autoOpenTts = ttsUrlMode === '1' || ttsUrlMode === 'full';
     document.addEventListener('bibi:opened', function () {
       applyTheme(getPref(THEME_KEY, 'bibi_theme', 'auto'));
       setTimeout(indexBookWordCounts, 350);
       if (autoOpenTts && typeof openTtsPlayer === 'function') {
         autoOpenTts = false;
+        var launchMode = ttsUrlMode === 'full' ? 'full' : '';
         try {
           var cleanUrl = new URL(window.location.href);
           cleanUrl.searchParams.delete('tts');
           window.history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
         } catch (e) {}
-        setTimeout(function () { openTtsPlayer(true); }, 300);
+        setTimeout(function () { openTtsPlayer(true, launchMode); }, 300);
       }
+    });
+    document.addEventListener('bibi:all-items-loaded', function () {
+      setTimeout(indexBookWordCounts, 120);
     });
     document.addEventListener('bibi:scrolled', scheduleReadTimeUpdate);
     document.addEventListener('bibi:flipped', scheduleReadTimeUpdate);
@@ -2235,10 +2468,25 @@ import I18N from '../locales/translations.json';
       countEl.textContent = '0/0';
     }
 
+    var searchRunSeq = 0;
     function runSearch() {
+      var seq = ++searchRunSeq;
       clearHits();
       var q = (input.value || '').trim().toLowerCase();
       if (!q) return;
+      if (window.L && typeof L.hasDeferredItems === 'function' && L.hasDeferredItems() && typeof L.hydrateAllNow === 'function') {
+        countEl.textContent = '…';
+        L.hydrateAllNow().then(function () {
+          if (seq === searchRunSeq) runSearchScan(q);
+        }).catch(function () {
+          if (seq === searchRunSeq) runSearchScan(q);
+        });
+        return;
+      }
+      runSearchScan(q);
+    }
+
+    function runSearchScan(q) {
       var iframes = document.querySelectorAll('iframe');
       for (var i = 0; i < iframes.length; i++) {
         try {
@@ -2274,6 +2522,7 @@ import I18N from '../locales/translations.json';
         } catch (e) {}
       }
       if (hits.length) jump(0);
+      else countEl.textContent = '0/0';
     }
 
     function jump(newIdx) {
@@ -2376,6 +2625,7 @@ import I18N from '../locales/translations.json';
     var bookParam = getBookId();
     if (bookParam) {
       setPref(LAST_BOOK_KEY, 'bibi_last_book', bookParam);
+      recordRecentBook(bookParam);
       return;
     }
 
@@ -2388,7 +2638,7 @@ import I18N from '../locales/translations.json';
         ? lastAudio.book
         : getPref(LAST_BOOK_KEY, 'bibi_last_book', '');
       if (audioBook) {
-        window.location.replace('?book=' + encodeURIComponent(audioBook) + '&tts=1');
+        window.location.replace('?book=' + encodeURIComponent(audioBook) + '&tts=full');
         return;
       }
       try { window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
@@ -2443,12 +2693,16 @@ import I18N from '../locales/translations.json';
       document.removeEventListener('bibi:initialized', onBibiReadyWhileLibOpen);
       document.removeEventListener('bibi:readied', onBibiReadyWhileLibOpen);
       document.removeEventListener('bibi:created-menu', onBibiReadyWhileLibOpen);
+      window.removeEventListener('scroll', onLibScroll);
+      document.removeEventListener('click', onLangOutsideClick);
+      document.removeEventListener('keydown', onLangKeyDown);
       setBackgroundInert(false);
       document.documentElement.classList.remove('bibi-lib-open');
       for (var i = 0; i < hiddenH1s.length; i++) {
         hiddenH1s[i].removeAttribute('aria-hidden');
       }
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      activeLibToast = null;
       if (fab) fab.style.display = '';
     }
 
@@ -2458,62 +2712,209 @@ import I18N from '../locales/translations.json';
     overlay.innerHTML =
       '<div class="bibi-lib-wrap">' +
         '<header class="bibi-lib-head" role="banner">' +
-          '<div>' +
+          '<div class="bibi-lib-brand">' +
             '<h1 class="bibi-lib-title"></h1>' +
             '<div id="bibi-lib-status" class="bibi-lib-sub" aria-live="polite"></div>' +
           '</div>' +
           '<nav class="bibi-lib-controls">' +
-            '<input id="bibi-lib-search" class="bibi-lib-search" type="search" />' +
-            '<button id="bibi-lib-sort" class="bibi-lib-btn" type="button"></button>' +
-            '<button id="bibi-lib-theme-btn" class="bibi-lib-btn" type="button"></button>' +
-            '<select id="bibi-lib-lang-select" class="bibi-lib-btn"></select>' +
-            '<button id="bibi-install-btn" class="bibi-lib-btn" type="button" style="display:none"></button>' +
-            '<button id="bibi-backup-btn" class="bibi-lib-btn" type="button"></button>' +
+            '<button id="bibi-lib-search-toggle" class="bibi-lib-btn bibi-icon-btn" type="button" aria-expanded="false" aria-controls="bibi-lib-search-wrap"></button>' +
+            '<button id="bibi-lib-filter-toggle" class="bibi-lib-btn bibi-icon-btn" type="button" aria-expanded="false" aria-controls="bibi-lib-filters"></button>' +
+            '<button id="bibi-lib-sort" class="bibi-lib-btn bibi-icon-btn" type="button"></button>' +
+            '<button id="bibi-lib-theme-btn" class="bibi-lib-btn bibi-icon-btn" type="button"></button>' +
+            '<span id="bibi-lib-lang-wrap" class="bibi-lib-lang-wrap">' +
+              '<button id="bibi-lib-lang-btn" class="bibi-lib-btn bibi-icon-btn bibi-flag-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bibi-lib-lang-menu"></button>' +
+              '<div id="bibi-lib-lang-menu" class="bibi-lang-popover" role="menu" hidden></div>' +
+            '</span>' +
+            '<button id="bibi-backup-btn" class="bibi-lib-btn bibi-icon-btn" type="button"></button>' +
             '<input id="bibi-backup-file" type="file" accept=".json,application/json" style="display:none" tabindex="-1" aria-hidden="true" />' +
-            '<button id="bibi-local-btn" class="bibi-lib-btn" type="button"></button>' +
+            '<button id="bibi-install-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none"></button>' +
+            '<button id="bibi-local-btn" class="bibi-lib-btn bibi-icon-btn bibi-icon-btn-accent" type="button"></button>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" tabindex="-1" aria-hidden="true" />' +
           '</nav>' +
         '</header>' +
+        '<div id="bibi-lib-search-wrap" class="bibi-lib-search-wrap" hidden>' +
+          '<input id="bibi-lib-search" class="bibi-lib-search" type="search" />' +
+          '<button id="bibi-lib-search-close" class="bibi-lib-btn bibi-icon-btn" type="button">✕</button>' +
+        '</div>' +
+        '<div id="bibi-lib-filters" class="bibi-lib-filters" role="group" hidden></div>' +
         '<main role="main">' +
           '<div id="bibi-lib-resume-slot"></div>' +
-          '<div id="bibi-lib-filters" class="bibi-lib-filters" role="group"></div>' +
-          '<div id="bibi-offline-bar" class="bibi-offline-bar"></div>' +
           '<div id="bibi-lib-grid" class="bibi-lib-grid"></div>' +
+          '<div id="bibi-offline-bar" class="bibi-offline-bar"></div>' +
         '</main>' +
-      '</div>';
+      '</div>' +
+      '<div id="bibi-lib-toast" class="bibi-lib-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>';
     document.body.appendChild(overlay);
     setBackgroundInert(true);
+
+    // Track library scroll globally so touch-scrolling across a cover can never trigger long-press.
+    var lastLibScrollTs = 0;
+    var lastTouchTs = 0;
+    var activeLpCancel = null;
+    function onLibScroll() {
+      lastLibScrollTs = Date.now();
+      if (activeLpCancel) activeLpCancel();
+    }
+    overlay.addEventListener('scroll', onLibScroll, { passive: true });
+    window.addEventListener('scroll', onLibScroll, { passive: true });
 
     overlay.querySelector('.bibi-lib-title').textContent = t('libTitle');
     overlay.querySelector('#bibi-lib-status').textContent = t('loading');
     overlay.querySelector('.bibi-lib-controls').setAttribute('aria-label', t('libTitle'));
 
+    var toastEl = document.getElementById('bibi-lib-toast');
+    var toastTimer = null;
+    var toastClearTimer = null;
+    function showLibToast(msg) {
+      if (!toastEl || !msg) return;
+      clearTimeout(toastTimer);
+      clearTimeout(toastClearTimer);
+      toastEl.hidden = false;
+      toastEl.textContent = msg;
+      void toastEl.offsetWidth;
+      toastEl.classList.add('visible');
+      toastTimer = setTimeout(function () {
+        toastEl.classList.remove('visible');
+        toastClearTimer = setTimeout(function () {
+          toastEl.textContent = '';
+          toastEl.hidden = true;
+        }, 220);
+      }, 1600);
+    }
+    activeLibToast = showLibToast;
+
+    var searchToggleBtn = document.getElementById('bibi-lib-search-toggle');
+    var searchWrap = document.getElementById('bibi-lib-search-wrap');
     var searchInput = document.getElementById('bibi-lib-search');
+    var searchCloseBtn = document.getElementById('bibi-lib-search-close');
+    searchToggleBtn.innerHTML = svgIconHtml('search');
+    searchToggleBtn.setAttribute('aria-label', t('search'));
+    searchToggleBtn.title = t('search');
     searchInput.placeholder = t('searchPlaceholder');
     searchInput.setAttribute('aria-label', t('searchPlaceholder'));
+    searchCloseBtn.setAttribute('aria-label', t('close'));
+    searchCloseBtn.title = t('close');
 
-    var sortBtnEl = document.getElementById('bibi-lib-sort');
-    sortBtnEl.textContent = t('sortName');
-    sortBtnEl.setAttribute('aria-label', t('sortName'));
-
-    var langSelect = document.getElementById('bibi-lib-lang-select');
-    langSelect.setAttribute('aria-label', t('langLabel'));
-    langSelect.title = t('langLabel');
-    var currentLang = getLang();
-    getLanguages().forEach(function (entry) {
-      var opt = document.createElement('option');
-      opt.value = entry.code;
-      opt.textContent = entry.name;
-      if (entry.code === currentLang) opt.selected = true;
-      langSelect.appendChild(opt);
+    function setSearchOpen(open) {
+      if (!searchWrap) return;
+      searchWrap.hidden = !open;
+      searchWrap.classList.toggle('open', open);
+      searchToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        searchInput.focus();
+        searchInput.select();
+      }
+    }
+    searchToggleBtn.addEventListener('click', function () {
+      setSearchOpen(!searchWrap.classList.contains('open'));
+    });
+    searchCloseBtn.addEventListener('click', function () {
+      if (searchInput.value) {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+      }
+      setSearchOpen(false);
+      searchToggleBtn.focus();
+    });
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (searchInput.value) {
+          searchInput.value = '';
+          searchInput.dispatchEvent(new Event('input'));
+        }
+        setSearchOpen(false);
+        searchToggleBtn.focus();
+      }
     });
 
+    var filterToggleBtn = document.getElementById('bibi-lib-filter-toggle');
+    filterToggleBtn.innerHTML = svgIconHtml('filter');
+    filterToggleBtn.setAttribute('aria-label', t('filterLabel'));
+    filterToggleBtn.title = t('filterLabel');
+
+    var sortBtnEl = document.getElementById('bibi-lib-sort');
+    sortBtnEl.innerHTML = svgIconHtml('sort');
+    sortBtnEl.setAttribute('aria-label', t('sortName'));
+    sortBtnEl.title = t('sortName');
+
+    var langWrap = document.getElementById('bibi-lib-lang-wrap');
+    var langBtn = document.getElementById('bibi-lib-lang-btn');
+    var langMenu = document.getElementById('bibi-lib-lang-menu');
+    var currentLang = getLang();
+    var langFullTitle = t('langLabel') + ' : ' + getLangMeta(currentLang).name;
+    langBtn.innerHTML = flagIconHtml(currentLang);
+    langBtn.setAttribute('aria-label', langFullTitle);
+    langBtn.title = langFullTitle;
+    langMenu.setAttribute('aria-label', t('langLabel'));
+    getLanguages().forEach(function (entry) {
+      var itemBtn = document.createElement('button');
+      itemBtn.type = 'button';
+      itemBtn.className = 'bibi-lang-flag-opt' + (entry.code === currentLang ? ' active' : '');
+      itemBtn.setAttribute('role', 'menuitemradio');
+      itemBtn.setAttribute('aria-checked', entry.code === currentLang ? 'true' : 'false');
+      itemBtn.setAttribute('aria-label', entry.name);
+      itemBtn.title = entry.name;
+      itemBtn.innerHTML = flagIconHtml(entry.code);
+      itemBtn.addEventListener('click', function () {
+        closeLangMenu(false);
+        if (entry.code !== currentLang && I18N[entry.code]) {
+          setPref(LANG_KEY, 'bibi_lang', entry.code);
+          window.location.reload();
+        }
+      });
+      langMenu.appendChild(itemBtn);
+    });
+    function closeLangMenu(restoreFocus) {
+      if (!langMenu || langMenu.hidden) return;
+      langMenu.hidden = true;
+      langBtn.setAttribute('aria-expanded', 'false');
+      if (restoreFocus) langBtn.focus();
+    }
+    function openLangMenu() {
+      langMenu.hidden = false;
+      langBtn.setAttribute('aria-expanded', 'true');
+      // Keep the compact flag grid within viewport bounds on narrow mobile screens
+      langMenu.style.left = '';
+      langMenu.style.right = '0';
+      var r = langMenu.getBoundingClientRect();
+      if (r.left < 8) {
+        langMenu.style.right = 'auto';
+        langMenu.style.left = '0';
+        var r2 = langMenu.getBoundingClientRect();
+        if (r2.right > window.innerWidth - 8) {
+          langMenu.style.left = Math.max(-r2.left + 8, window.innerWidth - 8 - r2.right) + 'px';
+        }
+      }
+      var activeOpt = langMenu.querySelector('.active') || langMenu.querySelector('button');
+      if (activeOpt) activeOpt.focus();
+    }
+    langBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (langMenu.hidden) openLangMenu();
+      else closeLangMenu(false);
+    });
+    function onLangOutsideClick(ev) {
+      if (!langMenu.hidden && !langWrap.contains(ev.target)) closeLangMenu(false);
+    }
+    function onLangKeyDown(ev) {
+      if (ev.key === 'Escape' && !langMenu.hidden) {
+        ev.preventDefault();
+        closeLangMenu(true);
+      }
+    }
+    document.addEventListener('click', onLangOutsideClick);
+    document.addEventListener('keydown', onLangKeyDown);
+
     var installBtn = document.getElementById('bibi-install-btn');
-    installBtn.textContent = t('installApp');
+    installBtn.innerHTML = svgIconHtml('install');
     installBtn.setAttribute('aria-label', t('installApp'));
+    installBtn.title = t('installApp');
 
     var localBtn = document.getElementById('bibi-local-btn');
-    localBtn.textContent = t('addBook');
+    localBtn.innerHTML = svgIconHtml('add');
+    localBtn.setAttribute('aria-label', t('addBook'));
+    localBtn.title = t('addBook');
     var fileInput = document.getElementById('bibi-local-epub');
     localBtn.addEventListener('click', function () { fileInput.click(); });
     if (requestedAction === 'add') {
@@ -2602,8 +3003,8 @@ import I18N from '../locales/translations.json';
     }
     var backupBtn = document.getElementById('bibi-backup-btn');
     var backupInput = document.getElementById('bibi-backup-file');
-    backupBtn.textContent = t('backupBtn');
-    backupBtn.setAttribute('aria-label', t('backupTitle'));
+    backupBtn.innerHTML = svgIconHtml('backup');
+    backupBtn.setAttribute('aria-label', t('backupBtn') + ' — ' + t('backupTitle'));
     backupBtn.title = t('backupTitle');
     backupBtn.addEventListener('click', function () {
       showAccessibleDialog({
@@ -2627,14 +3028,6 @@ import I18N from '../locales/translations.json';
     document.getElementById('bibi-lib-theme-btn').addEventListener('click', cycleTheme);
     updateThemeButtons(getPref(THEME_KEY, 'bibi_theme', 'auto'));
 
-    langSelect.addEventListener('change', function () {
-      var next = this.value;
-      if (I18N[next]) {
-        setPref(LANG_KEY, 'bibi_lang', next);
-        window.location.reload();
-      }
-    });
-
     // ---- App install: toolbar button + mobile pop-up ----------------------------------------
     // Chrome/Edge (Android): the beforeinstallprompt event is kept so the install can be offered
     // from our own pop-up and button. iOS has no such event: the pop-up explains Share > Home Screen.
@@ -2642,6 +3035,7 @@ import I18N from '../locales/translations.json';
     var INSTALL_DISMISS_KEY = 'bibi-install-dismissed';
     var INSTALL_SNOOZE_DAYS = 30;
     var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    document.documentElement.classList.toggle('bibi-standalone', isStandalone);
     var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var isMobile = isIos || /android|mobi/i.test(navigator.userAgent || '') ||
@@ -3094,8 +3488,10 @@ import I18N from '../locales/translations.json';
           var actions = document.createElement('div');
           actions.className = 'bibi-modal-actions';
 
+          var unbindManageViewport = null;
           function closeManage() {
             document.removeEventListener('keydown', onManageKey, true);
+            if (unbindManageViewport) { unbindManageViewport(); unbindManageViewport = null; }
             if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
             if (opener && typeof opener.focus === 'function') {
               try { opener.focus(); } catch (e) {}
@@ -3162,6 +3558,7 @@ import I18N from '../locales/translations.json';
           dialog.appendChild(actions);
           backdrop.appendChild(dialog);
           document.body.appendChild(backdrop);
+          unbindManageViewport = bindModalViewport(backdrop, dialog);
 
           function onManageKey(e) {
             if (e.key === 'Escape') { e.preventDefault(); closeManage(); }
@@ -3181,7 +3578,7 @@ import I18N from '../locales/translations.json';
         }
 
         var lastProgressCookie = getCookie('bibi_progress_last') || '';
-        function getBookProgress(bookName) {
+        function getBookProgressObj(bookName) {
           try {
             var pRaw = '';
             try { pRaw = localStorage.getItem('bibi-progress:' + bookName) || ''; } catch (e) {}
@@ -3191,10 +3588,15 @@ import I18N from '../locales/translations.json';
             }
             if (pRaw) {
               var pObj = JSON.parse(pRaw);
-              if (pObj && typeof pObj.pct === 'number' && pObj.pct > 0) return Math.min(100, Math.round(pObj.pct));
+              if (pObj && typeof pObj.pct === 'number') {
+                return { pct: Math.min(100, Math.max(0, Math.round(pObj.pct))), ts: typeof pObj.ts === 'number' ? pObj.ts : 0 };
+              }
             }
           } catch (e) {}
-          return 0;
+          return { pct: 0, ts: 0 };
+        }
+        function getBookProgress(bookName) {
+          return getBookProgressObj(bookName).pct;
         }
         function bookReadingStatus(pct) {
           if (pct >= 98) return 'done';
@@ -3202,36 +3604,58 @@ import I18N from '../locales/translations.json';
           return 'unread';
         }
 
+        function buildRecentList() {
+          var byName = {};
+          for (var i = 0; i < books.length; i++) byName[books[i].name] = books[i];
+          var seen = {};
+          var out = [];
+          function pushIfValid(name) {
+            if (!name || seen[name] || !byName[name]) return;
+            seen[name] = true;
+            out.push(byName[name]);
+          }
+          var lastBook = getPref(LAST_BOOK_KEY, 'bibi_last_book', '');
+          if (lastBook) pushIfValid(lastBook);
+
+          var recentRaw = readJsonStorage(RECENT_BOOKS_KEY);
+          if (Array.isArray(recentRaw)) {
+            for (var r = 0; r < recentRaw.length; r++) {
+              var entry = recentRaw[r];
+              pushIfValid(typeof entry === 'string' ? entry : (entry && entry.name));
+            }
+          }
+
+          var withProg = [];
+          for (var j = 0; j < books.length; j++) {
+            var b = books[j];
+            if (seen[b.name]) continue;
+            var po = getBookProgressObj(b.name);
+            if (po.pct > 0) withProg.push({ book: b, ts: po.ts || b.mtime * 1000 });
+          }
+          withProg.sort(function (a, b) { return b.ts - a.ts; });
+          for (var k = 0; k < withProg.length; k++) pushIfValid(withProg[k].book.name);
+          return out.slice(0, 10);
+        }
+
         function renderResumeBanner() {
           var slot = document.getElementById('bibi-lib-resume-slot');
           if (!slot) return;
           slot.textContent = '';
 
-          // Audio playback resume widget (remembers exact sentence & book)
+          var slides = [];
+
+          // Audio playback resume slide (exact sentence memory)
           var savedAudio = ('speechSynthesis' in window) ? readJsonStorage(LAST_AUDIO_KEY) : null;
+          var audioBookName = '';
           if (savedAudio && typeof savedAudio.book === 'string') {
             var matchedAudio = books.filter(function (b) { return b.name === savedAudio.book; })[0];
             if (matchedAudio) {
+              audioBookName = matchedAudio.name;
               var aw = document.createElement('div');
               aw.id = 'bibi-audio-widget';
-              aw.className = 'bibi-audio-widget';
+              aw.className = 'bibi-resume-slide bibi-audio-widget';
               aw.setAttribute('role', 'region');
               aw.setAttribute('aria-label', t('audioWidgetTitle'));
-
-              if (isSafeCoverPath(matchedAudio.cover)) {
-                var aImg = document.createElement('img');
-                aImg.className = 'bibi-audio-thumb';
-                aImg.alt = '';
-                aImg.src = matchedAudio.cover;
-                aw.appendChild(aImg);
-              } else {
-                var aSpine = document.createElement('div');
-                aSpine.className = 'bibi-audio-thumb bibi-audio-thumb-fallback';
-                aSpine.style.backgroundColor = spineColor(matchedAudio.name);
-                aSpine.setAttribute('aria-hidden', 'true');
-                aSpine.textContent = '🔊';
-                aw.appendChild(aSpine);
-              }
 
               var aBody = document.createElement('div');
               aBody.className = 'bibi-audio-body';
@@ -3239,8 +3663,9 @@ import I18N from '../locales/translations.json';
               aMeta.className = 'bibi-audio-kicker';
               var aPct = (typeof savedAudio.pct === 'number' && savedAudio.pct > 0) ? savedAudio.pct : getBookProgress(matchedAudio.name);
               aMeta.textContent = '🔊 ' + t('audioWidgetTitle') + (aPct > 0 ? ' · ' + aPct + '%' : '');
-              var aTitle = document.createElement('div');
+              var aTitle = document.createElement('a');
               aTitle.className = 'bibi-audio-title';
+              aTitle.href = '?book=' + encodeURIComponent(matchedAudio.name);
               aTitle.textContent = displayTitle(matchedAudio);
               aBody.appendChild(aMeta);
               aBody.appendChild(aTitle);
@@ -3256,7 +3681,7 @@ import I18N from '../locales/translations.json';
               aActions.className = 'bibi-audio-actions';
               var aGo = document.createElement('a');
               aGo.className = 'bibi-lib-btn bibi-modal-primary bibi-audio-resume-btn';
-              aGo.href = '?book=' + encodeURIComponent(matchedAudio.name) + '&tts=1';
+              aGo.href = '?book=' + encodeURIComponent(matchedAudio.name) + '&tts=full';
               aGo.textContent = '▶ ' + t('resumeAudio');
               var aClr = document.createElement('button');
               aClr.type = 'button';
@@ -3274,30 +3699,131 @@ import I18N from '../locales/translations.json';
               aActions.appendChild(aGo);
               aActions.appendChild(aClr);
               aw.appendChild(aActions);
-              slot.appendChild(aw);
+              slides.push(aw);
             }
           }
 
-          var lastBook = getPref(LAST_BOOK_KEY, 'bibi_last_book', '');
-          if (!lastBook || !books.some(function (b) { return b.name === lastBook; })) return;
-          var matched = books.filter(function (b) { return b.name === lastBook; })[0];
-          var resumeWrap = document.createElement('div');
-          resumeWrap.className = 'bibi-lib-resume';
-          var resumeSpan = document.createElement('span');
-          resumeSpan.appendChild(document.createTextNode(t('resume') + ' '));
-          var resumeStrong = document.createElement('strong');
-          var lastPct = getBookProgress(lastBook);
-          resumeStrong.textContent = displayTitle(matched) + (lastPct > 0 ? ' (' + lastPct + '%)' : '');
-          resumeSpan.appendChild(resumeStrong);
-          var resumeLink = document.createElement('a');
-          resumeLink.className = 'bibi-lib-btn';
-          resumeLink.href = '?book=' + encodeURIComponent(lastBook);
-          resumeLink.textContent = t('resumeBtn');
-          resumeWrap.appendChild(resumeSpan);
-          resumeWrap.appendChild(resumeLink);
-          slot.appendChild(resumeWrap);
+          // Swipeable recent reading slides (text-only: book title + progress, no cover thumbnail)
+          var recents = buildRecentList();
+          recents.forEach(function (matched) {
+            if (audioBookName && matched.name === audioBookName) return;
+            var pct = getBookProgress(matched.name);
+            var ti = displayTitle(matched);
+            var card = document.createElement('a');
+            card.className = 'bibi-resume-slide bibi-lib-resume';
+            card.href = '?book=' + encodeURIComponent(matched.name);
+            card.setAttribute('aria-label', t('resumeBtn') + ' — ' + ti + (pct > 0 ? ' (' + pct + '%)' : ''));
+
+            var body = document.createElement('div');
+            body.className = 'bibi-resume-body';
+            var titleStrong = document.createElement('strong');
+            titleStrong.className = 'bibi-resume-title';
+            titleStrong.textContent = ti;
+            body.appendChild(titleStrong);
+            if (pct > 0) {
+              var pRow = document.createElement('div');
+              pRow.className = 'bibi-resume-prog-row';
+              var pBar = document.createElement('div');
+              pBar.className = 'bibi-resume-bar';
+              pBar.setAttribute('aria-hidden', 'true');
+              var pFill = document.createElement('div');
+              pFill.className = 'bibi-resume-bar-fill';
+              pFill.style.width = pct + '%';
+              pBar.appendChild(pFill);
+              var pPct = document.createElement('span');
+              pPct.className = 'bibi-resume-pct';
+              pPct.textContent = pct + '%';
+              pRow.appendChild(pBar);
+              pRow.appendChild(pPct);
+              body.appendChild(pRow);
+            }
+            card.appendChild(body);
+
+            var arrow = document.createElement('span');
+            arrow.className = 'bibi-resume-arrow';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '→';
+            card.appendChild(arrow);
+            slides.push(card);
+          });
+
+          if (!slides.length) return;
+
+          var carousel = document.createElement('div');
+          carousel.className = 'bibi-resume-carousel' + (slides.length > 1 ? ' multi' : '');
+          carousel.setAttribute('role', 'region');
+          carousel.setAttribute('aria-label', t('resume'));
+
+          var track = document.createElement('div');
+          track.className = 'bibi-resume-track';
+          slides.forEach(function (s) { track.appendChild(s); });
+          carousel.appendChild(track);
+
+          if (slides.length > 1) {
+            var dots = document.createElement('div');
+            dots.className = 'bibi-resume-dots';
+            dots.setAttribute('aria-hidden', 'true');
+            var dotEls = [];
+            for (var dIdx = 0; dIdx < slides.length; dIdx++) {
+              var dot = document.createElement('span');
+              dot.className = 'bibi-resume-dot' + (dIdx === 0 ? ' active' : '');
+              dots.appendChild(dot);
+              dotEls.push(dot);
+            }
+
+            var prevArrow = document.createElement('button');
+            prevArrow.type = 'button';
+            prevArrow.className = 'bibi-resume-nav bibi-resume-prev';
+            prevArrow.textContent = '‹';
+            prevArrow.setAttribute('aria-label', t('recentPrev'));
+            prevArrow.title = t('recentPrev');
+
+            var nextArrow = document.createElement('button');
+            nextArrow.type = 'button';
+            nextArrow.className = 'bibi-resume-nav bibi-resume-next';
+            nextArrow.textContent = '›';
+            nextArrow.setAttribute('aria-label', t('recentNext'));
+            nextArrow.title = t('recentNext');
+
+            var scrollStep = function (dir) {
+              var slideW = (slides[0] && slides[0].offsetWidth) ? (slides[0].offsetWidth + 10) : track.clientWidth;
+              track.scrollBy({ left: dir * slideW, behavior: 'smooth' });
+            };
+            prevArrow.addEventListener('click', function () { scrollStep(-1); });
+            nextArrow.addEventListener('click', function () { scrollStep(1); });
+
+            var dotTimer = null;
+            track.addEventListener('scroll', function () {
+              clearTimeout(dotTimer);
+              dotTimer = setTimeout(function () {
+                var slideW = (slides[0] && slides[0].offsetWidth) ? (slides[0].offsetWidth + 10) : Math.max(1, track.clientWidth);
+                var idx = Math.max(0, Math.min(dotEls.length - 1, Math.round(Math.abs(track.scrollLeft) / slideW)));
+                for (var di = 0; di < dotEls.length; di++) dotEls[di].classList.toggle('active', di === idx);
+              }, 60);
+            }, { passive: true });
+
+            carousel.appendChild(prevArrow);
+            carousel.appendChild(nextArrow);
+            carousel.appendChild(dots);
+          }
+
+          slot.appendChild(carousel);
         }
         renderResumeBanner();
+
+        var filtersOpen = !!(validFilters[requestedFilter] && requestedFilter !== 'all');
+        function syncFilterVisibility() {
+          if (!filtersEl || !filterToggleBtn) return;
+          filtersEl.hidden = !filtersOpen;
+          filtersEl.classList.toggle('open', filtersOpen);
+          filterToggleBtn.setAttribute('aria-expanded', filtersOpen ? 'true' : 'false');
+          filterToggleBtn.classList.toggle('active', statusFilter !== 'all');
+          filterToggleBtn.setAttribute('aria-pressed', statusFilter !== 'all' ? 'true' : 'false');
+        }
+        filterToggleBtn.addEventListener('click', function () {
+          filtersOpen = !filtersOpen;
+          syncFilterVisibility();
+        });
 
         function renderFilters() {
           if (!filtersEl) return;
@@ -3331,6 +3857,7 @@ import I18N from '../locales/translations.json';
             });
             filtersEl.appendChild(btn);
           });
+          syncFilterVisibility();
         }
         renderFilters();
 
@@ -3443,7 +3970,7 @@ import I18N from '../locales/translations.json';
 
           if ('speechSynthesis' in window) {
             addAction('🔊', hasAudioPos ? t('resumeAudio') : t('listenBook'), {
-              href: '?book=' + encodeURIComponent(book.name) + '&tts=1'
+              href: '?book=' + encodeURIComponent(book.name) + '&tts=full'
             });
           }
 
@@ -3559,7 +4086,6 @@ import I18N from '../locales/translations.json';
             link.className = 'bibi-lib-card-link';
             link.href = '?book=' + encodeURIComponent(b.name);
             link.title = ti + (a ? ' — ' + a : '') + (pct > 0 ? ' (' + pct + '%)' : '');
-            var d = new Date(b.mtime * 1000).toLocaleDateString(getLangMeta().locale);
 
             if (isSafeCoverPath(b.cover)) {
               var img = document.createElement('img');
@@ -3587,64 +4113,95 @@ import I18N from '../locales/translations.json';
               authorEl.textContent = a;
               info.appendChild(authorEl);
             }
-            var metaEl = document.createElement('div');
-            metaEl.className = 'bibi-lib-book-meta';
-            var pctLabel = pct >= 98 ? ' · ✓' : (pct > 0 ? ' · ' + pct + '%' : '');
-            metaEl.textContent = (b.size > 0 ? formatBytes(b.size) + ' · ' : '') + d + pctLabel;
-            info.appendChild(metaEl);
             link.appendChild(info);
             card.appendChild(link);
 
             if (isOffline) {
               var offBadge = document.createElement('span');
               offBadge.className = 'bibi-offline-badge';
-              offBadge.textContent = '✓ ' + t('offlineBadge');
+              offBadge.textContent = '✓';
+              offBadge.setAttribute('aria-label', t('offlineBadge'));
+              offBadge.title = t('offlineBadge');
               card.appendChild(offBadge);
             }
 
-            var menuBtn = document.createElement('button');
-            menuBtn.type = 'button';
-            menuBtn.className = 'bibi-card-action-btn bibi-card-menu-btn';
-            menuBtn.textContent = '⋮';
-            menuBtn.setAttribute('aria-haspopup', 'dialog');
-            menuBtn.setAttribute('aria-label', t('bookActions') + ' — ' + ti);
-            menuBtn.title = t('bookActions');
-            menuBtn.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              var r = menuBtn.getBoundingClientRect();
-              openBookActionSheet(b, menuBtn, { x: r.right - 260, y: r.bottom + 6 });
-            });
-            card.appendChild(menuBtn);
+            if (!isStandalone) {
+              var menuBtn = document.createElement('button');
+              menuBtn.type = 'button';
+              menuBtn.className = 'bibi-card-action-btn bibi-card-menu-btn';
+              menuBtn.textContent = '⋮';
+              menuBtn.setAttribute('aria-haspopup', 'dialog');
+              menuBtn.setAttribute('aria-label', t('bookActions') + ' — ' + ti);
+              menuBtn.title = t('bookActions');
+              menuBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                var r = menuBtn.getBoundingClientRect();
+                openBookActionSheet(b, menuBtn, { x: r.right - 260, y: r.bottom + 6 });
+              });
+              card.appendChild(menuBtn);
+            }
 
-            // Replace browser default context menu on book cards (desktop right-click & mobile long-press)
+            // Replace browser default context menu on book cards (desktop right-click & scroll-safe mobile long-press)
             var lpTimer = null;
             var lpStart = null;
+            var lpScrollTop = 0;
+            var lpScrollLeft = 0;
+            var lpMoved = false;
             var lpUntil = 0;
+            var cancelLp = function () {
+              if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+              lpMoved = true;
+              if (activeLpCancel === cancelLp) activeLpCancel = null;
+            };
             card.addEventListener('contextmenu', function (ev) {
               if (ev.shiftKey) return;
               ev.preventDefault();
+              // On touch screens, never let the browser's synthetic contextmenu open the sheet
+              // (scroll-safe touchstart/lpTimer owns touch long-press exclusively).
+              if (ev.pointerType === 'touch' || (Date.now() - lastTouchTs) < 1200) return;
               openBookActionSheet(b, link, ev.clientX || ev.clientY ? { x: ev.clientX, y: ev.clientY } : null);
             });
             link.addEventListener('touchstart', function (ev) {
-              if (!ev.touches || ev.touches.length !== 1) return;
+              lastTouchTs = Date.now();
+              if (!ev.touches || ev.touches.length !== 1) { cancelLp(); return; }
+              // Do not arm long-press while or right after scrolling (e.g. tapping to stop momentum scroll).
+              if (Date.now() - lastLibScrollTs < 300) { cancelLp(); return; }
+              if (activeLpCancel && activeLpCancel !== cancelLp) activeLpCancel();
               lpStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+              lpScrollTop = overlay.scrollTop;
+              lpScrollLeft = overlay.scrollLeft;
+              lpMoved = false;
               clearTimeout(lpTimer);
+              activeLpCancel = cancelLp;
               lpTimer = setTimeout(function () {
                 lpTimer = null;
-                lpUntil = Date.now() + 700;
+                if (activeLpCancel === cancelLp) activeLpCancel = null;
+                if (lpMoved) return;
+                if (Math.abs(overlay.scrollTop - lpScrollTop) > 2 || Math.abs(overlay.scrollLeft - lpScrollLeft) > 2) return;
+                if (Date.now() - lastLibScrollTs < 350) return;
+                if (document.querySelector('.bibi-sheet-backdrop')) return;
+                lpUntil = Date.now() + 800;
                 if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
                 openBookActionSheet(b, link, null);
-              }, 450);
+              }, 600);
             }, { passive: true });
             link.addEventListener('touchmove', function (ev) {
-              if (!lpTimer || !lpStart || !ev.touches || !ev.touches.length) return;
+              lastTouchTs = Date.now();
+              if (!lpTimer || !lpStart || !ev.touches || ev.touches.length !== 1) { cancelLp(); return; }
               var dx = ev.touches[0].clientX - lpStart.x;
               var dy = ev.touches[0].clientY - lpStart.y;
-              if (dx * dx + dy * dy > 100) { clearTimeout(lpTimer); lpTimer = null; }
+              if (dx * dx + dy * dy > 36 || Math.abs(overlay.scrollTop - lpScrollTop) > 2 || Math.abs(overlay.scrollLeft - lpScrollLeft) > 2) {
+                cancelLp();
+              }
             }, { passive: true });
-            var cancelLp = function () { clearTimeout(lpTimer); lpTimer = null; };
-            link.addEventListener('touchend', cancelLp, { passive: true });
-            link.addEventListener('touchcancel', cancelLp, { passive: true });
+            link.addEventListener('touchend', function () {
+              lastTouchTs = Date.now();
+              cancelLp();
+            }, { passive: true });
+            link.addEventListener('touchcancel', function () {
+              lastTouchTs = Date.now();
+              cancelLp();
+            }, { passive: true });
             link.addEventListener('click', function (ev) {
               if (Date.now() < lpUntil) {
                 ev.preventDefault();
@@ -3669,11 +4226,16 @@ import I18N from '../locales/translations.json';
         sortBtnEl.addEventListener('click', function () {
           sortMode = sortMode === 'name' ? 'date' : 'name';
           var lbl = sortMode === 'name' ? t('sortName') : t('sortDate');
-          sortBtnEl.textContent = lbl;
           sortBtnEl.setAttribute('aria-label', lbl);
+          sortBtnEl.title = lbl;
+          sortBtnEl.classList.toggle('active', sortMode === 'date');
+          showLibToast(lbl);
           render();
         });
-        searchInput.addEventListener('input', render);
+        searchInput.addEventListener('input', function () {
+          searchToggleBtn.classList.toggle('active', !!searchInput.value.trim());
+          render();
+        });
         render();
         refreshOfflineSet().then(render);
       })

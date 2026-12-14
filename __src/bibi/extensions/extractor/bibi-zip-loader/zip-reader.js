@@ -34,8 +34,20 @@ export default class ZipReader {
     constructor(tail) {
         if (tail.byteLength < EOCD_MIN_SIZE) throw new Error('Data length invalid.');
         const view = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
-        let pos = tail.byteLength - EOCD_MIN_SIZE;
-        while (pos >= 0 && view.getUint32(pos, true) !== EOCD_SIGNATURE) pos--;
+        let pos = -1;
+        let fallbackPos = -1;
+        for (let p = tail.byteLength - EOCD_MIN_SIZE; p >= 0; p--) {
+            if (view.getUint32(p, true) !== EOCD_SIGNATURE) continue;
+            const cLen = view.getUint16(p + 20, true);
+            if (p + EOCD_MIN_SIZE + cLen === tail.byteLength) {
+                pos = p;
+                break;
+            }
+            if (fallbackPos < 0 && p + EOCD_MIN_SIZE + cLen <= tail.byteLength) {
+                fallbackPos = p;
+            }
+        }
+        if (pos < 0) pos = fallbackPos;
         if (pos < 0) throw new Error('ParseEOCDError: InvalidSignature');
 
         const numberOfThisDisk = view.getUint16(pos + 4, true);
@@ -116,7 +128,13 @@ export default class ZipReader {
     /** Opens a complete archive already in memory (used by at-once.js for local EPUBs). */
     static fromBuffer(bytes) {
         const tailStart = Math.max(0, bytes.byteLength - 65557);
-        const reader = new ZipReader(bytes.subarray(tailStart));
+        let reader;
+        try {
+            reader = new ZipReader(bytes.subarray(tailStart));
+        } catch (err) {
+            if (tailStart === 0) throw err;
+            reader = new ZipReader(bytes);
+        }
         const { offset, size } = reader.cdRange;
         if (offset + size > bytes.byteLength) throw new Error('ParseCDError: OutOfBounds');
         reader.parseCD(bytes.subarray(offset, offset + size));
