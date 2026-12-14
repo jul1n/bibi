@@ -88,18 +88,14 @@ const Config = {
                 'bibi/logs/.htaccess',
                 'bibi/resources/icons/**',
                 'bibi/resources/fonts/**',
-                'bibi/resources/locales/**',
+                'bibi/resources/styles/fonts/MaterialIcons-Regular.woff2',
                 'bibi/presets/*.js',
                 'bibi-bookshelf/.htaccess',
-                'bibi-bookshelf/__samples/**/*.epub',
                 'bibi-demo/**/*.html'
             ],
             [Bibi.SRCBC]: !Bibi.WithBCK ? [] : [
                 'bib/i/*.html',
                 'README.BackCompatKit.md'
-            ],
-            'node_modules/material-icons/iconfont': [
-                ['material-icons.woff2', 'bibi/resources/styles/fonts/MaterialIcons-Regular.woff2']
             ],
             '.': [
                 'LICENSE',

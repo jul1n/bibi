@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, must-revalidate');
+@ini_set('display_errors', '0'); // a PHP error page would reveal server paths and break the JSON answer
 
 $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
     || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
@@ -49,7 +50,9 @@ function getCsrfToken(bool $isHttps): string {
         try {
             $_SESSION['bibi_csrf_token'] = bin2hex(random_bytes(32));
         } catch (Throwable $e) {
-            $_SESSION['bibi_csrf_token'] = hash('sha256', uniqid('bibi', true) . microtime(true));
+            // No secure randomness: no token at all (imports refused) rather than a guessable one.
+            session_write_close();
+            return '';
         }
     }
     $token = (string) $_SESSION['bibi_csrf_token'];
@@ -59,6 +62,14 @@ function getCsrfToken(bool $isHttps): string {
 }
 
 function safeLoadXml(string $xml) {
+    // UTF-16 (allowed by EPUB 2) would hide a DOCTYPE from the check below: convert it first.
+    $b2 = substr($xml, 0, 2);
+    $from = ($b2 === "\xFF\xFE" || $b2 === "<\x00") ? 'UTF-16LE' : (($b2 === "\xFE\xFF" || $b2 === "\x00<") ? 'UTF-16BE' : '');
+    if ($from !== '') {
+        if (!function_exists('mb_convert_encoding')) return false;
+        $xml = (string) @mb_convert_encoding(preg_replace('/^\xFF\xFE|^\xFE\xFF/', '', $xml), 'UTF-8', $from);
+        $xml = (string) preg_replace('/^(\s*<\?xml[^>]*?encoding\s*=\s*["\'])[\w.:-]+/i', '${1}utf-8', $xml);
+    }
     // A DOCTYPE naming only an external DTD (old EPUB 2 / OEB) is harmless; internal subsets and ENTITY stay refused.
     $xml = (string) preg_replace('/<!DOCTYPE\s[^>\[]*>/i', '', $xml);
     if ($xml === '' || preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $xml)) {
@@ -69,6 +80,22 @@ function safeLoadXml(string $xml) {
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
     return $doc;
+}
+
+/** Reads one zip entry without ever holding more than $maxBytes (the size in the zip header can lie). */
+function readZipBounded(ZipArchive $zip, $entry, int $maxBytes) {
+    $stream = is_int($entry)
+        ? (method_exists($zip, 'getStreamIndex') ? $zip->getStreamIndex($entry) : $zip->getStream((string) $zip->getNameIndex($entry)))
+        : $zip->getStream($entry);
+    if (!is_resource($stream)) return false;
+    $buf = '';
+    while (!feof($stream)) {
+        $chunk = fread($stream, 65536);
+        if ($chunk === false || strlen($buf) + strlen($chunk) > $maxBytes) { fclose($stream); return false; }
+        $buf .= $chunk;
+    }
+    fclose($stream);
+    return $buf;
 }
 
 function atomicWriteFile(string $destPath, string $content): bool {
@@ -104,8 +131,8 @@ function saveThumbnail(string $rawBytes, string $destPath): bool {
     if (!in_array($type, $allowedTypes, true)) {
         return false;
     }
-    // Guard against pixel-flood / image bombs
-    if ($w <= 0 || $h <= 0 || $w > 8000 || $h > 8000 || ($w * $h) > 40000000) {
+    // Pixel flood: decoding takes about 5 bytes per pixel; 16 megapixels (80 MB) fits the usual 128 MB limit.
+    if ($w <= 0 || $h <= 0 || $w > 8000 || $h > 8000 || ($w * $h) > 16000000) {
         return false;
     }
 
@@ -165,7 +192,7 @@ function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $ca
     $fallbackHref = null;
     foreach ($opf->xpath('/*[local-name()="package"]/*[local-name()="manifest"]/*[local-name()="item"]') ?: [] as $item) {
         $id = (string) $item['id'];
-        $href = urldecode((string) $item['href']);
+        $href = rawurldecode((string) $item['href']); // "+" stays a plus in a path
         $props = (string) $item['properties'];
         $mt = (string) $item['media-type'];
         if (strpos($mt, 'image/') !== 0) continue;
@@ -190,7 +217,7 @@ function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $ca
             $raw = preg_match('/<image\b[^>]*?\b(?:xlink:)?href\s*=\s*["\']([^"\'#]+\.(?:jpe?g|png|gif|webp))["\']/i', $raw, $m)
                 ? (function () use ($m, $fullCover, $readEntry) {
                     $dir = dirname($fullCover);
-                    $inner = ($dir === '.' || $dir === '') ? urldecode($m[1]) : $dir . '/' . urldecode($m[1]);
+                    $inner = ($dir === '.' || $dir === '') ? rawurldecode($m[1]) : $dir . '/' . rawurldecode($m[1]);
                     $parts = [];
                     foreach (explode('/', $inner) as $seg) {
                         if ($seg === '' || $seg === '.') continue;
@@ -219,8 +246,8 @@ function extractEpubInfoFromZip(string $epubPath, string $cacheDir, string $hash
     if ($zip->open($epubPath) !== true) return $info;
 
     $opfPath = null;
-    $containerXml = $zip->getFromName('META-INF/container.xml');
-    if (is_string($containerXml) && strlen($containerXml) <= 512 * 1024) {
+    $containerXml = readZipBounded($zip, 'META-INF/container.xml', 512 * 1024);
+    if (is_string($containerXml)) {
         $cx = safeLoadXml($containerXml);
         if ($cx) {
             $cx->registerXPathNamespace('c', 'urn:oasis:names:tc:opendocument:xmlns:container');
@@ -237,27 +264,20 @@ function extractEpubInfoFromZip(string $epubPath, string $cacheDir, string $hash
     }
 
     if ($opfPath) {
-        $stat = $zip->statName($opfPath);
-        if (is_array($stat) && ($stat['size'] ?? 0) <= 5 * 1024 * 1024) {
-            $opfXml = $zip->getFromName($opfPath);
+        {
+            $opfXml = readZipBounded($zip, $opfPath, 5 * 1024 * 1024);
             if (is_string($opfXml)) {
                 $opf = safeLoadXml($opfXml);
                 if ($opf) {
                     $readEntry = static function (string $fullCover, string $coverHref) use ($zip) {
-                        $st = $zip->statName($fullCover);
-                        if (is_array($st) && ($st['size'] ?? 0) <= 20 * 1024 * 1024) {
-                            $raw = $zip->getFromName($fullCover);
-                            if (is_string($raw)) return $raw;
-                        }
+                        $raw = readZipBounded($zip, $fullCover, 20 * 1024 * 1024);
+                        if (is_string($raw)) return $raw;
                         $limit = min($zip->numFiles, 5000);
                         for ($i = 0; $i < $limit; $i++) {
                             $n = $zip->getNameIndex($i);
                             if (is_string($n) && (strcasecmp($n, $fullCover) === 0 || strcasecmp(basename($n), basename($coverHref)) === 0)) {
-                                $st2 = $zip->statIndex($i);
-                                if (is_array($st2) && ($st2['size'] ?? 0) <= 20 * 1024 * 1024) {
-                                    $raw = $zip->getFromIndex($i);
-                                    if (is_string($raw)) return $raw;
-                                }
+                                $raw = readZipBounded($zip, $i, 20 * 1024 * 1024);
+                                if (is_string($raw)) return $raw;
                                 break;
                             }
                         }

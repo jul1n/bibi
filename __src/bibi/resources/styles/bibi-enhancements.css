@@ -4,7 +4,9 @@
   --bibi-text: #1f1b16;
   --bibi-muted: #6e655c;
   --bibi-border: #dfd8cc;
+  --bibi-control-border: #8a8073;
   --bibi-accent: #8b3a2b;
+  --bibi-on-accent: #ffffff;
   --bibi-spine: #8b3a2b;
 }
 @media (prefers-color-scheme: dark) {
@@ -14,7 +16,9 @@
     --bibi-text: #e6dfd3;
     --bibi-muted: #9e9589;
     --bibi-border: #302c26;
+    --bibi-control-border: #7a7165;
     --bibi-accent: #c97b63;
+    --bibi-on-accent: #161513;
     --bibi-spine: #c97b63;
   }
 }
@@ -24,7 +28,9 @@ html[data-bibi-theme="dark"] {
   --bibi-text: #e6dfd3;
   --bibi-muted: #9e9589;
   --bibi-border: #302c26;
+  --bibi-control-border: #7a7165;
   --bibi-accent: #c97b63;
+  --bibi-on-accent: #161513;
   --bibi-spine: #c97b63;
 }
 html[data-bibi-theme="sepia"] {
@@ -33,7 +39,9 @@ html[data-bibi-theme="sepia"] {
   --bibi-text: #382a1a;
   --bibi-muted: #76634b;
   --bibi-border: #d8cab0;
+  --bibi-control-border: #8a765a;
   --bibi-accent: #7c4a15;
+  --bibi-on-accent: #ffffff;
   --bibi-spine: #7c4a15;
 }
 
@@ -82,11 +90,14 @@ html[data-bibi-theme="sepia"] {
 .bibi-lib-search {
   padding: 7px 11px;
   border-radius: 4px;
-  border: 1px solid var(--bibi-border);
+  border: 1px solid var(--bibi-control-border);
   background: var(--bibi-surface);
   color: var(--bibi-text);
   font-size: 0.9rem;
   min-width: 200px;
+}
+select.bibi-lib-btn {
+  border-color: var(--bibi-control-border);
 }
 .bibi-lib-search:focus-visible,
 .bibi-lib-btn:focus-visible,
@@ -316,7 +327,7 @@ html[data-bibi-theme="sepia"] #bibi-veil {
 #bibi-search-input {
   padding: 5px 8px;
   border-radius: 4px;
-  border: 1px solid var(--bibi-border);
+  border: 1px solid var(--bibi-control-border);
   background: var(--bibi-bg);
   color: var(--bibi-text);
   width: 170px;
@@ -400,6 +411,11 @@ html[data-bibi-theme="sepia"] #bibi-veil {
   border: 1px solid var(--bibi-border);
   border-radius: 4px;
   padding: 3px 7px;
+  min-height: 24px;
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 11px;
   cursor: pointer;
   background: var(--bibi-bg);
@@ -479,7 +495,7 @@ html.bibi-calm #bibi-menu:focus-within {
 
 .bibi-search-btn.active {
   background: var(--bibi-accent) !important;
-  color: #fff !important;
+  color: var(--bibi-on-accent) !important;
   border-color: var(--bibi-accent) !important;
 }
 
@@ -602,7 +618,7 @@ html.bibi-lib-open #bibi-veil {
   padding: 8px 10px;
   margin-bottom: 14px;
   border-radius: 4px;
-  border: 1px solid var(--bibi-border);
+  border: 1px solid var(--bibi-control-border);
   background: var(--bibi-bg);
   color: var(--bibi-text);
   font: inherit;
@@ -619,7 +635,7 @@ textarea.bibi-modal-input {
 }
 .bibi-modal-primary {
   background: var(--bibi-accent);
-  color: #fff;
+  color: var(--bibi-on-accent);
   border-color: var(--bibi-accent);
 }
 
@@ -712,6 +728,6 @@ textarea.bibi-modal-input {
 #bibi-install-banner .bibi-install-text strong { font-size: 15px; }
 #bibi-install-banner .bibi-install-text span { color: var(--bibi-muted); }
 #bibi-install-banner .bibi-install-actions { display: flex; gap: 8px; margin-left: auto; }
-#bibi-install-banner .bibi-install-go { background: var(--bibi-accent); border-color: var(--bibi-accent); color: #fff; font-weight: 600; }
+#bibi-install-banner .bibi-install-go { background: var(--bibi-accent); border-color: var(--bibi-accent); color: var(--bibi-on-accent); font-weight: 600; }
 @keyframes bibi-install-in { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #bibi-install-banner { animation: none; } }

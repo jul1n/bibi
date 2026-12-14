@@ -142,7 +142,7 @@ Bibi.verifySettingValue = (SettingType, _P, _V, Fill) => Bibi.verifySettingValue
         if(typeof _V == 'string') {
             switch(_P) {
                 case 'edge'                               : return /^(head|foot)$/.test(_V)                              ? _V : undefined;
-                case 'book'                               : return (_V = decodeURIComponent(_V).trim())                  ? _V : undefined;
+                case 'book'                               : try { _V = decodeURIComponent(_V).trim(); } catch(_) { _V = _V.trim(); } return _V ? _V : undefined; // a stray "%" must not stop the reader
                 case 'default-page-progression-direction' : return _V == 'rtl'                                           ? _V : 'ltr';
                 case 'on-doubletap': case 'on-tripletap'  : return /^(panel|zoom)$/.test(_V)                             ? _V : undefined;
                 case 'p'                                  : return /^([a-z]+|[1-9]\d*((\.[1-9]\d*)*|-[a-z]+))$/.test(_V) ? _V : undefined;
@@ -179,7 +179,7 @@ Bibi.verifySettingValue = (SettingType, _P, _V, Fill) => Bibi.verifySettingValue
                 case 'orthogonal-edges'       :
                 case 'orthogonal-touch-moves' :
                 case 'orthogonal-wheelings'   : _V.length = 2; for(let i = 0; i < 2; i++) _V[i] = typeof _V[i] == 'string' ? _V[i] : ''; return _V;
-                case 'trustworthy-origins'    : return _V.reduce((_VN, _I) => typeof _I == 'string' && /^https?:\/\/[^\/]+$/.test(_I = _I.trim().replace(/\/$/, '')) && !_VN.includes(_I) ? _VN.push(_I) && _VN : false, []);
+                case 'trustworthy-origins'    : return _V.reduce((_VN, _I) => typeof _I == 'string' && /^https?:\/\/[^\/]+$/.test(_I = _I.trim().replace(/\/$/, '')) && !_VN.includes(_I) ? (_VN.push(_I), _VN) : _VN, []);
             }
             return _V.filter(_I => typeof _I != 'function');
         }
@@ -361,7 +361,7 @@ Bibi.loadExtensions = () => {
         }
         // Bibi Zine support (extensions/zine.js) is not shipped in this build: requesting it would only 404.
         //if(ReadyForBibiZine) AdditionalExtensions.unshift('zine.js');
-        (ReadyForExtraction ? (S['book'] ? O.tryRangeRequest().then(() => 'on-the-fly') : Promise.reject()).catch(() => 'at-once').then(_ => AdditionalExtensions.unshift('extractor/' + _ + '.js')) : Promise.resolve()).then(() => {
+        (ReadyForExtraction ? ((S['book'] && O.canInflateRaw()) ? O.tryRangeRequest().then(() => 'on-the-fly') : Promise.reject()).catch(() => 'at-once').then(_ => AdditionalExtensions.unshift('extractor/' + _ + '.js')) : Promise.resolve()).then(() => {
             if(AdditionalExtensions.length) AdditionalExtensions.forEach(AX => S['extensions'].unshift({ 'src': new URL('../../extensions/' + AX, Bibi.Script.src).href }));
             if(S['extensions'].length == 0) return reject();
             O.log(`Loading Extension${ S['extensions'].length > 1 ? 's' : '' }...`, '<g:>');
@@ -667,7 +667,7 @@ L.wait = () => {
 
 
 L.openNewWindow = (HRef) => {
-    const WO = window.open(HRef);
+    const WO = window.open(HRef, '_blank', 'noopener');
     return WO ? WO : location.href = HRef;
 };
 
@@ -912,7 +912,7 @@ L.loadPackage = () => O.openDocument(B.Package.Source).then(L.loadPackage.proces
             Item.FallbackChain = [];
             if(S['prioritise-fallbacks']) while(Item.Source['fallback']) {
                 const FallbackItem = Manifest[SourcePaths[Item.Source['fallback']]];
-                if(FallbackItem) Item.FallbackChain.push(Item.Source = FallbackItem);
+                if(FallbackItem && !Item.FallbackChain.includes(FallbackItem) && FallbackItem !== Source) Item.FallbackChain.push(Item.Source = FallbackItem); // a cycle would loop forever
                 else delete Item.Source['fallback'];
             }
             Item.Source.Of.push(Item);
@@ -1055,7 +1055,7 @@ L.loadNavigation = () => O.openDocument(B.Nav.Source).then(Doc => {
                     Wrapper.innerHTML = O.sanitizeItemSource({ Content: Nav.outerHTML }, { As: 'NAV' });
                     if(Wrapper.firstElementChild) Nav = Wrapper.firstElementChild;
                 } else {
-                    sML.forEach(Nav.querySelectorAll('script, iframe, object, embed, form, base, meta, link'))(El => El.parentNode && El.parentNode.removeChild(El));
+                    sML.forEach(Nav.querySelectorAll('script, iframe, object, embed, form, base, meta, link, style, svg, math, img'))(El => El.parentNode && El.parentNode.removeChild(El));
                     sML.forEach(Nav.getElementsByTagName('*'))(El => {
                         for(let a = El.attributes.length - 1; a >= 0; a--) {
                             const Attr = El.attributes[a];
@@ -1079,9 +1079,11 @@ L.loadNavigation = () => O.openDocument(B.Nav.Source).then(Doc => {
                 const Content  = NavPoint.getElementsByTagName('content')[0];
                 const Text = NavPoint.getElementsByTagName('text')[0];
                 if(!UL) UL = document.createElement('ul');
-                const LI = sML.create('li', { id: NavPoint.getAttribute('id') }); LI.setAttribute('playorder', NavPoint.getAttribute('playOrder') || NavPoint.getAttribute('playorder') || ''); // NCX is XML: names are case-sensitive
+                // The book's id is prefixed: as is, it could take the id of one of the reader's own elements.
+                const LI = sML.create('li'); if(NavPoint.getAttribute('id')) LI.id = 'bibi-nav-' + NavPoint.getAttribute('id'); LI.setAttribute('playorder', NavPoint.getAttribute('playOrder') || NavPoint.getAttribute('playorder') || ''); // NCX is XML: names are case-sensitive
                 const RawHref = Content ? (Content.getAttribute('src') || '') : '';
-                const SafeHref = /^\s*(javascript|vbscript|data):/i.test(RawHref) ? '#' : RawHref;
+                // Tabs and line breaks are ignored by browsers inside a scheme ("java\tscript:"): judge without them.
+                const SafeHref = /^(javascript|vbscript|data|file):/i.test(RawHref.replace(/[\u0000-\u0020\u007F]+/g, '')) ? '#' : RawHref;
                 const A  = sML.create('a', { href: SafeHref, textContent: Text ? Text.textContent.trim() : '' });
                 UL.appendChild(LI).appendChild(A);
                 const ChildUL = makeNavULTree(NavPoint);
@@ -1120,7 +1122,7 @@ L.coordinateLinkages = (BasePath, RootElement, InNav) => {
                 continue;
             }
         }
-        if(/^[a-zA-Z]+:/.test(HRefPathInSource)) {
+        if(/^[a-zA-Z][a-zA-Z0-9+.\-]*:/.test(HRefPathInSource)) {
             if(HRefPathInSource.split('#')[0] == location.href.split('#')[0]) {
                 const HRefHashInSource = HRefPathInSource.split('#')[1];
                 HRefPathInSource = (HRefHashInSource ? '#' + HRefHashInSource : R.Items[0].AnchorPath)
@@ -1128,7 +1130,9 @@ L.coordinateLinkages = (BasePath, RootElement, InNav) => {
                 A.addEventListener('click', Eve => {
                     Eve.preventDefault(); 
                     Eve.stopPropagation();
-                    window.open(A.href, '_blank', 'noopener');
+                    // Web and mail links only. A link of an SVG has an SVGAnimatedString as .href: use the attribute.
+                    const URLString = (typeof A.href == 'string' ? A.href : (A.href && A.href.baseVal) || HRefPathInSource);
+                    if(/^(https?|mailto):/i.test(URLString.replace(/[\u0000-\u0020\u007F]+/g, ''))) window.open(URLString, '_blank', 'noopener,noreferrer');
                     return false;
                 });
                 continue;
@@ -1192,7 +1196,8 @@ L.preprocessResources = () => {
     const Promises = [], PreprocessedResources = [], pushItemPreprocessingPromise = (Item, URI) => Promises.push(O.file(Item, { Preprocess: true, URI: URI }).then(() => PreprocessedResources.push(Item)));
     if(B.ExtractionPolicy) for(const FilePath in B.Package.Manifest) {
         const Item = B.Package.Manifest[FilePath];
-        if(/\/(css|javascript)$/.test(Item['media-type'])) { // CSSs & JavaScripts in Manifest
+        // JavaScripts only when the book may run them: otherwise no script is ever turned into a blob: URL.
+        if(/\/css$/.test(Item['media-type']) || (S['allow-scripts-in-content'] && /\/javascript$/.test(Item['media-type']))) { // CSSs & JavaScripts in Manifest
             if(!Promises.length) O.log(`Preprocessing Resources...`, '<g:>');
             pushItemPreprocessingPromise(Item, true);
         }
@@ -1254,7 +1259,7 @@ L.loadItem = (Item, Opt = {}) => {
             }).then(ItemSource =>
                 ItemSource.Content
             )
-        : /\.(gif|jpe?g|png)$/i.test(Item.Source.Path) ? // Bitmap-in-Spine
+        : /\.(gif|jpe?g|png|webp)$/i.test(Item.Source.Path) ? // Bitmap-in-Spine
             O.file(Item.Source, {
                 URI: true
             }).then(ItemSource => [
@@ -1267,12 +1272,21 @@ L.loadItem = (Item, Opt = {}) => {
                 initialize: () => {
                     const StyleSheetRE = /<\?xml-stylesheet\s*(.+?)\s*\?>/g, MatchedStyleSheets = Item.Source.Content.match(StyleSheetRE);
                     if(!S['allow-scripts-in-content']) O.sanitizeItemSource(Item.Source, { As: 'SVG' });
-                    Item.Source.Content = (MatchedStyleSheets ? MatchedStyleSheets.map(SS => SS.replace(StyleSheetRE, `<link rel="stylesheet" $1 />`)).join('') : '') + '<bibi:boundary/>' + Item.Source.Content; // Join for preprocessing.
+                    // Only a relative CSS href is taken from <?xml-stylesheet?>, escaped: the rest of the instruction
+                    // is never copied, so it cannot close the <link> and add markup after sanitization.
+                    const LinkOf = (SS) => {
+                        const M = /\bhref\s*=\s*(["'])([^"'<>]*)\1/.exec(SS);
+                        const Href = M ? M[2].trim() : '';
+                        if(!Href || /^(?:[a-zA-Z][a-zA-Z0-9+.\-]*:|[\/\\]{2})/.test(Href.replace(/[\u0000-\u0020\u007F]+/g, ''))) return '';
+                        if(/\btype\s*=\s*(["'])(?!text\/css\1)/i.test(SS)) return ''; // XSLT and others: never
+                        return `<link rel="stylesheet" href="${ Href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') }" />`;
+                    };
+                    Item.Source.Content = (MatchedStyleSheets ? MatchedStyleSheets.map(LinkOf).join('') : '') + '<bibi:boundary/>' + Item.Source.Content; // Join for preprocessing.
                 }
             }).then(ItemSource =>
                 ItemSource.Content.split('<bibi:boundary/>')
             )
-        : Item.Skipped = true && Promise.resolve([])
+        : (Item.Skipped = true) && Promise.resolve([])
     ).catch(Err => {
         if(Item.IsPlaceholder) return Promise.reject(Err);
         O.log(`Item Not Loaded: "${ Item.Source.Path }"`, '<e/>');
@@ -1284,7 +1298,7 @@ L.loadItem = (Item, Opt = {}) => {
                 `<html>`,
                     `<head>`,
                         `<meta charset="utf-8" />`,
-                        `<title>${ B.FullTitle } - #${ Item.Index + 1 }/${ R.Items.length }</title>`,
+                        `<title>${ String(B.FullTitle).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') } - #${ Item.Index + 1 }/${ R.Items.length }</title>`, // the title comes from the book: text, never markup
                         (ItemSourceContent[0] ? ItemSourceContent[0] + '\n' : '') +
                     `</head>`,
                     `<body>`,
@@ -3450,6 +3464,9 @@ I.Veil = { create: () => {
             on: { click: Eve => PlayButton.play(Eve) }
         })
     );
+    // Keyboard and screen readers: a real button (Tab, then Enter or Space).
+    PlayButton.setAttribute('role', 'button'); PlayButton.setAttribute('tabindex', '0'); PlayButton.setAttribute('aria-label', PlayButtonTitle);
+    PlayButton.addEventListener('keydown', Eve => { if(Eve.key == 'Enter' || Eve.key == ' ') { Eve.preventDefault(); PlayButton.play(Eve); } });
     E.add('bibi:played', () => PlayButton.hide());
     Veil.byebye = (Msg = {}) => {
         Veil.innerHTML = '';
@@ -4303,7 +4320,7 @@ I.Slider = { create: () => {
             Slider.Rail    = EdgebarBox.appendChild(sML.create('div', { id: 'bibi-slider-rail' }));
             Slider.RailGroove   = Slider.Rail.appendChild(sML.create('div', { id: 'bibi-slider-rail-groove' }));
             Slider.RailProgress = Slider.RailGroove.appendChild(sML.create('div', { id: 'bibi-slider-rail-progress' }));
-            Slider.Thumb   = EdgebarBox.appendChild(sML.create('div', { id: 'bibi-slider-thumb', Labels: { default: { default: `Slider Thumb`, ja: `スライダー上の好きな位置からドラッグを始められます` } } })); I.setFeedback(Slider.Thumb);
+            Slider.Thumb   = EdgebarBox.appendChild(sML.create('div', { id: 'bibi-slider-thumb', Labels: { default: { default: `Slider Thumb`, ja: `スライダー上の好きな位置からドラッグを始められます` } } })); Slider.Thumb.setAttribute('aria-hidden', 'true'); I.setFeedback(Slider.Thumb);
             if(S['use-history']) {
                 Slider.classList.add('bibi-slider-with-history');
                 Slider.History        = Slider.appendChild(sML.create('div', { id: 'bibi-slider-history' }));
@@ -4709,10 +4726,8 @@ I.Arrows = { create: () => { if(!S['use-arrows']) return I.Arrows = null;
     Arrows[-1] = Arrows.Forward.Pair = I.Flipper.Back.Arrow    = Arrows.Back;
     Arrows[ 1] = Arrows.Back.Pair    = I.Flipper.Forward.Arrow = Arrows.Forward;
     [Arrows.Back, Arrows.Forward].forEach(Arrow => {
+        Arrow.setAttribute('aria-hidden', 'true');
         I.setFeedback(Arrow);
-        const FunctionsToBeCanceled = [Arrow.showHelp, Arrow.hideHelp, Arrow.BibiTapObserver.onTap, Arrow.BibiTapObserver.onDoubleTap];
-        if(!O.TouchOS) FunctionsToBeCanceled.push(Arrow.BibiHoverObserver.onHover, Arrow.BibiHoverObserver.onUnHover);
-        FunctionsToBeCanceled.forEach(f2BC => f2BC = () => {});
     });
     E.add('bibi:commands:move-by', Distance => { // indicate direction
         if(!L.Opened || typeof (Distance *= 1) != 'number' || !isFinite(Distance) || !(Distance = Math.round(Distance))) return false;
@@ -4846,7 +4861,7 @@ I.createButton = (Par = {}) => {
         if(Button.ButtonGroup && Button.ButtonGroup.Busy) return false;
         return (Button.UIState != 'disabled');
     };
-    if(typeof Button.action == 'function') E.add(Button, 'bibi:tapped', () => Button.isAvailable() ? Button.action.apply(Button, arguments) : null);
+    if(typeof Button.action == 'function') E.add(Button, 'bibi:tapped', (...Args) => Button.isAvailable() ? Button.action.apply(Button, Args) : null);
     Button.Busy = false;
     return Button;
 };
@@ -5495,7 +5510,8 @@ O.error = (Err) => {
     O.HTML.classList.remove('busy');
     O.HTML.classList.remove('loading');
     O.HTML.classList.remove('waiting');
-    I.note(Err, 99999999999, 'ErrorOccured');
+    // Messages can carry names from the book (a file path): shown as text, never as markup.
+    I.note(String(Err && Err.message ? Err.message : Err).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), 99999999999, 'ErrorOccured');
     O.log(Err, '<e/>');
     E.dispatch('bibi:x_x', typeof Err == 'string' ? new Error(Err) : Err);
 };
@@ -5679,6 +5695,10 @@ O.file = (Source, Opt = {}) => new Promise((resolve, reject) => {
 });
 
 
+// The on-the-fly extractor inflates with DecompressionStream('deflate-raw') (Chrome 103, Firefox 113, Safari 16.4):
+// older browsers get the at-once extractor instead.
+O.canInflateRaw = () => { try { return typeof DecompressionStream == 'function' && !!new DecompressionStream('deflate-raw'); } catch(_) { return false; } };
+
 O.isBin = (Source) => /\.(aac|gif|jpe?g|m4[av]|mp[g34]|ogg|[ot]tf|pdf|png|web[mp]|woff2?)$/i.test(Source.Path);
 
 O.createBlobURL = (DT, CB, MT) => URL.createObjectURL(DT == 'Text' ? new Blob([CB], { type: MT }) : CB);
@@ -5780,7 +5800,7 @@ O.preprocess = (Source) => {
                 getRE: () => /url\(["']?(?!(?:https?|data):)(.+?)['"]?\)/g,
                 PathRef: '$1',
                 Patterns: [
-                    { Extensions: 'gif|png|jpe?g|svg|ttf|otf|woff' }
+                    { Extensions: 'gif|png|jpe?g|webp|svg|ttf|otf|woff2?' }
                 ]
             }],
             init: function() { const RRs = this.ReplaceRules;
@@ -5836,11 +5856,15 @@ O.preprocess = (Source) => {
                 PathRef: '$2',
                 Patterns: [
                     { Attribute: 'href',           Extensions: 'css' },
-                    { Attribute: 'src',            Extensions: 'js|svg' },
+                    { Attribute: 'src',            Extensions: 'svg' }, // "js" only when scripts are allowed (added in init)
                     { Attribute: 'src|xlink:href|href', Extensions: 'gif|png|jpe?g|webp|svg|mp([34]|e?g)|m4[av]' },
-                    { Attribute: 'poster',         Extensions: 'gif|png|jpe?g' }
+                    { Attribute: 'poster',         Extensions: 'gif|png|jpe?g|webp' }
                 ]
-            }]
+            }],
+            init: function() {
+                if(S['allow-scripts-in-content'] && !this.ScriptsResolved) this.ResolveRules[0].Patterns.push({ Attribute: 'src', Extensions: 'js' }), this.ScriptsResolved = true;
+                return this;
+            }
         }
     };
 
@@ -6062,36 +6086,10 @@ O.getCoordInViewport = (Coord, Doc) => {
 };
 
 
-O.Cookies = {
-    Label: 'bibi',
-    remember: (Group) => {
-        const BCs = JSON.parse(sML.Cookies.read(O.Cookies.Label) || '{}');
-        console.log('Cookies:', BCs);
-        if(typeof Group != 'string' || !Group) return BCs;
-        return BCs[Group];
-    },
-    eat: (Group, KeyVal, Opt) => {
-        if(typeof Group != 'string' || !Group) return false;
-        if(typeof KeyVal != 'object') return false;
-        const BCs = O.Cookies.remember();
-        if(typeof BCs[Group] != 'object') BCs[Group] = {};
-        for(const Key in KeyVal) {
-            const Val = KeyVal[Key];
-            if(typeof Val == 'function') continue;
-            BCs[Group][Key] = Val;
-        }
-        if(!Opt) Opt = {};
-        Opt.Path = location.pathname.replace(/[^\/]+$/, '');
-        if(!Opt.Expires) Opt.Expires = S['cookie-expires'];
-        sML.Cookies.write(O.Cookies.Label, JSON.stringify(BCs), Opt);
-    }
-};
-
-
 O.Biscuits = {
     Memories: {}, Labels: {},
     initialize: (Tag) => {
-        if(!localStorage) return O.Biscuits = null;
+        try { if(!window.localStorage) return O.Biscuits = null; } catch(_) { return O.Biscuits = null; } // private mode, sandboxed frame
         if(typeof Tag != 'string') {
             O.Biscuits.LabelBase = 'BibiBiscuits:' + P.Script.src.replace(new RegExp('^' + O.Origin.replace(/([\/\.])/g, '\\$1')), '');
             E.bind('bibi:initialized',      () => O.Biscuits.initialize('Bibi'));
@@ -6104,8 +6102,9 @@ O.Biscuits = {
             default: return null;
         }
         const Label = O.Biscuits.Labels[Tag] = O.Biscuits.LabelBase + (Tag == 'Book' ? '#' + B.ID : '');
-        const BiscuitsOfTheLabel = localStorage.getItem(Label);
-        O.Biscuits.Memories[Label] = BiscuitsOfTheLabel ? JSON.parse(BiscuitsOfTheLabel) : {};
+        let Memory = {};
+        try { const BiscuitsOfTheLabel = localStorage.getItem(Label); if(BiscuitsOfTheLabel) Memory = JSON.parse(BiscuitsOfTheLabel) || {}; } catch(_) {} // corrupted or unreadable: start afresh
+        O.Biscuits.Memories[Label] = (Memory && typeof Memory == 'object') ? Memory : {};
         return O.Biscuits.Memories[Label];
     },
     remember: (Tag, Key) => {
@@ -6125,7 +6124,7 @@ O.Biscuits = {
                 delete O.Biscuits.Memories[Label][Key];
             }
         }
-        return localStorage.setItem(Label, JSON.stringify(O.Biscuits.Memories[Label]));
+        try { return localStorage.setItem(Label, JSON.stringify(O.Biscuits.Memories[Label])); } catch(_) { return false; } // storage full
     },
     forget: (Tag, Keys) => {
         if(!Tag) {

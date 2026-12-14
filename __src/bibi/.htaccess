@@ -1,6 +1,7 @@
 Options -Indexes
 
-<FilesMatch "^(\.bibi-secret\.php(\.example)?|\.htaccess|\.user\.ini|meta_.*\.json)$">
+# Secrets, settings and editor or backup copies ("x.php~", "x.bak") that would be served as text.
+<FilesMatch "(?i)^(\.bibi-secret\.php.*|\.htaccess|\.user\.ini|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -15,7 +16,7 @@ Options -Indexes
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
     Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
-    Header always set Content-Security-Policy "default-src 'self' blob: data:; script-src 'self' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'self' blob: data:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    Header always set Content-Security-Policy "default-src 'self' blob: data:; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
 </IfModule>
 
 # --- Performance: compression -------------------------------------------------

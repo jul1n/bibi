@@ -9,13 +9,40 @@ import I18N from '../locales/translations.json';
   var LAST_BOOK_KEY = 'bibi-last-book';
   var UPLOAD_TOKEN_SESSION_KEY = 'bibi-upload-token';
 
-  function setCookie(name, val, days) {
+  // Cookies are a backup of localStorage (which some browsers clear). They are limited to the
+  // reader's folder (e.g. /bibi/): with path=/ they were sent with every request to the whole site.
+  var COOKIE_PATH = (window.location.pathname || '/').replace(/[^\/]*$/, '') || '/';
+  function setCookie(name, val, days, path) {
     try {
-      var maxAge = (days || 365) * 86400;
+      var maxAge = (days === 0 ? 0 : (days || 365)) * 86400;
       var sec = window.location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = name + '=' + encodeURIComponent(val) + '; path=/; max-age=' + maxAge + '; SameSite=Lax' + sec;
+      document.cookie = name + '=' + encodeURIComponent(val) + '; path=' + (path || COOKIE_PATH) + '; max-age=' + maxAge + '; SameSite=Lax' + sec;
     } catch (e) {}
   }
+  /** Once per browser: cookies left at path=/ by earlier versions move to the reader's folder;
+   *  the old one-cookie-per-book reading positions are removed (they stay in localStorage). */
+  (function migrateCookies() {
+    try {
+      if (localStorage.getItem('bibi-cookies-migrated') === '1') return;
+    } catch (e) {}
+    try {
+      var seen = {};
+      document.cookie.split('; ').forEach(function (c) {
+        var name = c.split('=')[0];
+        if (!/^bibi_/.test(name) || seen[name]) return;
+        seen[name] = true;
+        var isOldBookProgress = /^bibi_progress_/.test(name) && name !== 'bibi_progress_last';
+        if (COOKIE_PATH === '/') {
+          if (isOldBookProgress) setCookie(name, '', 0, '/');
+          return;
+        }
+        var val = getCookie(name);
+        setCookie(name, '', 0, '/');
+        if (!isOldBookProgress) setCookie(name, val || '');
+      });
+      try { localStorage.setItem('bibi-cookies-migrated', '1'); } catch (e) {}
+    } catch (e) {}
+  })();
   function getCookie(name) {
     try {
       var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
@@ -145,7 +172,12 @@ import I18N from '../locales/translations.json';
     // Bibi's own drop zone (#bibi-catcher) duplicates the library's "Open a .epub" button
     // and its text is English-only: keep drag & drop, hide it from assistive technologies.
     var catcher = document.getElementById('bibi-catcher');
-    if (catcher && !catcher.hasAttribute('aria-hidden')) catcher.setAttribute('aria-hidden', 'true');
+    if (catcher && !catcher.hasAttribute('aria-hidden')) {
+      catcher.setAttribute('aria-hidden', 'true');
+      // Hidden from screen readers, so out of the Tab order too (its file input could still take the focus).
+      var catcherInputs = catcher.querySelectorAll('input, button, a[href], [tabindex]');
+      for (var ci = 0; ci < catcherInputs.length; ci++) catcherInputs[ci].setAttribute('tabindex', '-1');
+    }
     var frames = document.querySelectorAll('#bibi-main iframe.item');
     for (var i = 0; i < frames.length; i++) {
       var title = t('bookPage') + ' ' + (i + 1);
@@ -521,7 +553,10 @@ import I18N from '../locales/translations.json';
         pct = Math.min(100, Math.round(Math.max(main.scrollTop / maxY, main.scrollLeft / maxX) * 100));
       }
       var payload = JSON.stringify({ pct: pct, ts: Date.now() });
-      setPref('bibi-progress:' + bookId, 'bibi_progress_' + bookSlug(bookId), payload);
+      // localStorage for every book; a single cookie for the last one only (one per book
+      // used to pile up until the request headers became too large for the server).
+      try { localStorage.setItem('bibi-progress:' + bookId, payload); } catch (e) {}
+      setCookie('bibi_progress_last', bookSlug(bookId) + '|' + payload, 365);
     } catch (e) {}
   }
 
@@ -1384,7 +1419,34 @@ import I18N from '../locales/translations.json';
     var fab = document.getElementById('bibi-reader-tools');
     if (fab) fab.style.display = 'none';
 
+    // The reader behind the library is out of reach (Tab, screen readers) while the library is open:
+    // otherwise the focus could go to hidden controls behind it. Re-checked when Bibi finishes
+    // creating its own elements asynchronously (#bibi-veil, #bibi-menu, #bibi-catcher, #bibi-main…).
+    var inerted = [];
+    function setBackgroundInert(on) {
+      if (on) {
+        for (var k = 0; k < document.body.children.length; k++) {
+          var el = document.body.children[k];
+          if (el.id === 'bibi-library-overlay' || el.id === 'bibi-install-banner' || el.classList.contains('bibi-modal-backdrop') || el.tagName === 'SCRIPT') continue;
+          if (!el.inert) { el.inert = true; inerted.push(el); }
+        }
+      } else {
+        inerted.forEach(function (el) { el.inert = false; });
+        inerted = [];
+      }
+    }
+    var onBibiReadyWhileLibOpen = function () {
+      if (document.documentElement.classList.contains('bibi-lib-open')) setBackgroundInert(true);
+    };
+    document.addEventListener('bibi:initialized', onBibiReadyWhileLibOpen);
+    document.addEventListener('bibi:readied', onBibiReadyWhileLibOpen);
+    document.addEventListener('bibi:created-menu', onBibiReadyWhileLibOpen);
+
     function closeLibraryOverlay() {
+      document.removeEventListener('bibi:initialized', onBibiReadyWhileLibOpen);
+      document.removeEventListener('bibi:readied', onBibiReadyWhileLibOpen);
+      document.removeEventListener('bibi:created-menu', onBibiReadyWhileLibOpen);
+      setBackgroundInert(false);
       document.documentElement.classList.remove('bibi-lib-open');
       for (var i = 0; i < hiddenH1s.length; i++) {
         hiddenH1s[i].removeAttribute('aria-hidden');
@@ -1419,6 +1481,7 @@ import I18N from '../locales/translations.json';
         '</main>' +
       '</div>';
     document.body.appendChild(overlay);
+    setBackgroundInert(true);
 
     overlay.querySelector('.bibi-lib-title').textContent = t('libTitle');
     overlay.querySelector('#bibi-lib-status').textContent = t('loading');
@@ -1601,6 +1664,8 @@ import I18N from '../locales/translations.json';
             if (res && res.error === 'Unauthorized') {
               try { sessionStorage.removeItem(UPLOAD_TOKEN_SESSION_KEY); } catch (e) {}
             }
+            // Session expired: ask for a new CSRF token on the next try instead of resending the dead one.
+            if (res && res.error === 'Invalid CSRF token') csrfToken = '';
             if (status) status.textContent = t('importFailed') + ' ' + ((res && res.error) || 'Error');
           }
         })
@@ -1687,7 +1752,13 @@ import I18N from '../locales/translations.json';
           var resumeStrong = document.createElement('strong');
           var progSuffix = '';
           try {
-            var pRaw = getPref('bibi-progress:' + lastBook, 'bibi_progress_' + bookSlug(lastBook), '');
+            var pRaw = '';
+            try { pRaw = localStorage.getItem('bibi-progress:' + lastBook) || ''; } catch (e) {}
+            if (!pRaw) {
+              var ck = getCookie('bibi_progress_last') || '';
+              var bar = ck.indexOf('|');
+              if (bar > 0 && ck.slice(0, bar) === bookSlug(lastBook)) pRaw = ck.slice(bar + 1);
+            }
             if (pRaw) {
               var pObj = JSON.parse(pRaw);
               if (pObj && pObj.pct > 0) progSuffix = ' (' + pObj.pct + '%)';
@@ -1794,6 +1865,8 @@ import I18N from '../locales/translations.json';
     }
     initReaderTools();
     initLibrary();
+    document.addEventListener('bibi:created-menu', translateBibiMenus);
+    document.addEventListener('bibi:opened', translateBibiMenus);
     setTimeout(translateBibiMenus, 600);
     setTimeout(translateBibiMenus, 1800);
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {

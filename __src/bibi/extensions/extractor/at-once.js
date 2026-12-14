@@ -15,7 +15,7 @@ Bibi.x({
         if(S['autostart']) return resolve(BookData);
         I.Veil.Cover.Info.innerHTML = [
             `<strong>${ O.Touch ? 'Tap' : 'Click' } to Open</strong>`,
-            `<small>${ B.Path.replace(/.*?([^\/]+)$/, '$1') }</small>`
+            `<small>${ B.Path.replace(/.*?([^\/]+)$/, '$1').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }</small>` // a file name is text
         ].join(' ');
         I.Veil.Cover.classList.add('without-cover-image', 'waiting-for-unzipping');
         I.Veil.Cover.appendChild(I.getBookIcon());
@@ -55,12 +55,12 @@ Bibi.x({
             PathsToBeChecked.forEach(PathToBeChecked => {
                 if(!PathToBeChecked) return;
                 if(FolderName) return;
-                const RE = new RegExp('^(.+?\\/)' +  PathToBeChecked.replace(/\//g, '\\/').replace(/\./g, '\\.') + '$');
+                const RE = new RegExp('^(.+?\\/)' +  PathToBeChecked.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '$');
                 for(let l = FilesToBeExtract.length, i = 0; i < l; i++) {
                     const FileName = FilesToBeExtract[i];
                     if(RE.test(FileName)) {
                         FolderName = FileName.replace(RE, '$1');
-                        FolderNameRE = new RegExp('^' + FolderName.replace(/\//g, '\\/').replace(/\./g, '\\.'));
+                        FolderNameRE = new RegExp('^' + FolderName.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')); // "(", "[", "+"… in a folder name are plain characters
                         break;
                     }
                 }

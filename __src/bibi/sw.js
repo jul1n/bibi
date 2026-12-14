@@ -1,4 +1,6 @@
-const CACHE_NAME = 'bibi-reader-v29';
+// Bump together with "bibi-enhancements.js?v=" (in index.html and SHELL_ASSETS below) at every deploy
+// so the old cache is purged; versioned "?v=" requests also bypass stale cache entries online.
+const CACHE_NAME = 'bibi-reader-v30';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
 // origin's storage quota is shared. Only the most recently opened books are kept
 // for offline reading.
@@ -23,7 +25,7 @@ const SHELL_ASSETS = [
   './resources/fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2',
   './wardrobe/everyday/bibi.dress.css',
   './resources/scripts/bibi.js',
-  './resources/scripts/bibi-enhancements.js',
+  './resources/scripts/bibi-enhancements.js?v=30',
   './presets/default.js',
   './extensions/sanitizer.js',
   './extensions/extractor/at-once.js',
@@ -58,8 +60,9 @@ self.addEventListener('activate', (event) => {
 async function cacheBook(request, response) {
   // Partial (206) responses cannot be stored; huge files are not worth it.
   if (response.status !== 200) return;
+  // Without Content-Length (chunked answer) the size is unknown: not stored rather than unbounded.
   const length = Number(response.headers.get('Content-Length') || 0);
-  if (length > MAX_CACHED_BOOK_BYTES) return;
+  if (!length || length > MAX_CACHED_BOOK_BYTES) return;
   const cache = await caches.open(BOOKS_CACHE_NAME);
   // Delete then put, so that the key order reflects the last use (LRU).
   await cache.delete(request, { ignoreSearch: true });
@@ -108,6 +111,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // Session tokens (bookshelf.php?csrf=1) and the import script are never stored.
+  if (url.searchParams.has('csrf') || url.pathname.endsWith('sanitize-epub.php')) return;
 
   if (url.pathname.endsWith('.epub')) {
     // Range requests (on-the-fly extraction) go straight to the network.
@@ -128,13 +133,25 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const cached = await cache.match(event.request, { ignoreSearch: true });
+      // Versioned assets (?v=...) match their exact query first so a new ?v= (e.g. bibi-tts.js?v=<hash>
+      // or a bumped ?v= in index.html) fetches fresh even if CACHE_NAME was forgotten, while still
+      // falling back to ignoreSearch offline.
+      const hasVersion = url.searchParams.has('v');
+      const cached = await cache.match(event.request, hasVersion ? undefined : { ignoreSearch: true });
       if (cached) return cached;
-      const response = await fetch(event.request);
-      if (response && response.ok && response.type === 'basic') {
-        cache.put(event.request, response.clone()).catch(() => {});
+      try {
+        const response = await fetch(event.request);
+        if (response && response.ok && response.type === 'basic') {
+          cache.put(event.request, response.clone()).catch(() => {});
+        }
+        return response;
+      } catch (err) {
+        if (hasVersion) {
+          const fallback = await cache.match(event.request, { ignoreSearch: true });
+          if (fallback) return fallback;
+        }
+        throw err;
       }
-      return response;
     })
   );
 });

@@ -89,7 +89,7 @@ Bibi.x({
                 Step.ID = this.parseString(/^[a-zA-Z_:][a-zA-Z0-9_:\-\.]+/);
                 if(!Step.ID) return this.cancel(Foothold, `Step > Assertion > ID`);
             } else {
-                const CSV = [], Side = null, ValueRegExp = /^((\^[\^\[\]\(\)\,\;\=])|[_a-zA-Z0-9%\- ])*/;
+                let Side = null; const CSV = [], ValueRegExp = /^((\^[\^\[\]\(\)\,\;\=])|[_a-zA-Z0-9%\- ])*/;
                 CSV.push(this.parseString(ValueRegExp));
                 if(this.parseString(',')) CSV.push(this.parseString(ValueRegExp));
                 if(CSV[0]) Step.Preceding = CSV[0];
@@ -153,7 +153,7 @@ Bibi.x({
                     TextNodeIndex = Step.Index - 1;
                     if(i != CFI.Path.Steps[2].Steps.length - 2) return false;
                 }
-                if(TextNodeIndex === null) ElementSelector = Step.ID ? '#' + Step.ID : ElementSelector + '>*:nth-child(' + (Step.Index / 2) + ')';
+                if(TextNodeIndex === null) ElementSelector = Step.ID ? '#' + (window.CSS && CSS.escape ? CSS.escape(Step.ID) : Step.ID) : ElementSelector + '>*:nth-child(' + (Step.Index / 2) + ')';
             });
             if(ElementSelector && /^>/.test(ElementSelector)) ElementSelector = 'html' + ElementSelector;
             if(!ElementSelector) ElementSelector = null;

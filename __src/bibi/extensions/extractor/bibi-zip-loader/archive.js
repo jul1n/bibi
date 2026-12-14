@@ -55,7 +55,7 @@ export default class Archive {
 
             if (!cdData) {
                 const { offset, size } = zip.cdRange;
-                if (lastChunk && offset > lastChunk[1]) {
+                if (lastChunk && offset >= lastChunk[1]) { // equal: the directory starts exactly at the chunk
                     const start = offset - lastChunk[1];
                     cdData = lastChunk[0].slice(start, start + size);
                 } else if (inMemoryCache) {

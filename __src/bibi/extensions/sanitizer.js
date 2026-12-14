@@ -15,7 +15,7 @@ Bibi.x({
         if(tag === 'link') {
             const rel = (node.getAttribute('rel') || '').trim().toLowerCase();
             const href = (node.getAttribute('href') || '').trim();
-            if(rel !== 'stylesheet' || !href || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) {
+            if(rel !== 'stylesheet' || !href || /^(?:[a-z][a-z0-9+.-]*:|[\/\\]{2})/i.test(href)) { // "/\\host" is another site too
                 if(node.parentNode) node.parentNode.removeChild(node);
             }
         } else if(tag === 'meta') {
