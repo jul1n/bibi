@@ -3651,18 +3651,17 @@ import I18N from '../locales/translations.json';
             var matchedAudio = books.filter(function (b) { return b.name === savedAudio.book; })[0];
             if (matchedAudio) {
               audioBookName = matchedAudio.name;
-              var aw = document.createElement('div');
+              var aw = document.createElement('a');
               aw.id = 'bibi-audio-widget';
               aw.className = 'bibi-resume-slide bibi-audio-widget';
-              aw.setAttribute('role', 'region');
-              aw.setAttribute('aria-label', t('audioWidgetTitle'));
+              aw.href = '?book=' + encodeURIComponent(matchedAudio.name) + '&tts=full';
+              aw.setAttribute('aria-label', t('resumeAudio') + ' — ' + displayTitle(matchedAudio));
 
               var aBody = document.createElement('div');
               aBody.className = 'bibi-audio-body';
               var aPct = (typeof savedAudio.pct === 'number' && savedAudio.pct > 0) ? savedAudio.pct : getBookProgress(matchedAudio.name);
-              var aTitle = document.createElement('a');
+              var aTitle = document.createElement('div');
               aTitle.className = 'bibi-audio-title';
-              aTitle.href = '?book=' + encodeURIComponent(matchedAudio.name);
               aTitle.textContent = '🔊 ' + displayTitle(matchedAudio) + (aPct > 0 ? ' · ' + aPct + '%' : '');
               aBody.appendChild(aTitle);
               if (savedAudio.text) {
@@ -3672,31 +3671,6 @@ import I18N from '../locales/translations.json';
                 aBody.appendChild(aQuote);
               }
               aw.appendChild(aBody);
-
-              var aActions = document.createElement('div');
-              aActions.className = 'bibi-audio-actions';
-              var aGo = document.createElement('a');
-              aGo.className = 'bibi-lib-btn bibi-modal-primary bibi-audio-resume-btn';
-              aGo.href = '?book=' + encodeURIComponent(matchedAudio.name) + '&tts=full';
-              aGo.textContent = '▶';
-              aGo.setAttribute('aria-label', t('resumeAudio') + ' — ' + displayTitle(matchedAudio));
-              aGo.title = t('resumeAudio');
-              var aClr = document.createElement('button');
-              aClr.type = 'button';
-              aClr.className = 'bibi-lib-btn bibi-audio-clear-btn';
-              aClr.textContent = '✕';
-              aClr.setAttribute('aria-label', t('audioWidgetClear'));
-              aClr.title = t('audioWidgetClear');
-              aClr.addEventListener('click', function () {
-                try {
-                  localStorage.removeItem(LAST_AUDIO_KEY);
-                  localStorage.removeItem(AUDIO_POS_PREFIX + matchedAudio.name);
-                } catch (e) {}
-                renderResumeBanner();
-              });
-              aActions.appendChild(aGo);
-              aActions.appendChild(aClr);
-              aw.appendChild(aActions);
               slides.push(aw);
             }
           }

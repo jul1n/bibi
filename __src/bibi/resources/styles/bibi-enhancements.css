@@ -600,12 +600,21 @@ html.bibi-standalone .bibi-card-menu-btn {
 .bibi-audio-widget {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 11px;
+  padding: 8px 12px;
   background: var(--bibi-surface);
   border: 1px solid var(--bibi-border);
   border-left: 3px solid var(--bibi-accent);
   border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.bibi-audio-widget:hover {
+  border-color: var(--bibi-accent);
+}
+.bibi-audio-widget:focus-visible {
+  outline: 2px solid var(--bibi-accent);
+  outline-offset: 2px;
 }
 .bibi-audio-thumb-link {
   flex: 0 0 auto;
