@@ -101,11 +101,15 @@ select.bibi-lib-btn {
 }
 .bibi-lib-search:focus-visible,
 .bibi-lib-btn:focus-visible,
-.bibi-lib-card:focus-visible,
+.bibi-lib-filter-btn:focus-visible,
+.bibi-lib-card-link:focus-visible,
+.bibi-card-action-btn:focus-visible,
 #bibi-reader-tools button:focus-visible,
+#bibi-reader-tools a:focus-visible,
 #bibi-search-bar button:focus-visible,
 #bibi-search-input:focus-visible,
 #bibi-notes-panel button:focus-visible,
+#bibi-typo-panel button:focus-visible,
 #bibi-sel-popover button:focus-visible,
 .bibi-modal button:focus-visible,
 .bibi-modal input:focus-visible,
@@ -137,12 +141,53 @@ select.bibi-lib-btn {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 14px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   background: var(--bibi-surface);
   border: 1px solid var(--bibi-border);
   border-left: 3px solid var(--bibi-accent);
   border-radius: 4px;
   font-size: 0.88rem;
+}
+.bibi-lib-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.bibi-lib-filter-btn {
+  padding: 5px 12px;
+  min-height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--bibi-control-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-family: inherit;
+  line-height: 1.2;
+}
+.bibi-lib-filter-btn:hover {
+  border-color: var(--bibi-accent);
+}
+.bibi-lib-filter-btn[aria-pressed="true"] {
+  background: var(--bibi-accent);
+  color: var(--bibi-on-accent);
+  border-color: var(--bibi-accent);
+  font-weight: 600;
+}
+.bibi-card-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.24);
+  z-index: 4;
+  pointer-events: none;
+}
+.bibi-card-progress-fill {
+  height: 100%;
+  background: var(--bibi-accent);
 }
 .bibi-lib-grid {
   display: grid;
@@ -156,11 +201,91 @@ select.bibi-lib-btn {
   overflow: hidden;
   border: 1px solid var(--bibi-border);
   background: var(--bibi-spine);
-  text-decoration: none;
   color: #f7f4ee;
   display: block;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.bibi-lib-card-link {
+  position: absolute;
+  inset: 0;
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+.bibi-offline-badge {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  z-index: 5;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(20, 20, 18, 0.84);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+}
+.bibi-card-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 6;
+  display: flex;
+  gap: 4px;
+}
+.bibi-card-action-btn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(20, 18, 16, 0.78);
+  color: #ffffff !important;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.bibi-card-action-btn:hover {
+  background: rgba(20, 18, 16, 0.94);
+  border-color: #ffffff;
+}
+.bibi-card-action-btn[aria-pressed="true"] {
+  background: var(--bibi-accent);
+  color: var(--bibi-on-accent) !important;
+  border-color: var(--bibi-accent);
+}
+.bibi-card-action-btn[aria-busy="true"] {
+  opacity: 0.65;
+  cursor: wait;
+}
+.bibi-modal-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--bibi-muted);
+  margin: 0 0 4px;
+}
+.bibi-modal-danger {
+  margin-right: auto;
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+html[data-bibi-theme="dark"] .bibi-modal-danger {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+.bibi-modal-danger:hover {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #b91c1c;
 }
 .bibi-lib-card::before {
   content: "";
@@ -364,6 +489,73 @@ html[data-bibi-theme="sepia"] #bibi-veil {
   font-size: 12px;
 }
 #bibi-notes-panel.open { display: flex; }
+
+/* Unified typography & layout panel */
+#bibi-typo-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 92px;
+  z-index: 99992;
+  width: 296px;
+  max-height: 70vh;
+  overflow-y: auto;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-text);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.25);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+}
+#bibi-typo-panel.open { display: flex; }
+.bibi-typo-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.bibi-typo-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--bibi-muted);
+}
+.bibi-typo-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.bibi-typo-opt {
+  flex: 1 1 auto;
+  min-height: 28px;
+  min-width: 36px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--bibi-control-border);
+  background: var(--bibi-bg);
+  color: var(--bibi-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: center;
+}
+.bibi-typo-opt:hover {
+  border-color: var(--bibi-accent);
+}
+.bibi-typo-opt[aria-pressed="true"] {
+  background: var(--bibi-accent);
+  color: var(--bibi-on-accent);
+  border-color: var(--bibi-accent);
+  font-weight: 600;
+}
+.bibi-typo-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid var(--bibi-border);
+}
 .bibi-note-item {
   padding: 8px;
   border: 1px solid var(--bibi-border);
@@ -450,6 +642,7 @@ html[data-bibi-theme="sepia"] #bibi-veil {
     gap: 4px;
   }
   #bibi-notes-panel,
+  #bibi-typo-panel,
   #bibi-search-bar {
     right: 8px;
     left: 8px;
@@ -695,10 +888,18 @@ textarea.bibi-modal-input {
 
 /* Target size (WCAG 2.5.8): reader tools at least 24 x 24 px, 28 px high. */
 #bibi-reader-tools button,
+#bibi-reader-tools a,
 #bibi-search-bar button,
 #bibi-sel-popover button {
   min-height: 28px;
   min-width: 28px;
+  box-sizing: border-box;
+}
+#bibi-reader-tools a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 /* ---- Mobile install pop-up -------------------------------------------------------------- */

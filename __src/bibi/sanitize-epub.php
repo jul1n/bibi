@@ -21,6 +21,8 @@ register_shutdown_function(static function (): void {
     echo json_encode(['ok' => false, 'error' => $msg], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 });
 
+require_once __DIR__ . '/bibi-common.php';
+
 const BIBI_MAX_UPLOAD_BYTES = 10485760;        // 10 MiB (keep in step with .user.ini / .htaccess and bibi-enhancements.js)
 const BIBI_MAX_ZIP_ENTRIES = 5000;
 const BIBI_MAX_ENTRY_UNCOMPRESSED = 20971520;  // 20 MiB
@@ -29,9 +31,6 @@ const BIBI_MAX_TOTAL_UNCOMPRESSED = 157286400; // 150 MiB
 // ---- Import log -----------------------------------------------------------------------------
 // bibi/logs/import.log (web access denied by logs/.htaccess): one readable entry per import,
 // accepted or refused once authenticated, with everything the cleaning removed and why.
-const BIBI_LOG_FILE = __DIR__ . '/logs/import.log';
-const BIBI_LOG_MAX_BYTES = 1048576; // then rotated to import.log.1
-
 $GLOBALS['bibiLog'] = ['active' => false, 'source' => '', 'entry' => '', 'files' => [], 'changes' => []];
 
 /** Something removed or altered inside the file being processed (tag, attribute, comment...). */
@@ -47,24 +46,17 @@ function logDroppedFile(string $name, string $reason): void {
 
 function writeImportLog(string $headline, array $details = [], bool $force = false): void {
     if (!$GLOBALS['bibiLog']['active'] && !$force) return;
-    $dir = privateDir();
-    if ($dir !== dirname(BIBI_LOG_FILE)) return;
-    if (is_file(BIBI_LOG_FILE) && (int) @filesize(BIBI_LOG_FILE) > BIBI_LOG_MAX_BYTES) {
-        @rename(BIBI_LOG_FILE, BIBI_LOG_FILE . '.1');
-    }
-    $clean = static function (string $v): string { return (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $v); };
-    $now = new DateTime('now', new DateTimeZone('Europe/Paris'));
-    $lines = [$now->format('Y-m-d H:i:s') . '  ' . $clean($headline)];
-    foreach ($details as $d) $lines[] = '    ' . $clean($d);
+    $extra = [];
+    foreach ($details as $d) $extra[] = $d;
     foreach ($GLOBALS['bibiLog']['files'] as [$name, $reason]) {
-        $lines[] = '    fichier retiré : ' . $clean($name) . ' (' . $reason . ')';
+        $extra[] = 'fichier retiré : ' . $name . ' (' . $reason . ')';
     }
     foreach ($GLOBALS['bibiLog']['changes'] as $entry => $counts) {
         $parts = [];
         foreach ($counts as $what => $n) $parts[] = $what . ($n > 1 ? ' ×' . $n : '');
-        $lines[] = '    ' . $clean((string) $entry) . ' : ' . implode(', ', $parts);
+        $extra[] = (string) $entry . ' : ' . implode(', ', $parts);
     }
-    @file_put_contents(BIBI_LOG_FILE, implode("\n", $lines) . "\n\n", FILE_APPEND | LOCK_EX);
+    bibiAppendAuditLog($headline, $extra);
 }
 
 function failJson(int $status, string $error): void {
@@ -72,107 +64,6 @@ function failJson(int $status, string $error): void {
     http_response_code($status);
     echo json_encode(['ok' => false, 'error' => $error], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
-}
-
-function getConfiguredUploadToken(): string {
-    $envToken = getenv('BIBI_UPLOAD_TOKEN');
-    if (is_string($envToken) && trim($envToken) !== '') {
-        return trim($envToken);
-    }
-    $secretFile = __DIR__ . '/.bibi-secret.php';
-    if (is_file($secretFile) && is_readable($secretFile)) {
-        $cfg = @include $secretFile;
-        if (is_array($cfg) && isset($cfg['upload_token']) && is_string($cfg['upload_token']) && trim($cfg['upload_token']) !== '') {
-            return trim($cfg['upload_token']);
-        }
-    }
-    return '';
-}
-
-function safeLoadXml(string $xml) {
-    // A DOCTYPE that only names an external DTD (old EPUB 2 / OEB packages) is harmless: drop it.
-    // One with an internal subset or any ENTITY declaration is still refused (XXE, billion laughs).
-    $xml = (string) preg_replace('/<!DOCTYPE\s[^>\[]*>/i', '', $xml);
-    if ($xml === '' || preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $xml)) {
-        return false;
-    }
-    $prev = libxml_use_internal_errors(true);
-    $doc = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
-    libxml_clear_errors();
-    libxml_use_internal_errors($prev);
-    return $doc;
-}
-
-const BIBI_MAX_AUTH_FAILURES = 10;
-const BIBI_AUTH_FAILURE_WINDOW = 900; // 15 minutes
-
-function freeImage($img): void {
-    // imagedestroy() is a no-op since PHP 8.0 and deprecated since PHP 8.5.
-    if (PHP_VERSION_ID < 80000) {
-        imagedestroy($img);
-    }
-}
-
-/** bibi/logs/ (web access denied): recreates its .htaccess if it went missing. */
-function privateDir(): string {
-    $dir = dirname(BIBI_LOG_FILE);
-    if (!is_dir($dir)) @mkdir($dir, 0755, true);
-    if (is_dir($dir) && !is_file($dir . '/.htaccess')) {
-        @file_put_contents($dir . '/.htaccess', "Options -Indexes\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n    Order allow,deny\n    Deny from all\n</IfModule>\n", LOCK_EX);
-    }
-    return (is_dir($dir) && is_writable($dir)) ? $dir : sys_get_temp_dir();
-}
-
-/**
- * Per-IP counter of failed authentication attempts, kept in bibi/logs/ (not in the shared /tmp of the host).
- * Only REMOTE_ADDR is used: forwarded headers can be forged by the client.
- * IPv6 addresses count per /64 network: one home connection can use billions of addresses.
- */
-function authFailureFile(): string {
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-    $bin = @inet_pton($ip);
-    if (is_string($bin) && strlen($bin) === 16) $ip = bin2hex(substr($bin, 0, 8)) . '::/64';
-    return privateDir() . DIRECTORY_SEPARATOR . 'auth-' . hash('sha256', $ip) . '.json';
-}
-
-function failuresSince(string $raw): array {
-    $list = $raw !== '' ? json_decode($raw, true) : null;
-    if (!is_array($list)) return [];
-    $since = time() - BIBI_AUTH_FAILURE_WINDOW;
-    return array_values(array_filter($list, static function ($ts) use ($since): bool {
-        return is_int($ts) && $ts > $since;
-    }));
-}
-
-function recentAuthFailures(): array {
-    $fh = @fopen(authFailureFile(), 'r');
-    if (!$fh) return [];
-    @flock($fh, LOCK_SH);
-    $raw = (string) stream_get_contents($fh);
-    @flock($fh, LOCK_UN);
-    fclose($fh);
-    return failuresSince($raw);
-}
-
-/** Read, add and write under one lock: parallel requests cannot all read the same count. */
-function recordAuthFailure(): void {
-    $fh = @fopen(authFailureFile(), 'c+');
-    if (!$fh) return;
-    if (@flock($fh, LOCK_EX)) {
-        $list = failuresSince((string) stream_get_contents($fh));
-        $list[] = time();
-        ftruncate($fh, 0);
-        rewind($fh);
-        fwrite($fh, (string) json_encode(array_slice($list, -50)));
-        fflush($fh);
-        @flock($fh, LOCK_UN);
-    }
-    fclose($fh);
-}
-
-function clearAuthFailures(): void {
-    $file = authFailureFile();
-    if (is_file($file)) @unlink($file);
 }
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -200,19 +91,7 @@ if (!is_string($providedToken) || !hash_equals($expectedToken, trim($providedTok
 }
 
 // 2. CSRF verification against PHP session
-$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
-if (session_status() === PHP_SESSION_NONE) {
-    @session_cache_limiter('');
-    @session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'secure' => $isHttps,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    @session_start();
-}
+bibiStartSession();
 $expectedCsrf = $_SESSION['bibi_csrf_token'] ?? '';
 $providedCsrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
 if (!is_string($expectedCsrf) || $expectedCsrf === '' || !is_string($providedCsrf) || !hash_equals($expectedCsrf, $providedCsrf)) {
@@ -451,17 +330,6 @@ if (preg_match_all('/[a-zA-Z0-9]/', $safeBase) < 3) {
     $safeBase = preg_match_all('/[a-zA-Z0-9]/', $fromTitle) >= 3 ? $fromTitle : 'livre-' . date('Ymd-His');
 }
 // The final name is chosen after cleaning, at save time (see "Save" below): never over an existing book.
-
-/** "./OEBPS//Text/../ch1.xhtml" -> "OEBPS/ch1.xhtml" (backslashes as slashes, "." and empty segments removed). */
-function normalizeZipPath(string $path): string {
-    $parts = [];
-    foreach (explode('/', str_replace('\\', '/', $path)) as $seg) {
-        if ($seg === '' || $seg === '.') continue;
-        if ($seg === '..') array_pop($parts);
-        else $parts[] = $seg;
-    }
-    return implode('/', $parts);
-}
 
 /** Files allowed under META-INF/ by the EPUB OCF specification. Anything else there is dropped. */
 const BIBI_META_INF_ALLOWED = [
@@ -710,35 +578,6 @@ function sanitizeCssContent(string $css): string {
     $css = (string) preg_replace('/url\s*\(\s*[\'"]?\s*' . BIBI_CSS_EXTERNAL_URL . '[^)]*\)/i', 'none', $css);
     $css = (string) preg_replace('/(?:-webkit-)?image-set\s*\([^)]*(?:https?:|[\/\\\\]{2})[^)]*\)/i', 'none', $css);
     return $css;
-}
-
-/** Reads one entry, by index or name, without ever holding more than $maxBytes (the zip header can lie). */
-function readZipEntryBounded(ZipArchive $zip, $entry, int $maxBytes): ?string {
-    if (is_int($entry)) {
-        $stream = method_exists($zip, 'getStreamIndex') ? $zip->getStreamIndex($entry) : $zip->getStream((string) $zip->getNameIndex($entry));
-    } else {
-        $stream = $zip->getStream($entry);
-    }
-    if (!is_resource($stream)) {
-        return null;
-    }
-    $buf = '';
-    $total = 0;
-    while (!feof($stream)) {
-        $chunk = fread($stream, 8192);
-        if ($chunk === false) {
-            fclose($stream);
-            return null;
-        }
-        $total += strlen($chunk);
-        if ($total > $maxBytes) {
-            fclose($stream);
-            return null;
-        }
-        $buf .= $chunk;
-    }
-    fclose($stream);
-    return $buf;
 }
 
 // Far beyond any real book (browsers stop at 512 levels), and keeps PHP's own recursion safe:
@@ -1032,7 +871,7 @@ function reencodeImage(string $raw): ?string {
     $w = (int) $meta[0];
     $h = (int) $meta[1];
     // Pixel flood: checked before GIF passthrough or GD decode so an image bomb never reaches readers' browsers.
-    if ($w <= 0 || $h <= 0 || $w > 8000 || $h > 8000 || ($w * $h) > 16000000) {
+    if ($w <= 0 || $h <= 0 || $w > BIBI_MAX_IMAGE_SIDE || $h > BIBI_MAX_IMAGE_SIDE || ($w * $h) > BIBI_MAX_IMAGE_PIXELS) {
         return null;
     }
     $type = (int) ($meta[2] ?? 0);

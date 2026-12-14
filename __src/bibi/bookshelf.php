@@ -5,47 +5,14 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-cache, must-revalidate');
 @ini_set('display_errors', '0'); // a PHP error page would reveal server paths and break the JSON answer
 
-$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-    || (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443);
-
-function getConfiguredUploadToken(): string {
-    $envToken = getenv('BIBI_UPLOAD_TOKEN');
-    if (is_string($envToken) && trim($envToken) !== '') {
-        return trim($envToken);
-    }
-    $secretFile = __DIR__ . '/.bibi-secret.php';
-    if (is_file($secretFile) && is_readable($secretFile)) {
-        $cfg = @include $secretFile;
-        if (is_array($cfg) && isset($cfg['upload_token']) && is_string($cfg['upload_token']) && trim($cfg['upload_token']) !== '') {
-            return trim($cfg['upload_token']);
-        }
-    }
-    return '';
-}
-
-function freeImage($img): void {
-    // imagedestroy() is a no-op since PHP 8.0 and deprecated since PHP 8.5.
-    if (PHP_VERSION_ID < 80000) {
-        imagedestroy($img);
-    }
-}
+require_once __DIR__ . '/bibi-common.php';
 
 /**
  * A session (and its CSRF token) is only needed when server upload is enabled:
  * otherwise the listing stays cookie-less and does not lock a session file.
  */
-function getCsrfToken(bool $isHttps): string {
-    if (session_status() === PHP_SESSION_NONE) {
-        @session_cache_limiter('');
-        @session_set_cookie_params([
-            'lifetime' => 0,
-            'path' => '/',
-            'secure' => $isHttps,
-            'httponly' => true,
-            'samesite' => 'Lax',
-        ]);
-        @session_start();
-    }
+function getCsrfToken(): string {
+    bibiStartSession();
     if (empty($_SESSION['bibi_csrf_token']) || !is_string($_SESSION['bibi_csrf_token'])) {
         try {
             $_SESSION['bibi_csrf_token'] = bin2hex(random_bytes(32));
@@ -59,61 +26,6 @@ function getCsrfToken(bool $isHttps): string {
     // Release the session lock right away: the scan below can be slow.
     session_write_close();
     return $token;
-}
-
-function safeLoadXml(string $xml) {
-    // UTF-16 (allowed by EPUB 2) would hide a DOCTYPE from the check below: convert it first.
-    $b2 = substr($xml, 0, 2);
-    $from = ($b2 === "\xFF\xFE" || $b2 === "<\x00") ? 'UTF-16LE' : (($b2 === "\xFE\xFF" || $b2 === "\x00<") ? 'UTF-16BE' : '');
-    if ($from !== '') {
-        if (!function_exists('mb_convert_encoding')) return false;
-        $xml = (string) @mb_convert_encoding(preg_replace('/^\xFF\xFE|^\xFE\xFF/', '', $xml), 'UTF-8', $from);
-        $xml = (string) preg_replace('/^(\s*<\?xml[^>]*?encoding\s*=\s*["\'])[\w.:-]+/i', '${1}utf-8', $xml);
-    }
-    // A DOCTYPE naming only an external DTD (old EPUB 2 / OEB) is harmless; internal subsets and ENTITY stay refused.
-    $xml = (string) preg_replace('/<!DOCTYPE\s[^>\[]*>/i', '', $xml);
-    if ($xml === '' || preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $xml)) {
-        return false;
-    }
-    $prev = libxml_use_internal_errors(true);
-    $doc = @simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
-    libxml_clear_errors();
-    libxml_use_internal_errors($prev);
-    return $doc;
-}
-
-/** Reads one zip entry without ever holding more than $maxBytes (the size in the zip header can lie). */
-function readZipBounded(ZipArchive $zip, $entry, int $maxBytes) {
-    $stream = is_int($entry)
-        ? (method_exists($zip, 'getStreamIndex') ? $zip->getStreamIndex($entry) : $zip->getStream((string) $zip->getNameIndex($entry)))
-        : $zip->getStream($entry);
-    if (!is_resource($stream)) return false;
-    $buf = '';
-    while (!feof($stream)) {
-        $chunk = fread($stream, 65536);
-        if ($chunk === false || strlen($buf) + strlen($chunk) > $maxBytes) { fclose($stream); return false; }
-        $buf .= $chunk;
-    }
-    fclose($stream);
-    return $buf;
-}
-
-function atomicWriteFile(string $destPath, string $content): bool {
-    $dir = dirname($destPath);
-    $tmp = @tempnam($dir, '.tmp_');
-    if ($tmp === false) {
-        return @file_put_contents($destPath, $content, LOCK_EX) !== false;
-    }
-    if (@file_put_contents($tmp, $content, LOCK_EX) === false) {
-        @unlink($tmp);
-        return false;
-    }
-    @chmod($tmp, 0644);
-    if (!@rename($tmp, $destPath)) {
-        @unlink($tmp);
-        return false;
-    }
-    return true;
 }
 
 function saveThumbnail(string $rawBytes, string $destPath): bool {
@@ -131,8 +43,7 @@ function saveThumbnail(string $rawBytes, string $destPath): bool {
     if (!in_array($type, $allowedTypes, true)) {
         return false;
     }
-    // Pixel flood: decoding takes about 5 bytes per pixel; 16 megapixels (80 MB) fits the usual 128 MB limit.
-    if ($w <= 0 || $h <= 0 || $w > 8000 || $h > 8000 || ($w * $h) > 16000000) {
+    if ($w <= 0 || $h <= 0 || $w > BIBI_MAX_IMAGE_SIDE || $h > BIBI_MAX_IMAGE_SIDE || ($w * $h) > BIBI_MAX_IMAGE_PIXELS) {
         return false;
     }
 
@@ -218,13 +129,7 @@ function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $ca
                 ? (function () use ($m, $fullCover, $readEntry) {
                     $dir = dirname($fullCover);
                     $inner = ($dir === '.' || $dir === '') ? rawurldecode($m[1]) : $dir . '/' . rawurldecode($m[1]);
-                    $parts = [];
-                    foreach (explode('/', $inner) as $seg) {
-                        if ($seg === '' || $seg === '.') continue;
-                        if ($seg === '..') { array_pop($parts); continue; }
-                        $parts[] = $seg;
-                    }
-                    return $readEntry(implode('/', $parts), basename($m[1]));
+                    return $readEntry(normalizeZipPath($inner), basename($m[1]));
                 })()
                 : false;
         }
@@ -246,7 +151,7 @@ function extractEpubInfoFromZip(string $epubPath, string $cacheDir, string $hash
     if ($zip->open($epubPath) !== true) return $info;
 
     $opfPath = null;
-    $containerXml = readZipBounded($zip, 'META-INF/container.xml', 512 * 1024);
+    $containerXml = readZipEntryBounded($zip, 'META-INF/container.xml', 512 * 1024);
     if (is_string($containerXml)) {
         $cx = safeLoadXml($containerXml);
         if ($cx) {
@@ -265,18 +170,18 @@ function extractEpubInfoFromZip(string $epubPath, string $cacheDir, string $hash
 
     if ($opfPath) {
         {
-            $opfXml = readZipBounded($zip, $opfPath, 5 * 1024 * 1024);
+            $opfXml = readZipEntryBounded($zip, $opfPath, 5 * 1024 * 1024);
             if (is_string($opfXml)) {
                 $opf = safeLoadXml($opfXml);
                 if ($opf) {
                     $readEntry = static function (string $fullCover, string $coverHref) use ($zip) {
-                        $raw = readZipBounded($zip, $fullCover, 20 * 1024 * 1024);
+                        $raw = readZipEntryBounded($zip, $fullCover, 20 * 1024 * 1024);
                         if (is_string($raw)) return $raw;
                         $limit = min($zip->numFiles, 5000);
                         for ($i = 0; $i < $limit; $i++) {
                             $n = $zip->getNameIndex($i);
                             if (is_string($n) && (strcasecmp($n, $fullCover) === 0 || strcasecmp(basename($n), basename($coverHref)) === 0)) {
-                                $raw = readZipBounded($zip, $i, 20 * 1024 * 1024);
+                                $raw = readZipEntryBounded($zip, $i, 20 * 1024 * 1024);
                                 if (is_string($raw)) return $raw;
                                 break;
                             }
@@ -334,17 +239,8 @@ function extractEpubInfoFromDir(string $bookDir, string $cacheDir, string $hash)
 }
 
 $dir = realpath(__DIR__ . '/../bibi-bookshelf');
-$cacheDir = __DIR__ . '/covers';
-if (!is_dir($cacheDir)) {
-    @mkdir($cacheDir, 0755, true);
-}
-if (is_dir($cacheDir) && !is_file($cacheDir . '/.htaccess')) {
-    @file_put_contents(
-        $cacheDir . '/.htaccess',
-        "Options -Indexes\n<Files \"*\">\n    <IfModule mod_authz_core.c>\n        Require all denied\n    </IfModule>\n    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Deny from all\n    </IfModule>\n</Files>\n<FilesMatch \"^[a-f0-9]{32}\\.jpg$\">\n    <IfModule mod_authz_core.c>\n        Require all granted\n    </IfModule>\n    <IfModule !mod_authz_core.c>\n        Order allow,deny\n        Allow from all\n    </IfModule>\n</FilesMatch>\n",
-        LOCK_EX
-    );
-}
+$cacheDir = bibiEnsureCoversDir();
+$overrides = bibiLoadOverrides();
 
 $books = [];
 $activeHashes = [];
@@ -389,10 +285,18 @@ if ($dir && is_dir($dir)) {
                 }
             }
 
+            $ov = (isset($overrides[$name]) && is_array($overrides[$name])) ? $overrides[$name] : null;
+            $title = ($ov && isset($ov['title']) && is_string($ov['title']) && trim($ov['title']) !== '')
+                ? trim($ov['title'])
+                : (string) ($info['title'] ?? $name);
+            $author = ($ov && isset($ov['author']) && is_string($ov['author']))
+                ? trim($ov['author'])
+                : (string) ($info['author'] ?? '');
+
             $books[] = [
                 'name' => $name,
-                'title' => (string) ($info['title'] ?? $name),
-                'author' => (string) ($info['author'] ?? ''),
+                'title' => $title,
+                'author' => $author,
                 'cover' => $info['cover'] ?? null,
                 'size' => $size,
                 'mtime' => $mtime,
@@ -428,5 +332,5 @@ echo json_encode([
     'books' => $books,
     'uploadEnabled' => $uploadEnabled,
     // Only when importing (?csrf=1): a plain visit to the library gets no session cookie.
-    'csrfToken' => ($uploadEnabled && isset($_GET['csrf'])) ? getCsrfToken($isHttps) : '',
+    'csrfToken' => ($uploadEnabled && isset($_GET['csrf'])) ? getCsrfToken() : '',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

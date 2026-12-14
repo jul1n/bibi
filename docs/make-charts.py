@@ -1,6 +1,6 @@
 """Draws the README charts (docs/images/*.svg) in French and English, light and dark.
 
-All figures are measurements taken on 2026-12-12; how each one was measured is written
+All figures are measurements taken on 2026-12-14 (speed benchmarks from 2026-12-12); how each one was measured is written
 under the charts and in the README. Run: python docs/make-charts.py
 """
 import os
@@ -20,12 +20,12 @@ T = {
         origin='Bibi d’origine (v1.2.0)', ours='jul1n/bibi aujourd’hui',
         k=[('186 → 0', 'failles connues', 'dépendances, dont 22 critiques'),
            ('14', 'bugs signalés sur le Bibi d’origine', 'corrigés ici, + 10 demandes réalisées'),
-           ('−58 %', 'de fichiers à mettre en ligne', '2,23 Mo → 0,93 Mo'),
-           ('467 → 9 Ko', 'pour le lecteur de fichiers .epub', 'réécrit, 52 fois plus petit')],
+           ('−68 %', 'de fichiers à mettre en ligne', '2,23 Mo → 0,71 Mo'),
+           ('467 → 10 Ko', 'pour le lecteur de fichiers .epub', 'réécrit, sans JSZip ni WASM')],
         size_title='Poids des fichiers (Ko, non compressés)',
-        size_rows=[('Dossier bibi complet', 2282, 950), ('Lecteur .epub (worker)', 467, 9),
-                   ('Cœur bibi.js', 215, 194), ('Ajouts : bibliothèque, notes, voix…', 0, 144)],
-        size_note='Mesuré sur la version officielle Bibi-v1.2.0.zip et sur __dist/bibi (build du 12/12/2026).',
+        size_rows=[('Dossier bibi complet', 2282, 727), ('Lecteur .epub (worker)', 467, 10),
+                   ('Cœur bibi.js', 215, 191), ('Ajouts : bibliothèque, notes, voix…', 0, 179)],
+        size_note='Mesuré sur la version officielle Bibi-v1.2.0.zip et sur __dist/bibi (build du 14/12/2026).',
         vuln_title='Failles connues dans les dépendances (npm audit)',
         sev=['faible', 'modérée', 'haute', 'critique'],
         vuln_note='Même commande sur le package-lock.json d’origine et sur l’actuel. Code livré aux lecteurs : 3 → 0.',
@@ -39,12 +39,12 @@ T = {
         origin='Original Bibi (v1.2.0)', ours='jul1n/bibi today',
         k=[('186 → 0', 'known flaws', 'in dependencies, 22 critical'),
            ('14', 'bugs reported on the original Bibi', 'fixed here, + 10 requests done'),
-           ('−58 %', 'fewer bytes to upload', '2.23 MB → 0.93 MB'),
-           ('467 → 9 KB', 'for the .epub file reader', 'rewritten, 52 times smaller')],
+           ('−68 %', 'fewer bytes to upload', '2.23 MB → 0.71 MB'),
+           ('467 → 10 KB', 'for the .epub file reader', 'rewritten, no JSZip or WASM')],
         size_title='File size (KB, uncompressed)',
-        size_rows=[('Whole bibi folder', 2282, 950), ('.epub reader (worker)', 467, 9),
-                   ('Core bibi.js', 215, 194), ('Additions: library, notes, voice…', 0, 144)],
-        size_note='Measured on the official Bibi-v1.2.0.zip and on __dist/bibi (build of 2026-12-12).',
+        size_rows=[('Whole bibi folder', 2282, 727), ('.epub reader (worker)', 467, 10),
+                   ('Core bibi.js', 215, 191), ('Additions: library, notes, voice…', 0, 179)],
+        size_note='Measured on the official Bibi-v1.2.0.zip and on __dist/bibi (build of 2026-12-14).',
         vuln_title='Known flaws in dependencies (npm audit)',
         sev=['low', 'moderate', 'high', 'critical'],
         vuln_note='Same command on the original package-lock.json and on the current one. Code shipped to readers: 3 → 0.',

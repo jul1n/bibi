@@ -1,4 +1,4 @@
-import JSZip from 'jszip/dist/jszip.min.js';
+import ZipReader from './bibi-zip-loader/zip-reader.js';
 
 Bibi.x({
 
@@ -26,55 +26,57 @@ Bibi.x({
 
     const load = (BookData) => new Promise((resolve, reject) => // resolve(ArrayBuffer)
         typeof BookData == 'string' ? fetch(BookData).then(Res => Res.ok ? Res.arrayBuffer() : Promise.reject()).then(resolve, () => reject(Bibi.ErrorMessages.NotFound)) :
-        BookData.size && BookData.type ? (() => { const FR = new FileReader(); FR.onerror = () => reject(Bibi.ErrorMessages.DataInvalid); FR.onload = () => resolve(FR.result); FR.readAsArrayBuffer(BookData); })() :
+        BookData && BookData.size && (BookData.type || BookData.name) ? (
+            typeof BookData.arrayBuffer == 'function'
+                ? BookData.arrayBuffer().then(resolve, () => reject(Bibi.ErrorMessages.DataInvalid))
+                : (() => { const FR = new FileReader(); FR.onerror = () => reject(Bibi.ErrorMessages.DataInvalid); FR.onload = () => resolve(FR.result); FR.readAsArrayBuffer(BookData); })()
+        ) :
         reject(Bibi.ErrorMessages.DataInvalid)
-    ).then(ArrayBuffer => JSZip.loadAsync(ArrayBuffer).catch(Err => Promise.reject(Bibi.ErrorMessages.DataInvalid)));
+    ).then(ArrayBuffer => {
+        try {
+            const bytes = new Uint8Array(ArrayBuffer);
+            const reader = ZipReader.fromBuffer(bytes);
+            return { bytes, reader };
+        } catch(Err) {
+            return Promise.reject(Bibi.ErrorMessages.DataInvalid);
+        }
+    });
 
-    const extract = (BookDataArchive) => new Promise((resolve, reject) => {
+    const extract = ({ bytes, reader }) => new Promise((resolve, reject) => {
         if(I.Catcher.Input) I.Catcher.style.opacity = 0;
-        const FilesToBeExtract = [];
-        for(let FileName in BookDataArchive.files) {
+        const EntriesToExtract = [];
+        for(const entry of reader.entries) {
+            const FileName = entry.name;
             if(
-                BookDataArchive.files[FileName].dir ||
+                FileName.endsWith('/') ||
                 /(^|\/)\./.test(FileName) ||
                 /\.(db|php|p[lm]|cgi|r[bu])(\/|$)/i.test(FileName) ||
-                /^mimetype$/i.test(FileName) ||
-                !BookDataArchive.files[FileName]._data.compressedContent
+                /^mimetype$/i.test(FileName)
             ) {
-                delete BookDataArchive.files[FileName];
                 continue;
             }
-            FilesToBeExtract.push(FileName);
+            EntriesToExtract.push(entry);
         }
-        if(!FilesToBeExtract.length) return reject(Bibi.ErrorMessages.DataInvalid);
+        if(!EntriesToExtract.length) return reject(Bibi.ErrorMessages.DataInvalid);
+        const FileNames = EntriesToExtract.map(e => e.name);
         let FolderName = '', FolderNameRE = undefined;
-        const PathsToBeChecked = [];
-        if(B.Type != 'Zine') PathsToBeChecked.push(B.Container.Source.Path); // EPUB or unknown.
-        if(B.Type != 'EPUB') PathsToBeChecked.push( B.ZineData.Source.Path); // Zine or unknown.
-        if(!PathsToBeChecked.filter(PathToBeChecked => FilesToBeExtract.includes(PathToBeChecked)).length) {
-            PathsToBeChecked.forEach(PathToBeChecked => {
-                if(!PathToBeChecked) return;
-                if(FolderName) return;
-                const RE = new RegExp('^(.+?\\/)' +  PathToBeChecked.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '$');
-                for(let l = FilesToBeExtract.length, i = 0; i < l; i++) {
-                    const FileName = FilesToBeExtract[i];
-                    if(RE.test(FileName)) {
-                        FolderName = FileName.replace(RE, '$1');
-                        FolderNameRE = new RegExp('^' + FolderName.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')); // "(", "[", "+"… in a folder name are plain characters
-                        break;
-                    }
+        const ContainerPath = B.Container.Source.Path;
+        if(!FileNames.includes(ContainerPath)) {
+            const RE = new RegExp('^(.+?\\/)' + ContainerPath.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '$');
+            for(let l = FileNames.length, i = 0; i < l; i++) {
+                const FileName = FileNames[i];
+                if(RE.test(FileName)) {
+                    FolderName = FileName.replace(RE, '$1');
+                    FolderNameRE = new RegExp('^' + FolderName.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&')); // "(", "[", "+"… in a folder name are plain characters
+                    break;
                 }
-            });
+            }
         }
-        let RootFileFound = false;
-             if(B.Type) RootFileFound = FilesToBeExtract.includes(FolderName + PathsToBeChecked[0]);
-        else if(FilesToBeExtract.includes(FolderName + B.Container.Source.Path)) B.Type = 'EPUB', RootFileFound = true;
-        else if(FilesToBeExtract.includes(FolderName +  B.ZineData.Source.Path)) B.Type = 'Zine', RootFileFound = true;
-        if(!RootFileFound) return reject(`${ B.Type ? (B.Type == 'EPUB' ? B.Container.Source.Path : B.ZineData.Source.Path).split('/').slice(-1)[0] : '' } Not Contained`);
+        if(!FileNames.includes(FolderName + ContainerPath)) return reject(`${ ContainerPath.split('/').slice(-1)[0] } Not Contained`);
+        B.Type = 'EPUB';
         const FileCount = { Particular: 0 };
         const FileTypesToBeCounted = {
             'Meta XML':   'xml|opf|ncx',
-            'Meta YAML':  'ya?ml',
             'HTML':       'html?|xht(ml?)?',
             'SMIL':       'smil?',
             'PLS':        'pls',
@@ -82,7 +84,7 @@ Bibi.x({
             'JavaScript': 'js',
             'JSON':       'json',
             'SVG':        'svg',
-            'Bitmap':     'gif|jpe?g|png',
+            'Bitmap':     'gif|jpe?g|png|webp',
             'Font':       'woff2?|otf|ttf',
             'Audio':      'aac|m4a|mp3|ogg',
             'Video':      'mp4|m4v|webm|ogv',
@@ -91,24 +93,21 @@ Bibi.x({
             'PlainText':  'txt'
         };
         O.log(`Extracting Book Data...`, '<g:>');
-        const Promises = [];
-        FilesToBeExtract.forEach(FileName => {
-            if(FolderNameRE) FileName = FileName.replace(FolderNameRE, '');
+        const Promises = EntriesToExtract.map(entry => {
+            const FileName = FolderNameRE ? entry.name.replace(FolderNameRE, '') : entry.name;
             const IsBin = O.isBin({ Path: FileName });
-            Promises.push(
-                BookDataArchive.file(FolderName + FileName).async(IsBin ? 'blob' : 'uint8array').then(FileContent => {
-                    B.Package.Manifest[FileName] = IsBin ?
-                        { Path: FileName, DataType: 'Blob', Content: FileContent } :
-                        { Path: FileName, DataType: 'Text', Content: O.decodeText(FileContent).trim() }; // UTF-16 / ISO-8859-1 aware
-                    for(const FileType in FileTypesToBeCounted) {
-                        if(new RegExp('\\.(' + FileTypesToBeCounted[FileType] + ')$', 'i').test(FileName)) {
-                            if(!FileCount[FileType]) FileCount[FileType] = 1; else FileCount[FileType]++;
-                            FileCount.Particular++;
-                            break;
-                        }
+            return reader.readEntryFromBuffer(bytes, entry).then(FileContent => {
+                B.Package.Manifest[FileName] = IsBin ?
+                    { Path: FileName, DataType: 'Blob', Content: new Blob([FileContent]) } :
+                    { Path: FileName, DataType: 'Text', Content: O.decodeText(FileContent).trim() }; // UTF-16 / ISO-8859-1 aware
+                for(const FileType in FileTypesToBeCounted) {
+                    if(new RegExp('\\.(' + FileTypesToBeCounted[FileType] + ')$', 'i').test(FileName)) {
+                        if(!FileCount[FileType]) FileCount[FileType] = 1; else FileCount[FileType]++;
+                        FileCount.Particular++;
+                        break;
                     }
-                })
-            );
+                }
+            });
         });
         Promise.all(Promises).then(() => {
             const Total = Promises.length;
@@ -122,10 +121,7 @@ Bibi.x({
             }
             O.log(`Extracted. (${ Total } File${ Total > 1 ? 's' : '' })`, '</g>');
             resolve();
-        });
+        }, () => reject(Bibi.ErrorMessages.DataInvalid));
     });
 
 });
-
-
-

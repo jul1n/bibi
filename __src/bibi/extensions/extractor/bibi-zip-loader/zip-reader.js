@@ -113,9 +113,38 @@ export default class ZipReader {
         return { offset: entry.localHeaderOffset, size: end - entry.localHeaderOffset - 1 };
     }
 
+    /** Opens a complete archive already in memory (used by at-once.js for local EPUBs). */
+    static fromBuffer(bytes) {
+        const tailStart = Math.max(0, bytes.byteLength - 65557);
+        const reader = new ZipReader(bytes.subarray(tailStart));
+        const { offset, size } = reader.cdRange;
+        if (offset + size > bytes.byteLength) throw new Error('ParseCDError: OutOfBounds');
+        reader.parseCD(bytes.subarray(offset, offset + size));
+        return reader;
+    }
+
+    /** Extracts one entry directly from a complete archive buffer in O(1). */
+    async readEntryFromBuffer(bytes, entry) {
+        if (entry.isEncrypted) throw new Error('encrypted.');
+        const pos = entry.localHeaderOffset;
+        if (pos + 30 > bytes.byteLength) throw new Error('LoadFileError: OutOfBounds');
+        const view = new DataView(bytes.buffer, bytes.byteOffset + pos, bytes.byteLength - pos);
+        if (view.getUint32(0, true) !== LFH_SIGNATURE) throw new Error('LoadFileError: UnmatchHeader');
+        const nameLength = view.getUint16(26, true);
+        const extraLength = view.getUint16(28, true);
+        const start = pos + 30 + nameLength + extraLength;
+        const end = start + entry.compressedSize;
+        if (end > bytes.byteLength) throw new Error('LoadFileError: OutOfBounds');
+        const raw = bytes.subarray(start, end);
+        if (entry.method === METHOD_STORED) return raw.slice();
+        if (entry.method === METHOD_DEFLATED) return inflateRaw(raw);
+        throw new Error('LoadFileError: UnsupportedCompressionMethod: ' + entry.method);
+    }
+
     /** @param {Uint8Array} data Bytes of the range given by getRange(). @returns {Promise<Uint8Array>} */
     async getData(name, data) {
         const entry = this.findEntry(name);
+        if (data.byteLength < 30) throw new Error('LoadFileError: OutOfBounds');
         const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
         if (view.getUint32(0, true) !== LFH_SIGNATURE) throw new Error('LoadFileError: UnmatchHeader');
         const flags = view.getUint16(6, true);
@@ -125,6 +154,8 @@ export default class ZipReader {
         let uncompressedSize = view.getUint32(22, true);
         const nameLength = view.getUint16(26, true);
         const extraLength = view.getUint16(28, true);
+        const start = 30 + nameLength + extraLength;
+        if (start > data.byteLength) throw new Error('LoadFileError: OutOfBounds');
         const isUtf8 = (flags & 0x0800) !== 0;
         const isEncrypted = (flags & 1) === 1;
         let localName;
@@ -133,8 +164,9 @@ export default class ZipReader {
         } catch (e) {
             throw new Error('LoadFileError: FileNameConversionError');
         }
-        if (flags & 0x0008) { // Sizes and CRC are in the data descriptor, at the end of the range.
+        if (flags & 0x0008) { // Sizes and CRC are in the data descriptor (12 B, or 16 B with optional signature), at the end of the range.
             const fd = data.byteLength - 12;
+            if (fd < start) throw new Error('LoadFileError: OutOfBounds');
             crc32 = view.getUint32(fd, true);
             compressedSize = view.getUint32(fd + 4, true);
             uncompressedSize = view.getUint32(fd + 8, true);
@@ -144,7 +176,7 @@ export default class ZipReader {
             throw new Error('LoadFileError: UnmatchHeader');
         }
         if (isEncrypted) throw new Error('encrypted.');
-        const start = 30 + nameLength + extraLength;
+        if (start + compressedSize > data.byteLength) throw new Error('LoadFileError: OutOfBounds');
         const raw = data.slice(start, start + compressedSize);
         if (method === METHOD_STORED) return raw;
         if (method === METHOD_DEFLATED) return inflateRaw(raw);

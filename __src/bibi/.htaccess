@@ -1,7 +1,7 @@
 Options -Indexes
 
 # Secrets, settings and editor or backup copies ("x.php~", "x.bak") that would be served as text.
-<FilesMatch "(?i)^(\.bibi-secret\.php.*|\.htaccess|\.user\.ini|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$">
+<FilesMatch "(?i)^(\.bibi-secret\.php.*|bibi-common\.php|\.htaccess|\.user\.ini|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

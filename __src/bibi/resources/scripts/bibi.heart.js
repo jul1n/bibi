@@ -102,8 +102,7 @@ Bibi.SettingTypes_PresetOnly = {
 Bibi.SettingTypes_UserOnly = {
     'boolean': [
         'debug',
-        'wait',
-        'zine'
+        'wait'
     ],
     'yes-no': [
     ],
@@ -309,19 +308,11 @@ Bibi.initialize = () => {
             window.addEventListener('message', M.receive, false);
         }
     }
-    if(sML.UA.Trident && !(sML.UA.Trident[0] >= 7)) { // Say Bye-bye
-        I.note(`Your Browser Is Not Compatible`, 99999999999, 'ErrorOccured');
-        throw I.Veil.byebye({
-            'en': `<span>Sorry....</span> <span>Your Browser Is</span> <span>Not Compatible.</span>`,
-            'ja': `<span>大変申し訳ありません。</span> <span>お使いのブラウザでは、</span><span>動作しません。</span>`
-        });
-    } else { // Say Welcome!
-        I.note(`<span class="non-visual">Welcome!</span>`);
-    }
+    I.note(`<span class="non-visual">Welcome!</span>`);
     { // Writing Mode, Font Size, Slider Size, Menu Height
         O.WritingModeProperty = (() => {
             const HTMLComputedStyle = getComputedStyle(O.HTML);
-            if(/^(vertical|horizontal)-/.test(HTMLComputedStyle[        'writing-mode']) || sML.UA.Trident) return         'writing-mode';
+            if(/^(vertical|horizontal)-/.test(HTMLComputedStyle[        'writing-mode'])) return         'writing-mode';
             if(/^(vertical|horizontal)-/.test(HTMLComputedStyle['-webkit-writing-mode'])                  ) return '-webkit-writing-mode';
             if(/^(vertical|horizontal)-/.test(HTMLComputedStyle[  '-epub-writing-mode'])                  ) return   '-epub-writing-mode';
             return undefined;
@@ -352,15 +343,12 @@ Bibi.loadExtensions = () => {
     return new Promise((resolve, reject) => {
         const AdditionalExtensions = [];
         if(!S['allow-scripts-in-content']) AdditionalExtensions.push('sanitizer.js');
-        let ReadyForExtraction = false, ReadyForBibiZine = false;
+        let ReadyForExtraction = false;
         if(S['book']) {
             if(O.isToBeExtractedIfNecessary(S['book'])) ReadyForExtraction = true;
-            if(S['zine'])                               ReadyForBibiZine   = true;
         } else {
-            if(S['accept-local-file'] || S['accept-blob-converted-data']) ReadyForExtraction = ReadyForBibiZine = true;
+            if(S['accept-local-file'] || S['accept-blob-converted-data']) ReadyForExtraction = true;
         }
-        // Bibi Zine support (extensions/zine.js) is not shipped in this build: requesting it would only 404.
-        //if(ReadyForBibiZine) AdditionalExtensions.unshift('zine.js');
         (ReadyForExtraction ? ((S['book'] && O.canInflateRaw()) ? O.tryRangeRequest().then(() => 'on-the-fly') : Promise.reject()).catch(() => 'at-once').then(_ => AdditionalExtensions.unshift('extractor/' + _ + '.js')) : Promise.resolve()).then(() => {
             if(AdditionalExtensions.length) AdditionalExtensions.forEach(AX => S['extensions'].unshift({ 'src': new URL('../../extensions/' + AX, Bibi.Script.src).href }));
             if(S['extensions'].length == 0) return reject();
@@ -387,7 +375,8 @@ Bibi.ready = () => new Promise(resolve => {
     O.HTML.classList.add('ready');
     O.ReadiedURL = location.href;
     E.add('bibi:readied', resolve);
-    setTimeout(() => E.dispatch('bibi:readied', Bibi.Status = Bibi.Readied = 'Readied'), (O.TouchOS && !O.Embedded) ? 1234 : 0);
+    // Start immediately on all devices; mobile viewport height changes after load are caught by I.ResizeObserver.
+    setTimeout(() => E.dispatch('bibi:readied', Bibi.Status = Bibi.Readied = 'Readied'), 0);
 }).then(() => {
     O.HTML.classList.remove('ready');
 });
@@ -687,15 +676,14 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
     const BookDataFormat =
         typeof BookInfo.Book     == 'string' ? 'URI' :
         typeof BookInfo.BookData == 'string' ? 'Base64' :
-        typeof BookInfo.BookData == 'object' && BookInfo.BookData.size && BookInfo.BookData.type ? (BookInfo.BookData.name ? 'File' : 'Blob') : '';
+        typeof BookInfo.BookData == 'object' && BookInfo.BookData.size && (BookInfo.BookData.type || BookInfo.BookData.name) ? (BookInfo.BookData.name ? 'File' : 'Blob') : '';
     if(!BookDataFormat) return reject_failedToOpenTheBook(Bibi.ErrorMessages.DataInvalid);
-    B.Type = !S['book'] ? '' : S['zine'] ? 'Zine' : 'EPUB';
-    if(B.Type != 'EPUB') B.ZineData = { Source: { Path: 'zine.yaml' } };
+    B.Type = 'EPUB';
     if(BookDataFormat == 'URI') {
         // Online
         if(O.Local) return reject(`Bibi can't open books via ${ D['book'] ? 'data-bibi-book' : 'URL' } on local mode`);
         B.Path = BookInfo.Book;
-        const RootSource = (B.Type == 'Zine' ? B.ZineData : B.Container).Source;
+        const RootSource = B.Container.Source;
         const InitErrors = [], initialize_as = (FileOrFolder) => ({
             Promised: (
                 FileOrFolder == 'folder' ? O.download(RootSource).then(() => (B.PathDelimiter = '/') && '') :
@@ -717,23 +705,22 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
     } else {
         let BookData = BookInfo.BookData;
         let FileOrData;
-        const MIMETypeREs = { EPUB: /^application\/epub\+zip$/, Zine: /^application\/(zip|x-zip(-compressed)?)$/ };
+        const EPUBMIMETypeRE = /^application\/epub\+zip$/;
         const MIMETypeErrorMessage = 'File of this type is unacceptable';
         if(BookDataFormat == 'File') {
-            // Local-Archived EPUB/Zine File
+            // Local-Archived EPUB File
             if(!S['accept-local-file'])                      return reject(`Local file is set to unacceptable`);
             if(!BookData.name)                               return reject(`File without a name is unacceptable`);
             if(!/\.[\w\d]+$/.test(BookData.name))            return reject(`Local file without extension is set to unacceptable`);
             if(!O.isToBeExtractedIfNecessary(BookData.name)) return reject(`File with this extension is set to unacceptable`);
-            if(BookData.type) {
-                if(/\.epub$/i.test(BookData.name) ? !MIMETypeREs['EPUB'].test(BookData.type) :
-                    /\.zip$/i.test(BookData.name) ? !MIMETypeREs['Zine'].test(BookData.type) : true) return reject(MIMETypeErrorMessage);
+            if(BookData.type && (!/\.epub$/i.test(BookData.name) || !EPUBMIMETypeRE.test(BookData.type))) {
+                return reject(MIMETypeErrorMessage);
             }
             FileOrData = 'file';
             B.Path = '[Local File] ' + BookData.name;
         } else {
             if(BookDataFormat == 'Base64') {
-                // Base64-Encoded EPUB/Zine Data
+                // Base64-Encoded EPUB Data
                 if(!S['accept-base64-encoded-data']) return reject(`Base64 encoded data is set to unacceptable`);
                 try {
                     const Bin = atob(BookData.replace(/^.*,/, ''));
@@ -746,27 +733,25 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
                 }
                 B.Path = '[Base64 Encoded Data]';
             } else {
-                // Blob of EPUB/Zine Data
+                // Blob of EPUB Data
                 if(!S['accept-blob-converted-data']) return reject(`Blob converted data is set to unacceptable`);
                 B.Path = '[Blob Converted Data]';
             }
-            if(!MIMETypeREs['EPUB'].test(BookData.type) && !MIMETypeREs['Zine'].test(BookData.type)) return reject(MIMETypeErrorMessage);
+            if(!EPUBMIMETypeRE.test(BookData.type)) return reject(MIMETypeErrorMessage);
             FileOrData = 'data';
         }
         O.loadZippedBookData(BookData).then(() => {
-            switch(B.Type) {
-                case 'EPUB': case 'Zine':
-                    B.ExtractionPolicy = 'at-once';
-                    return resolve(`${ B.Type } ${ FileOrData }`);
-                default:
-                    return reject_failedToOpenTheBook(Bibi.ErrorMessages.DataInvalid);
+            if(B.Type == 'EPUB') {
+                B.ExtractionPolicy = 'at-once';
+                return resolve(`${ B.Type } ${ FileOrData }`);
             }
+            return reject_failedToOpenTheBook(Bibi.ErrorMessages.DataInvalid);
         }).catch(reject_failedToOpenTheBook);
     }
 }).then(InitializedAs => {
     delete S['book-data'];
     delete S['book-data-mimetype'];
-    return (B.Type == 'Zine' ? X.Zine.loadZineData() : L.loadContainer().then(L.checkEncryption).then(L.loadPackage)).then(() => E.dispatch('bibi:initialized-book')).then(() => InitializedAs);
+    return L.loadContainer().then(L.checkEncryption).then(L.loadPackage).then(() => E.dispatch('bibi:initialized-book')).then(() => InitializedAs);
 });
 
 
@@ -1307,7 +1292,7 @@ L.loadItem = (Item, Opt = {}) => {
                 `</html>`
             ].join('\n');
             HTML = HTML.replace(/(<head(\s[^>]+)?>)/i, `$1\n<link rel="stylesheet" id="${ DefaultStyleID }" href="${ Bibi.BookStyleURL }" />` + (!B.ExtractionPolicy && !Item.Source.Preprocessed ? `\n<base href="${ O.fullPath(Item.Source.Path) }" />` : ''));
-            if(O.Local || sML.UA.LINE || sML.UA.Trident || sML.UA.EdgeHTML) { // Legacy Microsoft Browsers do not accept DataURLs for src of <iframe>. Also LINE in-app-browser is probably the same as it.
+            if(O.Local || sML.UA.LINE) { // Local mode / LINE in-app browser fallback
                 HTML = HTML.replace(/^<\?.+?\?>/, '').replace('</head>', `<script id="bibi-onload">window.addEventListener('load', function() { parent.R.Items[${ Item.Index }].onLoaded(); return false; });</script>\n</head>`);
                 Item.onLoaded = () => {
                     resolve();
@@ -1358,16 +1343,6 @@ L.postprocessItem = (Item) => {
     else if(            !Lang)                                                 Item.HTML.setAttribute('lang', XMLLang);
     sML.forEach(Item.Body.getElementsByTagName('link'))(Link => Item.Head.appendChild(Link));
     sML.appendCSSRule(Item.contentDocument, 'html', '-webkit-text-size-adjust: 100%;');
-    if(sML.UA.Trident) sML.forEach(Item.Body.getElementsByTagName('svg'))(SVG => {
-        const ChildImages = SVG.getElementsByTagName('image');
-        if(ChildImages.length == 1) {
-            const ChildImage = ChildImages[0];
-            if(ChildImage.getAttribute('width') && ChildImage.getAttribute('height')) {
-                SVG.setAttribute('width',  ChildImage.getAttribute('width'));
-                SVG.setAttribute('height', ChildImage.getAttribute('height'));
-            }
-        }
-    });
     L.coordinateLinkages(Item.Source.Path, Item.Body);
     const Lv1Eles = Item.contentDocument.querySelectorAll('body>*:not(script):not(style)');
     if(Lv1Eles && Lv1Eles.length == 1) {
@@ -1410,22 +1385,9 @@ L.patchItemStyles = (Item) => new Promise(resolve => { // only for reflowable.
             const Versions = B.Package.Metadata['ebpaj:guide-version'].split('.');
             if(Versions[0] * 1 == 1 && Versions[1] * 1 == 1 && Versions[2] * 1 <=3) Item.Body.style.textUnderlinePosition = 'under left';
         }
-        if(sML.UA.Trident) {
-            //if(B.ExtractionPolicy == 'at-once') return false;
-            const IsCJK = /^(zho?|chi|kor?|ja|jpn)$/.test(B.Language);
-            O.editCSSRules(Item.contentDocument, CSSRule => {
-                if(/(-(epub|webkit)-)?column-count: 1; /                                    .test(CSSRule.cssText)) CSSRule.style.columnCount = CSSRule.style.msColumnCount = 'auto';
-                if(/(-(epub|webkit)-)?writing-mode: vertical-rl; /                          .test(CSSRule.cssText)) CSSRule.style.writingMode = 'tb-rl';
-                if(/(-(epub|webkit)-)?writing-mode: vertical-lr; /                          .test(CSSRule.cssText)) CSSRule.style.writingMode = 'tb-lr';
-                if(/(-(epub|webkit)-)?writing-mode: horizontal-tb; /                        .test(CSSRule.cssText)) CSSRule.style.writingMode = 'lr-tb';
-                if(/(-(epub|webkit)-)?(text-combine-upright|text-combine-horizontal): all; /.test(CSSRule.cssText)) CSSRule.style.msTextCombineHorizontal = 'all';
-                if(IsCJK && / text-align: justify; /                                        .test(CSSRule.cssText)) CSSRule.style.textJustify = 'inter-ideograph';
-            });
-        } else {
-            O.editCSSRules(Item.contentDocument, CSSRule => {
-                if(/(-(epub|webkit)-)?column-count: 1; /.test(CSSRule.cssText)) CSSRule.style.columnCount = CSSRule.style.webkitColumnCount = 'auto';
-            });
-        }
+        O.editCSSRules(Item.contentDocument, CSSRule => {
+            if(/(-(epub|webkit)-)?column-count: 1; /.test(CSSRule.cssText)) CSSRule.style.columnCount = CSSRule.style.webkitColumnCount = 'auto';
+        });
     }
     const ItemHTMLComputedStyle = getComputedStyle(Item.HTML);
     const ItemBodyComputedStyle = getComputedStyle(Item.Body);
@@ -1635,11 +1597,10 @@ R.renderReflowableItem = (Item) => {
         Item.Neck.innerHTML = '';
         delete Item.Neck;
     }
-    const ReverseItemPaginationDirectionIfNecessary = (sML.UA.Trident || sML.UA.EdgeHTML) ? false : true;
     if(Item.Columned) {
         sML.style(Item.HTML, { 'column-fill': '', 'column-width': '', 'column-gap': '', 'column-rule': '' });
         Item.HTML.classList.remove('bibi-columned');
-        if(ReverseItemPaginationDirectionIfNecessary && Item.ReversedColumned) {
+        if(Item.ReversedColumned) {
             Item.HTML.style.direction = '';
             sML.forEach(Item.contentDocument.querySelectorAll('body > *'))(Ele => Ele.style.direction = '');
         }
@@ -1695,7 +1656,7 @@ R.renderReflowableItem = (Item) => {
                 'column-gap': 0,
                 'column-rule': ''
             });
-            const HowManyPages = Math.ceil((sML.UA.Trident ? Item.Body.clientHeight : Item.HTML.scrollHeight) / PageCB);
+            const HowManyPages = Math.ceil(Item.HTML.scrollHeight / PageCB);
             sML.style(Item.HTML, { 'width': '', 'height': '', 'column-fill': '', 'column-width': '', 'column-gap': '', 'column-rule': '' });
             Item.HTML.classList.remove('bibi-columned');
             Item.HTML.classList.add('bibi-with-gutters');
@@ -1733,27 +1694,23 @@ R.renderReflowableItem = (Item) => {
             });
             R.Columned = true;
             Item.Columned = true, Item.ColumnBreadth = PageCB, Item.ColumnLength = PageCL;
-            if(ReverseItemPaginationDirectionIfNecessary) {
-                let ToBeReversedColumnAxis = false;
-                switch(Item.WritingMode) {
-                    case 'lr-tb': case 'tb-lr': if(S['page-progression-direction'] != 'ltr') ToBeReversedColumnAxis = true; break;
-                    case 'rl-tb': case 'tb-rl': if(S['page-progression-direction'] != 'rtl') ToBeReversedColumnAxis = true; break;
-                }
-                if(ToBeReversedColumnAxis) {
-                    Item.ReversedColumned = true;
-                    sML.forEach(Item.contentDocument.querySelectorAll('body > *'))(Ele => Ele.style.direction = getComputedStyle(Ele).direction);
-                    Item.HTML.style.direction = S['page-progression-direction'];
-                    //if(sML.UA.Chromium) Item.HTML.style.transform = 'translateX(' + (Item.HTML['scroll'+ C.L_SIZE_L] - Item.HTML['offset'+ C.L_SIZE_L]) * (S['page-progression-direction'] == 'rtl' ? 1 : -1) + 'px)';
-                }
+            let ToBeReversedColumnAxis = false;
+            switch(Item.WritingMode) {
+                case 'lr-tb': case 'tb-lr': if(S['page-progression-direction'] != 'ltr') ToBeReversedColumnAxis = true; break;
+                case 'rl-tb': case 'tb-rl': if(S['page-progression-direction'] != 'rtl') ToBeReversedColumnAxis = true; break;
+            }
+            if(ToBeReversedColumnAxis) {
+                Item.ReversedColumned = true;
+                sML.forEach(Item.contentDocument.querySelectorAll('body > *'))(Ele => Ele.style.direction = getComputedStyle(Ele).direction);
+                Item.HTML.style.direction = S['page-progression-direction'];
             }
             break;
     }
     sML.deleteCSSRule(Item.contentDocument, WordWrappingStyleSheetIndex); ////
-    let ItemL = sML.UA.Trident ? Item.Body['client' + C.L_SIZE_L] : Item.HTML['scroll' + C.L_SIZE_L];
+    let ItemL = Item.HTML['scroll' + C.L_SIZE_L];
     const HowManyPages = Math.ceil((ItemL + PageGap) / (PageCL + PageGap));
     ItemL = (PageCL + PageGap) * HowManyPages - PageGap;
     Item.style[C.L_SIZE_l] = Item.HTML.style[C.L_SIZE_l] = ItemL + 'px';
-    if(sML.UA.Trident) Item.HTML.style[C.L_SIZE_l] = '100%';
     let ItemBoxB = PageCB + ItemPaddingSE;
     let ItemBoxL = ItemL  + ItemPaddingBA;// + ((S.RVM == 'paged' && Item.Spreaded && HowManyPages % 2) ? (PageGap + PageCL) : 0);
     Item.Box.style[C.L_SIZE_b] = ItemBoxB + 'px';
@@ -2761,10 +2718,31 @@ I.ResizeObserver = { create: () => {
                     //I.ScrollObserver.onScroll();
                     ResizeObserver.Resizing = false;
                 });
-            }, sML.UA.Trident ? 1200 : O.TouchOS ? 600 : 300);
+            }, O.TouchOS ? 600 : 300);
         },
         observe: () => {
             window.addEventListener(E['resize'], ResizeObserver.onResize);
+            // Mobile browsers (especially iOS Safari / in-app browsers) can still be animating their
+            // address bar right after opening, changing window.innerHeight without firing orientationchange.
+            // Watch height for 1.6 s and relayout ONLY if it actually shifted (0 cost when already stable).
+            if(O.TouchOS && !O.Embedded) {
+                let settledHeight = window.innerHeight;
+                const checkMobileHeight = () => {
+                    const h = window.innerHeight;
+                    if(Math.abs(h - settledHeight) >= 8) {
+                        settledHeight = h;
+                        ResizeObserver.onResize({ type: 'bibi-mobile-settle' });
+                    }
+                };
+                window.addEventListener('resize', checkMobileHeight);
+                if(window.visualViewport) window.visualViewport.addEventListener('resize', checkMobileHeight);
+                const settleTimer = setTimeout(checkMobileHeight, 900);
+                setTimeout(() => {
+                    clearTimeout(settleTimer);
+                    window.removeEventListener('resize', checkMobileHeight);
+                    if(window.visualViewport) window.visualViewport.removeEventListener('resize', checkMobileHeight);
+                }, 1600);
+            }
         }
     };
     E.bind('bibi:opened', ResizeObserver.observe);
@@ -3849,7 +3827,7 @@ I.FontSizeChanger = { create: () => {
             Default: getComputedStyle(Item.HTML).fontSize.replace(/[^\d]*$/, '') * 1
         };
         Item.FontSize.Base = Item.FontSize.Default;
-        if(Item.Source.Preprocessed && (sML.UA.Chrome || sML.UA.Trident)) {
+        if(Item.Source.Preprocessed && sML.UA.Chrome) {
             sML.forEach(Item.HTML.querySelectorAll('body, body *'))(Ele => Ele.style.fontSize = parseInt(getComputedStyle(Ele).fontSize) / Item.FontSize.Base + 'rem');
         } else {
             O.editCSSRules(Item.contentDocument, CSSRule => {
@@ -5153,14 +5131,13 @@ Bibi.at1st.List.unshift(() => {
         switch(_P) {
             case 'log': if(!_V) _V = '1'; break;
             case 'book': if(!_V) return Q; break;
-            case 'zine': case 'wait': case 'debug': if(!_V) _V = 'true'; break;
+            case 'wait': case 'debug': if(!_V) _V = 'true'; break;
             default: [_P, _V] = U.translateData([_P, _V]);
         }
         Q[_P] = _V;
         return Q;
     }, {});
     Object.assign(U, Bibi.applyFilteredSettingsTo(Q, Q, [Bibi.SettingTypes, Bibi.SettingTypes_UserOnly]));
-    if(!U['book']) delete U['zine'];
     if(U['debug']) Bibi.Debug = true, U['log'] = 9;
 });
 
@@ -5302,8 +5279,6 @@ S.initialize = () => {
         if(!S['use-' + _]     ) S['max-' + _] = 0;
     });
     if(!S['use-menubar']) S['use-full-height'] = true;
-    // --------
-    if(sML.UA.Trident || sML.UA.EdgeHTML) S['pagination-method'] = 'auto';
     // --------
     if(!S['reader-view-mode']) S['reader-view-mode'] = 'paged';
     if(O.Biscuits) E.bind('bibi:initialized-book', () => {
@@ -5474,9 +5449,7 @@ O.log = (Log, A2, A3) => { let Obj = '', Tag = '';
         O.log.Depth = 1;
         O.log.NStyle = 'font: normal normal 10px/1 Menlo, Consolas, monospace;';
         O.log.BStyle = 'font: normal bold   10px/1 Menlo, Consolas, monospace;';
-        O.log.distill = (sML.UA.Trident || sML.UA.EdgeHTML) ?
-            (Logs, Styles) => [Logs.join(' ').replace(/%c/g, '')]               : // Ignore Styles
-            (Logs, Styles) => [Logs.join(' ')                   ].concat(Styles);
+        O.log.distill = (Logs, Styles) => [Logs.join(' ')].concat(Styles);
         O.log.log = (Method, Logs, Styles, Obj) => {
             const Args = O.log.distill(Logs, Styles);
             if(Obj) Args.push(Obj);
@@ -5814,17 +5787,6 @@ O.preprocess = (Source) => {
                     RRs.push([/text-combine-horizontal\s*:\s*([^;\}]+)\s*([;\}])/gm, 'text-combine-upright: $1$2']);
                     RRs.push([/text-combine\s*:\s*horizontal\s*([;\}])/gm, 'text-combine-upright: all$1']);
                     return this;
-                }
-                if(sML.UA.EdgeHTML) {
-                    RRs.push([/text-combine-(upright|horizontal)\s*:\s*([^;\}\s]+)\s*([;\}])/gm, 'text-combine-horizontal: $2; text-combine-upright: $2$3']);
-                    RRs.push([/text-combine\s*:\s*horizontal\s*([;\}])/gm, 'text-combine-horizontal: all; text-combine-upright: all$1']);
-                }
-                if(sML.UA.Trident) {
-                    RRs.push([/writing-mode\s*:\s*vertical-rl\s*([;\}])/gm,   'writing-mode: tb-rl$1']);
-                    RRs.push([/writing-mode\s*:\s*vertical-lr\s*([;\}])/gm,   'writing-mode: tb-lr$1']);
-                    RRs.push([/writing-mode\s*:\s*horizontal-tb\s*([;\}])/gm, 'writing-mode: lr-tb$1']);
-                    RRs.push([/text-combine-(upright|horizontal)\s*:\s*([^;\}\s]+)\s*([;\}])/gm, '-ms-text-combine-horizontal: $2$3']);
-                    RRs.push([/text-combine\s*:\s*horizontal\s*([;\}])/gm, '-ms-text-combine-horizontal: all$1']);
                 }
                 if(/^(zho?|chi|kor?|ja|jpn)$/.test(B.Language)) {
                     RRs.push([/text-align\s*:\s*justify\s*([;\}])/gm, 'text-align: justify; text-justify: inter-ideograph$1']);

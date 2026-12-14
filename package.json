@@ -20,38 +20,22 @@
   "bugs": "https://github.com/jul1n/bibi/issues",
   "readmeFilename": "README.md",
   "scripts": {
-    "develop": "gulp reset && webpack --progress --mode development",
-    "develop+watch": "gulp reset && webpack --progress --mode development --watch",
-    "build": "gulp reset && webpack --progress --mode production",
-    "build+watch": "gulp reset && webpack --progress --mode production --watch",
-    "make:dress-template": "gulp make:dress-template",
-    "serve": "browser-sync start --config bs-config.js",
+    "develop": "node build/build.mjs --dev",
+    "develop+watch": "node build/build.mjs --dev --watch",
+    "build": "node build/build.mjs",
+    "build+watch": "node build/build.mjs --watch",
+    "make:dress-template": "node build/build.mjs --make-dress-template",
+    "serve": "node build/build.mjs --dev --serve",
+    "test": "python tests/verify.py",
     "start": "npm run develop+watch"
   },
   "devDependencies": {
-    "browser-sync": "^3.0.4",
-    "browser-sync-webpack-plugin": "^2.4.0",
-    "copy-webpack-plugin": "^14.0.0",
-    "css-loader": "^7.1.5",
-    "cssnano": "^10.1.0",
-    "gulp": "^5.0.1",
-    "gulp-zip": "^6.1.0",
-    "mini-css-extract-plugin": "^2.10.2",
-    "postcss": "^8.5.34",
-    "postcss-loader": "^8.2.2",
-    "postcss-preset-env": "^11.6.3",
-    "sass": "^1.109.0",
-    "sass-loader": "^17.1.1",
-    "style-loader": "^4.0.0",
-    "terser-webpack-plugin": "^5.6.1",
-    "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.3",
-    "webpack-remove-empty-scripts": "^1.1.1"
+    "esbuild": "^0.28.2",
+    "material-icons": "^1.13.14",
+    "sass": "^1.109.0"
   },
   "dependencies": {
     "dompurify": "^3.5.1",
-    "jszip": "^3.10.2",
-    "material-icons": "^1.13.14",
     "sml.js": "^3.0.0"
   },
   "engines": {
@@ -61,8 +45,5 @@
     "last 2 versions",
     "not dead",
     "not IE 11"
-  ],
-  "overrides": {
-    "ws": "^8.23.1"
-  }
+  ]
 }

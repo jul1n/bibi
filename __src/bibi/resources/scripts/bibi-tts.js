@@ -17,18 +17,18 @@
 
   // ---- UI strings (kept here so they load with the module) ------------------------------------
   var L = {
-    fr: { title: 'Lecture à voix haute', play: 'Lire', pause: 'Pause', prev: 'Phrase précédente', next: 'Phrase suivante', nextVoice: 'Voix suivante', voice: 'Voix', speed: 'Vitesse', close: 'Fermer', noVoice: 'Aucune voix disponible pour la langue de ce livre sur cet appareil.', end: 'Fin du livre.', help: "Autres voix ?", helpTitle: "Les voix ne vous conviennent pas ?", helpBody: "Bibi utilise les voix installées sur le téléphone.\n\nOption 1 – Réglages d’Android\nParamètres → Système → Langues → Voix → Sortie de la synthèse vocale → ⚙ → Installer les données vocales → votre langue, puis choisissez une voix (Voix I, II, III…). Sur Samsung : Paramètres → Gestion globale → Synthèse vocale.\nFermez ensuite complètement le navigateur et rouvrez le livre.\n\nOption 2 – La lecture d’Edge\nOuvrez ce livre dans Microsoft Edge, puis menu ⋯ → « Lire à voix haute ». Edge utilise ses voix naturelles, mais sans le surlignage ni les pages qui tournent de Bibi. Si Edge ne lit pas le livre, revenez à l’option 1.", move: "Déplacer le lecteur", minimize: "Réduire", fullscreen: "Plein écran", restore: "Restaurer le lecteur" },
-    en: { title: 'Read aloud', play: 'Play', pause: 'Pause', prev: 'Previous sentence', next: 'Next sentence', nextVoice: 'Next voice', voice: 'Voice', speed: 'Speed', close: 'Close', noVoice: 'No voice available for this book’s language on this device.', end: 'End of the book.', help: "Other voices?", helpTitle: "Not happy with the voices?", helpBody: "Bibi uses the voices installed on your phone.\n\nOption 1 – Android settings\nSettings → System → Languages → Voice → Text-to-speech output → ⚙ → Install voice data → your language, then pick a voice (Voice I, II, III…). On Samsung: Settings → General management → Text-to-speech.\nThen fully close the browser and reopen the book.\n\nOption 2 – Edge’s Read aloud\nOpen this book in Microsoft Edge, then menu ⋯ → “Read aloud”. Edge uses its natural voices, without Bibi’s highlighting and page turning. If Edge does not read the book, go back to option 1.", move: "Move the player", minimize: "Minimize", fullscreen: "Full screen", restore: "Restore the player" },
-    zh: { title: '朗读', play: '播放', pause: '暂停', prev: '上一句', next: '下一句', nextVoice: '下一个声音', voice: '声音', speed: '语速', close: '关闭', noVoice: '此设备上没有适用于本书语言的声音。', end: '全书完。', help: "其他声音？", helpTitle: "对声音不满意？", helpBody: "Bibi 使用手机上已安装的声音。\n\n方案一：Android 设置\n设置 → 系统 → 语言 → 语音 → 文字转语音输出 → ⚙ → 安装语音数据 → 选择您的语言，然后选择一个声音。三星手机：设置 → 常规管理 → 文字转语音。\n然后完全关闭浏览器并重新打开本书。\n\n方案二：Edge 的大声朗读\n在 Microsoft Edge 中打开本书，然后点菜单 ⋯ →“大声朗读”。Edge 使用其自然声音，但没有 Bibi 的高亮和自动翻页。如果 Edge 无法朗读本书，请使用方案一。", move: "移动播放器", minimize: "最小化", fullscreen: "全屏", restore: "还原播放器" },
-    es: { title: 'Leer en voz alta', play: 'Leer', pause: 'Pausa', prev: 'Frase anterior', next: 'Frase siguiente', nextVoice: 'Voz siguiente', voice: 'Voz', speed: 'Velocidad', close: 'Cerrar', noVoice: 'No hay ninguna voz para el idioma de este libro en este dispositivo.', end: 'Fin del libro.', help: "¿Otras voces?", helpTitle: "¿No te convencen las voces?", helpBody: "Bibi usa las voces instaladas en el teléfono.\n\nOpción 1 – Ajustes de Android\nAjustes → Sistema → Idiomas → Voz → Salida de texto a voz → ⚙ → Instalar datos de voz → tu idioma, y elige una voz (Voz I, II, III…). En Samsung: Ajustes → Administración general → Texto a voz.\nLuego cierra del todo el navegador y vuelve a abrir el libro.\n\nOpción 2 – La lectura de Edge\nAbre este libro en Microsoft Edge y luego menú ⋯ → «Leer en voz alta». Edge usa sus voces naturales, pero sin el resaltado ni el paso de página de Bibi. Si Edge no lee el libro, vuelve a la opción 1.", move: "Mover el reproductor", minimize: "Minimizar", fullscreen: "Pantalla completa", restore: "Restaurar el reproductor" },
-    hi: { title: 'ज़ोर से पढ़ें', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला वाक्य', next: 'अगला वाक्य', nextVoice: 'अगली आवाज़', voice: 'आवाज़', speed: 'गति', close: 'बंद करें', noVoice: 'इस डिवाइस पर इस किताब की भाषा के लिए कोई आवाज़ नहीं है।', end: 'किताब समाप्त।', help: "और आवाज़ें?", helpTitle: "आवाज़ें पसंद नहीं आईं?", helpBody: "Bibi फ़ोन में इंस्टॉल आवाज़ों का उपयोग करता है।\n\nविकल्प 1 – Android सेटिंग\nसेटिंग → सिस्टम → भाषाएँ → आवाज़ → टेक्स्ट-टू-स्पीच आउटपुट → ⚙ → आवाज़ डेटा इंस्टॉल करें → अपनी भाषा चुनें, फिर एक आवाज़ चुनें। Samsung पर: सेटिंग → सामान्य प्रबंधन → टेक्स्ट-टू-स्पीच।\nफिर ब्राउज़र पूरी तरह बंद करके किताब दोबारा खोलें।\n\nविकल्प 2 – Edge का ज़ोर से पढ़ें\nयह किताब Microsoft Edge में खोलें, फिर मेन्यू ⋯ → “ज़ोर से पढ़ें”। Edge अपनी प्राकृतिक आवाज़ें इस्तेमाल करता है, पर Bibi की हाइलाइट और पेज पलटने की सुविधा के बिना। अगर Edge किताब न पढ़े, तो विकल्प 1 अपनाएँ।", move: "प्लेयर खिसकाएँ", minimize: "छोटा करें", fullscreen: "पूर्ण स्क्रीन", restore: "प्लेयर वापस लाएँ" },
-    ar: { title: 'القراءة بصوت عالٍ', play: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'الجملة السابقة', next: 'الجملة التالية', nextVoice: 'الصوت التالي', voice: 'الصوت', speed: 'السرعة', close: 'إغلاق', noVoice: 'لا يوجد صوت للغة هذا الكتاب على هذا الجهاز.', end: 'نهاية الكتاب.', help: "أصوات أخرى؟", helpTitle: "الأصوات لا تناسبك؟", helpBody: "يستخدم Bibi الأصوات المثبّتة على الهاتف.\n\nالخيار 1 – إعدادات Android\nالإعدادات ← النظام ← اللغات ← الصوت ← إخراج تحويل النص إلى كلام ← ⚙ ← تثبيت البيانات الصوتية ← لغتك، ثم اختر صوتًا. على Samsung: الإعدادات ← الإدارة العامة ← تحويل النص إلى كلام.\nثم أغلق المتصفح تمامًا وأعد فتح الكتاب.\n\nالخيار 2 – القراءة في Edge\nافتح هذا الكتاب في Microsoft Edge، ثم القائمة ⋯ ← «القراءة بصوت عالٍ». يستخدم Edge أصواته الطبيعية، لكن دون تظليل Bibi وتقليب الصفحات. إن لم يقرأ Edge الكتاب، فارجع إلى الخيار 1.", move: "تحريك المشغّل", minimize: "تصغير", fullscreen: "ملء الشاشة", restore: "استعادة المشغّل" },
-    pt: { title: 'Ler em voz alta', play: 'Ler', pause: 'Pausa', prev: 'Frase anterior', next: 'Próxima frase', nextVoice: 'Próxima voz', voice: 'Voz', speed: 'Velocidade', close: 'Fechar', noVoice: 'Nenhuma voz disponível para o idioma deste livro neste aparelho.', end: 'Fim do livro.', help: "Outras vozes?", helpTitle: "Não gostou das vozes?", helpBody: "O Bibi usa as vozes instaladas no telefone.\n\nOpção 1 – Configurações do Android\nConfigurações → Sistema → Idiomas → Voz → Saída de conversão de texto em voz → ⚙ → Instalar dados de voz → seu idioma, e escolha uma voz (Voz I, II, III…). No Samsung: Configurações → Gerenciamento geral → Conversão de texto em voz.\nDepois feche totalmente o navegador e reabra o livro.\n\nOpção 2 – A leitura do Edge\nAbra este livro no Microsoft Edge e depois menu ⋯ → “Ler em voz alta”. O Edge usa suas vozes naturais, mas sem o destaque e a virada de página do Bibi. Se o Edge não ler o livro, volte à opção 1.", move: "Mover o leitor", minimize: "Minimizar", fullscreen: "Tela cheia", restore: "Restaurar o leitor" },
-    ru: { title: 'Чтение вслух', play: 'Читать', pause: 'Пауза', prev: 'Предыдущая фраза', next: 'Следующая фраза', nextVoice: 'Следующий голос', voice: 'Голос', speed: 'Скорость', close: 'Закрыть', noVoice: 'На этом устройстве нет голоса для языка этой книги.', end: 'Конец книги.', help: "Другие голоса?", helpTitle: "Голоса не подходят?", helpBody: "Bibi использует голоса, установленные на телефоне.\n\nВариант 1 – настройки Android\nНастройки → Система → Языки → Голос → Синтез речи → ⚙ → Установить голосовые данные → ваш язык, затем выберите голос. На Samsung: Настройки → Общие настройки → Синтез речи.\nЗатем полностью закройте браузер и снова откройте книгу.\n\nВариант 2 – чтение вслух в Edge\nОткройте книгу в Microsoft Edge, затем меню ⋯ → «Читать вслух». Edge использует свои естественные голоса, но без подсветки и перелистывания Bibi. Если Edge не читает книгу, вернитесь к варианту 1.", move: "Переместить плеер", minimize: "Свернуть", fullscreen: "Во весь экран", restore: "Восстановить плеер" },
-    ja: { title: '読み上げ', play: '再生', pause: '一時停止', prev: '前の文', next: '次の文', nextVoice: '次の音声', voice: '音声', speed: '速度', close: '閉じる', noVoice: 'この端末には、この本の言語の音声がありません。', end: '本の終わりです。', help: "ほかの音声？", helpTitle: "音声が気に入りませんか？", helpBody: "Bibi はスマートフォンにインストールされた音声を使います。\n\n方法1 – Android の設定\n設定 → システム → 言語 → 音声 → テキスト読み上げの出力 → ⚙ → 音声データのインストール → 言語を選び、音声を選択します。Samsung の場合：設定 → 一般管理 → テキスト読み上げ。\nその後、ブラウザを完全に閉じて本を開き直してください。\n\n方法2 – Edge の音声読み上げ\nこの本を Microsoft Edge で開き、メニュー ⋯ →「音声で読み上げる」を選びます。Edge の自然な音声が使えますが、Bibi のハイライトやページめくりはありません。Edge で読み上げられない場合は方法1を使ってください。", move: "プレーヤーを移動", minimize: "最小化", fullscreen: "全画面", restore: "プレーヤーを元に戻す" },
-    de: { title: 'Vorlesen', play: 'Abspielen', pause: 'Pause', prev: 'Vorheriger Satz', next: 'Nächster Satz', nextVoice: 'Nächste Stimme', voice: 'Stimme', speed: 'Tempo', close: 'Schließen', noVoice: 'Auf diesem Gerät gibt es keine Stimme für die Sprache dieses Buchs.', end: 'Ende des Buchs.', help: "Andere Stimmen?", helpTitle: "Gefallen dir die Stimmen nicht?", helpBody: "Bibi nutzt die auf dem Telefon installierten Stimmen.\n\nOption 1 – Android-Einstellungen\nEinstellungen → System → Sprachen → Stimme → Sprachausgabe → ⚙ → Sprachdaten installieren → deine Sprache, dann eine Stimme wählen (Stimme I, II, III…). Bei Samsung: Einstellungen → Allgemeine Verwaltung → Text-zu-Sprache.\nSchließe danach den Browser ganz und öffne das Buch erneut.\n\nOption 2 – Vorlesen in Edge\nÖffne dieses Buch in Microsoft Edge, dann Menü ⋯ → „Laut vorlesen“. Edge nutzt seine natürlichen Stimmen, aber ohne Bibis Hervorhebung und Umblättern. Liest Edge das Buch nicht, nimm Option 1.", move: "Player verschieben", minimize: "Minimieren", fullscreen: "Vollbild", restore: "Player wiederherstellen" },
-    ko: { title: '소리 내어 읽기', play: '재생', pause: '일시 정지', prev: '이전 문장', next: '다음 문장', nextVoice: '다음 음성', voice: '음성', speed: '속도', close: '닫기', noVoice: '이 기기에는 이 책의 언어에 맞는 음성이 없습니다.', end: '책의 끝입니다.', help: "다른 음성?", helpTitle: "음성이 마음에 들지 않나요?", helpBody: "Bibi는 휴대폰에 설치된 음성을 사용합니다.\n\n방법 1 – Android 설정\n설정 → 시스템 → 언어 → 음성 → 텍스트 음성 변환 출력 → ⚙ → 음성 데이터 설치 → 언어를 고른 뒤 음성을 선택하세요. 삼성: 설정 → 일반 → 텍스트 음성 변환.\n그다음 브라우저를 완전히 닫고 책을 다시 여세요.\n\n방법 2 – Edge의 소리 내어 읽기\n이 책을 Microsoft Edge에서 열고 메뉴 ⋯ → '소리 내어 읽기'를 누르세요. Edge의 자연스러운 음성을 쓰지만 Bibi의 강조 표시와 페이지 넘김은 없습니다. Edge가 책을 읽지 못하면 방법 1을 쓰세요.", move: "플레이어 이동", minimize: "최소화", fullscreen: "전체 화면", restore: "플레이어 복원" },
-    it: { title: 'Lettura ad alta voce', play: 'Leggi', pause: 'Pausa', prev: 'Frase precedente', next: 'Frase successiva', nextVoice: 'Voce successiva', voice: 'Voce', speed: 'Velocità', close: 'Chiudi', noVoice: 'Nessuna voce disponibile per la lingua di questo libro su questo dispositivo.', end: 'Fine del libro.', help: "Altre voci?", helpTitle: "Le voci non ti convincono?", helpBody: "Bibi usa le voci installate sul telefono.\n\nOpzione 1 – Impostazioni di Android\nImpostazioni → Sistema → Lingue → Voce → Output sintesi vocale → ⚙ → Installa dati vocali → la tua lingua, poi scegli una voce (Voce I, II, III…). Su Samsung: Impostazioni → Gestione generale → Sintesi vocale.\nPoi chiudi del tutto il browser e riapri il libro.\n\nOpzione 2 – La lettura di Edge\nApri questo libro in Microsoft Edge, poi menu ⋯ → «Leggi ad alta voce». Edge usa le sue voci naturali, ma senza l’evidenziazione e il cambio pagina di Bibi. Se Edge non legge il libro, torna all’opzione 1.", move: "Sposta il lettore", minimize: "Riduci", fullscreen: "Schermo intero", restore: "Ripristina il lettore" }
+    fr: { title: 'Lecture à voix haute', play: 'Lire', pause: 'Pause', prev: 'Phrase précédente', next: 'Phrase suivante', nextVoice: 'Voix suivante', voice: 'Voix', speed: 'Vitesse', close: 'Fermer', noVoice: 'Aucune voix disponible pour la langue de ce livre sur cet appareil.', end: 'Fin du livre.', help: "Autres voix ?", helpTitle: "Les voix ne vous conviennent pas ?", helpBody: "Bibi utilise les voix installées sur le téléphone.\n\nOption 1 – Réglages d’Android\nParamètres → Système → Langues → Voix → Sortie de la synthèse vocale → ⚙ → Installer les données vocales → votre langue, puis choisissez une voix (Voix I, II, III…). Sur Samsung : Paramètres → Gestion globale → Synthèse vocale.\nFermez ensuite complètement le navigateur et rouvrez le livre.\n\nOption 2 – La lecture d’Edge\nOuvrez ce livre dans Microsoft Edge, puis menu ⋯ → « Lire à voix haute ». Edge utilise ses voix naturelles, mais sans le surlignage ni les pages qui tournent de Bibi. Si Edge ne lit pas le livre, revenez à l’option 1.", move: "Déplacer le lecteur", minimize: "Réduire", fullscreen: "Plein écran", restore: "Restaurer le lecteur", sleep: "Minuterie de veille", sleepOff: "Veille : non", sleepChapter: "Fin du chapitre", sleepDone: "Minuterie de veille terminée." },
+    en: { title: 'Read aloud', play: 'Play', pause: 'Pause', prev: 'Previous sentence', next: 'Next sentence', nextVoice: 'Next voice', voice: 'Voice', speed: 'Speed', close: 'Close', noVoice: 'No voice available for this book’s language on this device.', end: 'End of the book.', help: "Other voices?", helpTitle: "Not happy with the voices?", helpBody: "Bibi uses the voices installed on your phone.\n\nOption 1 – Android settings\nSettings → System → Languages → Voice → Text-to-speech output → ⚙ → Install voice data → your language, then pick a voice (Voice I, II, III…). On Samsung: Settings → General management → Text-to-speech.\nThen fully close the browser and reopen the book.\n\nOption 2 – Edge’s Read aloud\nOpen this book in Microsoft Edge, then menu ⋯ → “Read aloud”. Edge uses its natural voices, without Bibi’s highlighting and page turning. If Edge does not read the book, go back to option 1.", move: "Move the player", minimize: "Minimize", fullscreen: "Full screen", restore: "Restore the player", sleep: "Sleep timer", sleepOff: "Sleep: off", sleepChapter: "End of chapter", sleepDone: "Sleep timer ended." },
+    zh: { title: '朗读', play: '播放', pause: '暂停', prev: '上一句', next: '下一句', nextVoice: '下一个声音', voice: '声音', speed: '语速', close: '关闭', noVoice: '此设备上没有适用于本书语言的声音。', end: '全书完。', help: "其他声音？", helpTitle: "对声音不满意？", helpBody: "Bibi 使用手机上已安装的声音。\n\n方案一：Android 设置\n设置 → 系统 → 语言 → 语音 → 文字转语音输出 → ⚙ → 安装语音数据 → 选择您的语言，然后选择一个声音。三星手机：设置 → 常规管理 → 文字转语音。\n然后完全关闭浏览器并重新打开本书。\n\n方案二：Edge 的大声朗读\n在 Microsoft Edge 中打开本书，然后点菜单 ⋯ →“大声朗读”。Edge 使用其自然声音，但没有 Bibi 的高亮和自动翻页。如果 Edge 无法朗读本书，请使用方案一。", move: "移动播放器", minimize: "最小化", fullscreen: "全屏", restore: "还原播放器", sleep: "睡眠定时", sleepOff: "定时：关", sleepChapter: "本章结束", sleepDone: "睡眠定时已结束。" },
+    es: { title: 'Leer en voz alta', play: 'Leer', pause: 'Pausa', prev: 'Frase anterior', next: 'Frase siguiente', nextVoice: 'Voz siguiente', voice: 'Voz', speed: 'Velocidad', close: 'Cerrar', noVoice: 'No hay ninguna voz para el idioma de este libro en este dispositivo.', end: 'Fin del libro.', help: "¿Otras voces?", helpTitle: "¿No te convencen las voces?", helpBody: "Bibi usa las voces instaladas en el teléfono.\n\nOpción 1 – Ajustes de Android\nAjustes → Sistema → Idiomas → Voz → Salida de texto a voz → ⚙ → Instalar datos de voz → tu idioma, y elige una voz (Voz I, II, III…). En Samsung: Ajustes → Administración general → Texto a voz.\nLuego cierra del todo el navegador y vuelve a abrir el libro.\n\nOpción 2 – La lectura de Edge\nAbre este libro en Microsoft Edge y luego menú ⋯ → «Leer en voz alta». Edge usa sus voces naturales, pero sin el resaltado ni el paso de página de Bibi. Si Edge no lee el libro, vuelve a la opción 1.", move: "Mover el reproductor", minimize: "Minimizar", fullscreen: "Pantalla completa", restore: "Restaurar el reproductor", sleep: "Temporizador", sleepOff: "Temporizador: no", sleepChapter: "Fin del capítulo", sleepDone: "Temporizador finalizado." },
+    hi: { title: 'ज़ोर से पढ़ें', play: 'चलाएँ', pause: 'रोकें', prev: 'पिछला वाक्य', next: 'अगला वाक्य', nextVoice: 'अगली आवाज़', voice: 'आवाज़', speed: 'गति', close: 'बंद करें', noVoice: 'इस डिवाइस पर इस किताब की भाषा के लिए कोई आवाज़ नहीं है।', end: 'किताब समाप्त।', help: "और आवाज़ें?", helpTitle: "आवाज़ें पसंद नहीं आईं?", helpBody: "Bibi फ़ोन में इंस्टॉल आवाज़ों का उपयोग करता है।\n\nविकल्प 1 – Android सेटिंग\nसेटिंग → सिस्टम → भाषाएँ → आवाज़ → टेक्स्ट-टू-स्पीच आउटपुट → ⚙ → आवाज़ डेटा इंस्टॉल करें → अपनी भाषा चुनें, फिर एक आवाज़ चुनें। Samsung पर: सेटिंग → सामान्य प्रबंधन → टेक्स्ट-टू-स्पीच।\nफिर ब्राउज़र पूरी तरह बंद करके किताब दोबारा खोलें।\n\nविकल्प 2 – Edge का ज़ोर से पढ़ें\nयह किताब Microsoft Edge में खोलें, फिर मेन्यू ⋯ → “ज़ोर से पढ़ें”। Edge अपनी प्राकृतिक आवाज़ें इस्तेमाल करता है, पर Bibi की हाइलाइट और पेज पलटने की सुविधा के बिना। अगर Edge किताब न पढ़े, तो विकल्प 1 अपनाएँ।", move: "प्लेयर खिसकाएँ", minimize: "छोटा करें", fullscreen: "पूर्ण स्क्रीन", restore: "प्लेयर वापस लाएँ", sleep: "स्लीप टाइमर", sleepOff: "टाइमर: बंद", sleepChapter: "अध्याय का अंत", sleepDone: "स्लीप टाइमर समाप्त हुआ।" },
+    ar: { title: 'القراءة بصوت عالٍ', play: 'تشغيل', pause: 'إيقاف مؤقت', prev: 'الجملة السابقة', next: 'الجملة التالية', nextVoice: 'الصوت التالي', voice: 'الصوت', speed: 'السرعة', close: 'إغلاق', noVoice: 'لا يوجد صوت للغة هذا الكتاب على هذا الجهاز.', end: 'نهاية الكتاب.', help: "أصوات أخرى؟", helpTitle: "الأصوات لا تناسبك؟", helpBody: "يستخدم Bibi الأصوات المثبّتة على الهاتف.\n\nالخيار 1 – إعدادات Android\nالإعدادات ← النظام ← اللغات ← الصوت ← إخراج تحويل النص إلى كلام ← ⚙ ← تثبيت البيانات الصوتية ← لغتك، ثم اختر صوتًا. على Samsung: الإعدادات ← الإدارة العامة ← تحويل النص إلى كلام.\nثم أغلق المتصفح تمامًا وأعد فتح الكتاب.\n\nالخيار 2 – القراءة في Edge\nافتح هذا الكتاب في Microsoft Edge، ثم القائمة ⋯ ← «القراءة بصوت عالٍ». يستخدم Edge أصواته الطبيعية، لكن دون تظليل Bibi وتقليب الصفحات. إن لم يقرأ Edge الكتاب، فارجع إلى الخيار 1.", move: "تحريك المشغّل", minimize: "تصغير", fullscreen: "ملء الشاشة", restore: "استعادة المشغّل", sleep: "مؤقّت النوم", sleepOff: "المؤقّت: إيقاف", sleepChapter: "نهاية الفصل", sleepDone: "انتهى مؤقّت النوم." },
+    pt: { title: 'Ler em voz alta', play: 'Ler', pause: 'Pausa', prev: 'Frase anterior', next: 'Próxima frase', nextVoice: 'Próxima voz', voice: 'Voz', speed: 'Velocidade', close: 'Fechar', noVoice: 'Nenhuma voz disponível para o idioma deste livro neste aparelho.', end: 'Fim do livro.', help: "Outras vozes?", helpTitle: "Não gostou das vozes?", helpBody: "O Bibi usa as vozes instaladas no telefone.\n\nOpção 1 – Configurações do Android\nConfigurações → Sistema → Idiomas → Voz → Saída de conversão de texto em voz → ⚙ → Instalar dados de voz → seu idioma, e escolha uma voz (Voz I, II, III…). No Samsung: Configurações → Gerenciamento geral → Conversão de texto em voz.\nDepois feche totalmente o navegador e reabra o livro.\n\nOpção 2 – A leitura do Edge\nAbra este livro no Microsoft Edge e depois menu ⋯ → “Ler em voz alta”. O Edge usa suas vozes naturais, mas sem o destaque e a virada de página do Bibi. Se o Edge não ler o livro, volte à opção 1.", move: "Mover o leitor", minimize: "Minimizar", fullscreen: "Tela cheia", restore: "Restaurar o leitor", sleep: "Temporizador", sleepOff: "Temporizador: não", sleepChapter: "Fim do capítulo", sleepDone: "Temporizador encerrado." },
+    ru: { title: 'Чтение вслух', play: 'Читать', pause: 'Пауза', prev: 'Предыдущая фраза', next: 'Следующая фраза', nextVoice: 'Следующий голос', voice: 'Голос', speed: 'Скорость', close: 'Закрыть', noVoice: 'На этом устройстве нет голоса для языка этой книги.', end: 'Конец книги.', help: "Другие голоса?", helpTitle: "Голоса не подходят?", helpBody: "Bibi использует голоса, установленные на телефоне.\n\nВариант 1 – настройки Android\nНастройки → Система → Языки → Голос → Синтез речи → ⚙ → Установить голосовые данные → ваш язык, затем выберите голос. На Samsung: Настройки → Общие настройки → Синтез речи.\nЗатем полностью закройте браузер и снова откройте книгу.\n\nВариант 2 – чтение вслух в Edge\nОткройте книгу в Microsoft Edge, затем меню ⋯ → «Читать вслух». Edge использует свои естественные голоса, но без подсветки и перелистывания Bibi. Если Edge не читает книгу, вернитесь к варианту 1.", move: "Переместить плеер", minimize: "Свернуть", fullscreen: "Во весь экран", restore: "Восстановить плеер", sleep: "Таймер сна", sleepOff: "Таймер: выкл", sleepChapter: "Конец главы", sleepDone: "Таймер сна сработал." },
+    ja: { title: '読み上げ', play: '再生', pause: '一時停止', prev: '前の文', next: '次の文', nextVoice: '次の音声', voice: '音声', speed: '速度', close: '閉じる', noVoice: 'この端末には、この本の言語の音声がありません。', end: '本の終わりです。', help: "ほかの音声？", helpTitle: "音声が気に入りませんか？", helpBody: "Bibi はスマートフォンにインストールされた音声を使います。\n\n方法1 – Android の設定\n設定 → システム → 言語 → 音声 → テキスト読み上げの出力 → ⚙ → 音声データのインストール → 言語を選び、音声を選択します。Samsung の場合：設定 → 一般管理 → テキスト読み上げ。\nその後、ブラウザを完全に閉じて本を開き直してください。\n\n方法2 – Edge の音声読み上げ\nこの本を Microsoft Edge で開き、メニュー ⋯ →「音声で読み上げる」を選びます。Edge の自然な音声が使えますが、Bibi のハイライトやページめくりはありません。Edge で読み上げられない場合は方法1を使ってください。", move: "プレーヤーを移動", minimize: "最小化", fullscreen: "全画面", restore: "プレーヤーを元に戻す", sleep: "スリープタイマー", sleepOff: "タイマー：オフ", sleepChapter: "章の終わり", sleepDone: "スリープタイマーが終了しました。" },
+    de: { title: 'Vorlesen', play: 'Abspielen', pause: 'Pause', prev: 'Vorheriger Satz', next: 'Nächster Satz', nextVoice: 'Nächste Stimme', voice: 'Stimme', speed: 'Tempo', close: 'Schließen', noVoice: 'Auf diesem Gerät gibt es keine Stimme für die Sprache dieses Buchs.', end: 'Ende des Buchs.', help: "Andere Stimmen?", helpTitle: "Gefallen dir die Stimmen nicht?", helpBody: "Bibi nutzt die auf dem Telefon installierten Stimmen.\n\nOption 1 – Android-Einstellungen\nEinstellungen → System → Sprachen → Stimme → Sprachausgabe → ⚙ → Sprachdaten installieren → deine Sprache, dann eine Stimme wählen (Stimme I, II, III…). Bei Samsung: Einstellungen → Allgemeine Verwaltung → Text-zu-Sprache.\nSchließe danach den Browser ganz und öffne das Buch erneut.\n\nOption 2 – Vorlesen in Edge\nÖffne dieses Buch in Microsoft Edge, dann Menü ⋯ → „Laut vorlesen“. Edge nutzt seine natürlichen Stimmen, aber ohne Bibis Hervorhebung und Umblättern. Liest Edge das Buch nicht, nimm Option 1.", move: "Player verschieben", minimize: "Minimieren", fullscreen: "Vollbild", restore: "Player wiederherstellen", sleep: "Schlaf-Timer", sleepOff: "Timer: aus", sleepChapter: "Kapitelende", sleepDone: "Schlaf-Timer abgelaufen." },
+    ko: { title: '소리 내어 읽기', play: '재생', pause: '일시 정지', prev: '이전 문장', next: '다음 문장', nextVoice: '다음 음성', voice: '음성', speed: '속도', close: '닫기', noVoice: '이 기기에는 이 책의 언어에 맞는 음성이 없습니다.', end: '책의 끝입니다.', help: "다른 음성?", helpTitle: "음성이 마음에 들지 않나요?", helpBody: "Bibi는 휴대폰에 설치된 음성을 사용합니다.\n\n방법 1 – Android 설정\n설정 → 시스템 → 언어 → 음성 → 텍스트 음성 변환 출력 → ⚙ → 음성 데이터 설치 → 언어를 고른 뒤 음성을 선택하세요. 삼성: 설정 → 일반 → 텍스트 음성 변환.\n그다음 브라우저를 완전히 닫고 책을 다시 여세요.\n\n방법 2 – Edge의 소리 내어 읽기\n이 책을 Microsoft Edge에서 열고 메뉴 ⋯ → '소리 내어 읽기'를 누르세요. Edge의 자연스러운 음성을 쓰지만 Bibi의 강조 표시와 페이지 넘김은 없습니다. Edge가 책을 읽지 못하면 방법 1을 쓰세요.", move: "플레이어 이동", minimize: "최소화", fullscreen: "전체 화면", restore: "플레이어 복원", sleep: "취침 타이머", sleepOff: "타이머: 끔", sleepChapter: "챕터 끝", sleepDone: "취침 타이머가 종료되었습니다." },
+    it: { title: 'Lettura ad alta voce', play: 'Leggi', pause: 'Pausa', prev: 'Frase precedente', next: 'Frase successiva', nextVoice: 'Voce successiva', voice: 'Voce', speed: 'Velocità', close: 'Chiudi', noVoice: 'Nessuna voce disponibile per la lingua di questo libro su questo dispositivo.', end: 'Fine del libro.', help: "Altre voci?", helpTitle: "Le voci non ti convincono?", helpBody: "Bibi usa le voci installate sul telefono.\n\nOpzione 1 – Impostazioni di Android\nImpostazioni → Sistema → Lingue → Voce → Output sintesi vocale → ⚙ → Installa dati vocali → la tua lingua, poi scegli una voce (Voce I, II, III…). Su Samsung: Impostazioni → Gestione generale → Sintesi vocale.\nPoi chiudi del tutto il browser e riapri il libro.\n\nOpzione 2 – La lettura di Edge\nApri questo libro in Microsoft Edge, poi menu ⋯ → «Leggi ad alta voce». Edge usa le sue voci naturali, ma senza l’evidenziazione e il cambio pagina di Bibi. Se Edge non legge il libro, torna all’opzione 1.", move: "Sposta il lettore", minimize: "Riduci", fullscreen: "Schermo intero", restore: "Ripristina il lettore", sleep: "Timer spegnimento", sleepOff: "Timer: off", sleepChapter: "Fine capitolo", sleepDone: "Timer di spegnimento terminato." }
   };
   var uiLang = 'fr';
   function tr(k) { var d = L[uiLang] || L.en; return d[k] || L.en[k] || k; }
@@ -286,8 +286,59 @@
 
   // ---- Playback -------------------------------------------------------------------------------
   var DEFAULT_RATE = 1.3;
-  var state = { lang: 'fr', voices: [], voice: null, rate: DEFAULT_RATE, pos: null, playing: false, token: 0, previewOnly: false };
+  var state = { lang: 'fr', voices: [], voice: null, rate: DEFAULT_RATE, pos: null, playing: false, token: 0, previewOnly: false, sleepMode: '', sleepUntil: 0, sleepChapter: -1 };
+  var sleepInterval = null;
   var wakeLock = null;
+
+  function clearSleepTimer(resetUi) {
+    if (sleepInterval) { clearInterval(sleepInterval); sleepInterval = null; }
+    state.sleepMode = '';
+    state.sleepUntil = 0;
+    state.sleepChapter = -1;
+    if (resetUi && ui.sleepSel) ui.sleepSel.value = '';
+    updateSleepBadge();
+  }
+  function updateSleepBadge() {
+    if (!ui.sleepBadge) return;
+    if (state.sleepMode === 'chapter') {
+      ui.sleepBadge.textContent = '🌙 ' + tr('sleepChapter');
+      ui.sleepBadge.hidden = false;
+    } else if (state.sleepMode === 'minutes' && state.sleepUntil > 0) {
+      var rem = Math.max(0, Math.ceil((state.sleepUntil - Date.now()) / 1000));
+      var mm = Math.floor(rem / 60);
+      var ss = rem % 60;
+      ui.sleepBadge.textContent = '🌙 ' + mm + ':' + (ss < 10 ? '0' : '') + ss;
+      ui.sleepBadge.hidden = false;
+    } else {
+      ui.sleepBadge.textContent = '';
+      ui.sleepBadge.hidden = true;
+    }
+  }
+  function triggerSleepStop() {
+    clearSleepTimer(true);
+    pause();
+    status(tr('sleepDone'));
+  }
+  function setSleepTimer(val) {
+    clearSleepTimer(false);
+    if (!val) return;
+    if (val === 'chapter') {
+      state.sleepMode = 'chapter';
+      state.sleepChapter = state.pos ? state.pos.item : -1;
+      updateSleepBadge();
+      return;
+    }
+    var mins = parseInt(val, 10);
+    if (!mins || mins <= 0) return;
+    state.sleepMode = 'minutes';
+    state.sleepUntil = Date.now() + mins * 60000;
+    updateSleepBadge();
+    sleepInterval = setInterval(function () {
+      if (state.sleepMode !== 'minutes') return;
+      if (Date.now() >= state.sleepUntil) { triggerSleepStop(); return; }
+      updateSleepBadge();
+    }, 1000);
+  }
 
   function lockScreen(on) {
     try {
@@ -331,7 +382,19 @@
     u.onend = function () {
       if (token !== state.token || !state.playing) return;
       if (state.previewOnly) { state.previewOnly = false; return setPlaying(false); }
-      if (step(1)) speakCurrent(); else finished();
+      var prevItem = state.pos ? state.pos.item : -1;
+      if (state.sleepMode === 'minutes' && state.sleepUntil > 0 && Date.now() >= state.sleepUntil) {
+        return triggerSleepStop();
+      }
+      if (step(1)) {
+        if (state.sleepMode === 'chapter') {
+          var targetItem = state.sleepChapter >= 0 ? state.sleepChapter : prevItem;
+          if (state.pos && state.pos.item !== targetItem) return triggerSleepStop();
+        }
+        speakCurrent();
+      } else {
+        finished();
+      }
     };
     u.onerror = function (e) {
       if (token !== state.token) return;
@@ -413,9 +476,11 @@
       '#bibi-tts-panel.tts-moved{margin:0;right:auto;bottom:auto}' +
       '#bibi-tts-panel[hidden]{display:none!important}' +
       '#bibi-tts-panel .tts-status{flex-basis:100%;text-align:center;color:var(--bibi-muted,#9e9589);font-size:13px}' +
+      '#bibi-tts-panel .tts-sleep-badge{font-size:12px;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:999px;background:var(--bibi-accent,#c97b63);color:var(--bibi-on-accent,#fff);font-weight:600}' +
+      '#bibi-tts-panel .tts-sleep-badge[hidden]{display:none!important}' +
       '#bibi-tts-panel .tts-art,#bibi-tts-panel .tts-bg,#bibi-tts-panel .tts-restore{display:none}' +
       // Minimized: handle, play/pause and restore only.
-      '#bibi-tts-panel.tts-mode-mini>:not(.tts-grip):not(.tts-play):not(.tts-restore){display:none}' +
+      '#bibi-tts-panel.tts-mode-mini>:not(.tts-grip):not(.tts-play):not(.tts-restore):not(.tts-sleep-badge){display:none}' +
       '#bibi-tts-panel.tts-mode-mini .tts-restore{display:inline-block}' +
       // Full screen: like an audio player, the cover behind and the controls on top.
       '#bibi-tts-panel.tts-mode-full{z-index:100001;inset:0!important;width:auto!important;max-width:none;margin:0;border:0;border-radius:0;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));' +
@@ -484,6 +549,28 @@
       if (state.playing) { stopSpeech(); speakCurrent(); }
     });
 
+    ui.sleepSel = document.createElement('select');
+    ui.sleepSel.className = 'tts-sleep';
+    ui.sleepSel.setAttribute('aria-label', tr('sleep'));
+    ui.sleepSel.title = tr('sleep');
+    [
+      { v: '', t: '🌙 ' + tr('sleepOff') },
+      { v: '10', t: '🌙 10 min' },
+      { v: '20', t: '🌙 20 min' },
+      { v: '30', t: '🌙 30 min' },
+      { v: 'chapter', t: '🌙 ' + tr('sleepChapter') }
+    ].forEach(function (opt) {
+      var o = document.createElement('option');
+      o.value = opt.v;
+      o.textContent = opt.t;
+      ui.sleepSel.appendChild(o);
+    });
+    ui.sleepSel.addEventListener('change', function () { setSleepTimer(this.value); });
+    ui.sleepBadge = document.createElement('span');
+    ui.sleepBadge.className = 'tts-sleep-badge';
+    ui.sleepBadge.setAttribute('aria-live', 'off');
+    ui.sleepBadge.hidden = true;
+
     ui.close = button('tts-icon', tr('close'), '✕', close);
     ui.mini = button('tts-icon tts-mini', tr('minimize'), '▁', function () { setMode('mini'); });
     ui.full = button('tts-icon tts-full-btn', tr('fullscreen'), '⛶', function () { setMode('full'); });
@@ -517,7 +604,7 @@
     ui.status.setAttribute('role', 'status');
     ui.status.hidden = true;
 
-    [ui.bg, ui.art, ui.grip, ui.prev, ui.play, ui.next, ui.nextVoice, ui.voiceSel, ui.rateSel, ui.help, ui.mini, ui.full, ui.restore, ui.close, ui.status].forEach(function (el) { if (el) p.appendChild(el); });
+    [ui.bg, ui.art, ui.grip, ui.prev, ui.play, ui.next, ui.nextVoice, ui.voiceSel, ui.rateSel, ui.sleepSel, ui.sleepBadge, ui.help, ui.mini, ui.full, ui.restore, ui.close, ui.status].forEach(function (el) { if (el) p.appendChild(el); });
     p.addEventListener('keydown', function (e) { if (e.key === 'Escape' && mode === 'full') setMode('normal'); });
     document.body.appendChild(p);
     ui.panel = p;
@@ -681,6 +768,7 @@
   }
 
   function close() {
+    clearSleepTimer(true);
     pause();
     clearHighlight();
     setBgInert(false);

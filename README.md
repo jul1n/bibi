@@ -22,9 +22,9 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 
 * **Les meilleures voix d'abord.** Bibi classe les voix par mots-clés, car leurs noms changent selon l'appareil : voix *Multilingual* et *Natural* d'Edge, voix *Premium* et *Enhanced* d'iOS et de macOS, voix Samsung et voix réseau de Google. Le bouton **🗣 Voix suivante** fait essayer la suivante.
 * **Un lecteur qui ne gêne pas.** Le panneau est semi-transparent et se déplace avec la poignée ⠿, ou au clavier. Il se réduit à une pastille (▁) ou passe en **plein écran (⛶)**, comme un lecteur audio, avec la couverture du livre.
-* **Vitesse ×1,3 par défaut**, de ×0,75 à ×2. Bibi retient la vitesse choisie et, pour chaque langue, la voix.
+* **Vitesse ×1,3 par défaut**, de ×0,75 à ×2, et **minuterie de mise en veille** (10 / 20 / 30 min ou fin du chapitre). Bibi retient la vitesse choisie et, pour chaque langue, la voix.
 * **Sur Android**, le bouton **❔ Autres voix ?** explique comment installer de meilleures voix dans les réglages du téléphone.
-* **Léger :** 35 Ko, soit 14 Ko compressés, chargés seulement au premier appui sur 🔊.
+* **Léger :** 40 Ko, soit 16 Ko compressés, chargés seulement au premier appui sur 🔊.
 
 > Les voix proposées dépendent du navigateur. Sur Android, Chrome et Firefox ne donnent qu'une voix par langue : celle choisie dans les réglages de synthèse vocale du téléphone.
 
@@ -32,7 +32,7 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/kpi-fr-dark.svg">
-  <img alt="186 failles connues à 0, 14 bugs d'origine corrigés, 58 % de fichiers en moins, lecteur .epub de 467 à 9 Ko" src="docs/images/kpi-fr-light.svg" width="900">
+  <img alt="186 failles connues à 0, 14 bugs d'origine corrigés, 68 % de fichiers en moins, lecteur .epub de 467 à 10 Ko" src="docs/images/kpi-fr-light.svg" width="900">
 </picture>
 
 ---
@@ -42,19 +42,19 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 * **Bibliothèque dynamique (`bibi/bookshelf.php`)** :
   * Indexation automatique des fichiers `.epub` (insensible à la casse) et des dossiers EPUB décompressés dans `bibi-bookshelf/`.
   * Extraction des métadonnées OPF (titre, auteur) et génération de miniatures JPEG (`240px`) mises en cache dans `bibi/covers/` avec purge automatique des fichiers orphelins.
-  * Filtrage instantané par titre/auteur, tri A–Z / Récents, et bandeau « Reprendre » avec pourcentage de lecture.
+  * Filtrage instantané par titre/auteur, filtres par état de lecture (**Tous / En cours / À lire / Terminés**), tri A–Z / Récents, barre de progression sur chaque carte, bandeau « Reprendre », **badge et mise en cache hors-ligne par livre**, **téléchargement EPUB** (activable/désactivable par le drapeau `ENABLE_EPUB_DOWNLOAD` en tête de `bibi-enhancements.js`), **gestion authentifiée de la bibliothèque** (`bibi/manage-book.php` : édition titre/auteur et suppression protégés par jeton + CSRF) et **sauvegarde/restauration complète du profil (JSON)**.
 * **Interface lecteur enrichie (`bibi/resources/scripts/bibi-enhancements.js` & `.css`)** :
   * **Thèmes** : Auto (système), Clair, Sépia et Sombre, appliqués à l'interface et aux chapitres EPUB.
-  * **Confort de lecture** : vue calme sans distraction, affichage 1 ou 2 colonnes (sur grand écran), mode sélection de texte dédié.
+  * **Confort & panneau typographique unifié (`Aa`)** : police (Livre, Atkinson Hyperlegible, Serif, Sans), taille (75 %–175 %), interligne, marges, 1 ou 2 colonnes (sur livres reflotables), vue calme sans distraction et mode sélection de texte.
   * **Police accessible auto-hébergée** : **Atkinson Hyperlegible** (`.woff2` latin + latin-ext, 400/700, normal/italique, licence SIL OFL) embarquée localement, sans aucun appel externe à Google Fonts.
-  * **Recherche dans le livre** : surlignage des occurrences et navigation précédent/suivant avec bascule automatique de page en mode paginé (`Bibi.focusOn`).
+  * **Recherche dans le livre** : raccourci **`Ctrl+F` / `⌘F`**, surlignage des occurrences et navigation précédent/suivant avec bascule automatique de page en mode paginé (`Bibi.focusOn`).
   * **Surlignages & notes** : 4 couleurs, notes associées, panneau latéral dédié, export **Markdown (`.md`)** et **JSON (`.json`)**.
-  * **Interface multilingue (12 langues)** centralisée dans `__src/bibi/resources/locales/translations.json` (FR, EN, ZH, ES, HI, AR avec RTL, PT, RU, JA, DE, KO, IT) avec détection automatique, sélecteur intégré et traduction des menus natifs Bibi.
-  * **Lecture à voix haute** (`bibi-tts.js`, chargé à la demande) : voix de l'appareil classées par qualité, surlignage de la phrase lue, pages qui tournent seules, lecteur déplaçable, réduit ou plein écran.
+  * **Interface multilingue (12 langues)** dans `__src/bibi/resources/locales/translations.json` (embarqué dans le JS, et chaînes voix dans `bibi-tts.js`) : FR, EN, ZH, ES, HI, AR avec RTL, PT, RU, JA, DE, KO, IT, détection automatique, sélecteur intégré et traduction des menus natifs Bibi.
+  * **Lecture à voix haute** (`bibi-tts.js`, chargé à la demande) : voix de l'appareil classées par qualité, surlignage de la phrase lue, pages qui tournent seules, minuterie de mise en veille (10 / 20 / 30 min ou fin de chapitre), lecteur déplaçable, réduit ou plein écran.
 * **PWA 100 % hors-ligne (`bibi/sw.js` & `bibi/manifest.webmanifest`)** :
   * Installation sur mobile/desktop (icônes 192px et 512px, guide iOS intégré).
-  * Service Worker (`bibi-reader-v29`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, et mettant en cache les livres et couvertures consultés.
-* **Import & nettoyage d'EPUB côté serveur (`bibi/sanitize-epub.php`)** :
+  * Service Worker (`bibi-reader-v33`) précâchant le shell, les extensions (`sanitizer.js`, `on-the-fly.js`, `at-once.js`, worker) et les polices, contournant le cache pour les requêtes `Range` (streaming `206` préservé sur les visites suivantes), et mettant en cache les livres et couvertures consultés ou épinglés hors-ligne.
+* **Import & nettoyage d'EPUB côté serveur (`bibi/sanitize-epub.php`, `bibi/bibi-common.php`)** :
   * Reconditionnement conforme à la spécification EPUB (`mimetype` non compressé en première entrée), suppression des fichiers non référencés par le manifeste OPF, nettoyage DOM des contenus HTML/XHTML/SVG/CSS et réencodage GD des images.
 
 ---
@@ -63,7 +63,7 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 
 ### Sécurité
 * **Authentification & CSRF sur `sanitize-epub.php`** : upload serveur **désactivé par défaut** tant qu'aucun jeton (`BIBI_UPLOAD_TOKEN` ou `.bibi-secret.php`) n'est configuré ; validation par jeton serveur + jeton CSRF en session PHP (`hash_equals`).
-* **Protection anti Zip-Bomb & Image-Bomb** : plafonds stricts (50 Mo upload, 5 000 entrées max, 20 Mo/entrée, 150 Mo décompressés), lecture streamée bornée (`getStream()`) bloquant aussi les en-têtes ZIP falsifiés, et contrôle des dimensions via `getimagesizefromstring()` (max 8000×8000 / 40 MP) avant décodage GD.
+* **Protection anti Zip-Bomb & Image-Bomb** : plafonds stricts (10 Mo upload, 5 000 entrées max, 20 Mo/entrée, 150 Mo décompressés), lecture streamée bornée (`readZipEntryBounded()`) bloquant aussi les en-têtes ZIP falsifiés, contrôle des dimensions via `getimagesizefromstring()` (max 8000×8000 / 16 MP, retrait des images corrompues ou surdimensionnées) avant décodage GD, et liste blanche binaire (signatures de polices avec respect de `META-INF/encryption.xml`).
 * **Sanitization DOM stricte** : remplacement des regex HTML/SVG par un parseur `DOMDocument` (suppression des scripts, iframes, objets, gestionnaires `on*`, URI `javascript:`/`vbscript:`/`data:`, `@import`, `expression()`, URL externes dans `<style>` et `<use>`).
 * **Correction des XSS du cœur Bibi (`bibi.heart.js` & `extensions/sanitizer.js`)** : échappement HTML des métadonnées OPF dans `h1` et les couvertures, sanitization DOMPurify des documents de navigation (`nav.xhtml` / `toc.ncx`), mise à jour vers **DOMPurify 3.5.1** (**0 vulnérabilité** sur `npm audit --omit=dev`), blocage de `<meta http-equiv>` et des `<link>` externes.
 * **Durcissement serveur & HTTP** : suppression du fallback d'écriture brute dans `bookshelf.php`, protection contre les liens symboliques (`realpath`), écritures atomiques, liste blanche Apache stricte dans `covers/.htaccess` (`^[a-f0-9]{32}\.jpg$`), désactivation PHP dans `covers/` et `bibi-bookshelf/`, CSP durcie sans `'unsafe-inline'`/`'unsafe-eval'` dans `script-src`, ajout de `frame-ancestors 'self'` et HSTS.
@@ -76,7 +76,8 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 
 ### Corrections de bugs & cohérence
 * **Compatibilité EPUB 2 / Calibre** : couverture déclarée par `<meta name="cover">`, textes en UTF-16 ou ISO-8859-1, balises XHTML auto-fermantes (`<div/>`), sommaire NCX sans `spine@toc`, OPF à balises préfixées `opf:`, livre sans langue déclarée (la lecture à voix haute la devine). Côté import, `sanitize-epub.php` ne vide plus les chapitres non UTF-8 et ne supprime plus tout le livre quand l'OPF est préfixé.
-* **Build Webpack / Gulp corrigé** : copie complète de tous les fichiers du fork (`.htaccess`, PHP, SW, manifeste, polices, icônes) avec préservation de l'arborescence, suppression du doublon d'entrée `bibi.js` et compatibilité Windows (`cross-env`).
+* **Build modernisé (`esbuild` + `sass`)** : remplacement complet de Webpack 5, Gulp 5 et BrowserSync par `build/build.mjs` (~0,4 s de build, −521 paquets npm, copie propre des fichiers PHP/Apache/SW/polices, sous-ensemble `MaterialIcons-Regular.woff2` de 1,9 Ko, zéro copie superflue de `translations.json` ni `__samples`).
+* **Suppression du délai mobile de 1 234 ms** : démarrage immédiat sur smartphone avec rattrapage conditionnel de hauteur (`window.innerHeight`) pendant 1,6 s si la barre d'adresse s'anime.
 * **Service Worker corrigé** : mise en cache effective des réponses réseau (`bookshelf.php`, `covers/`, `.epub`), précâchage résilient (`Promise.allSettled`) et gestion des navigations `?book=...` ; masquage automatique du bouton d'import serveur hors-ligne.
 * **Surlignages & lecture** : surlignages scopés par chapitre avec identifiants uniques, non-chevauchement entre les panneaux Recherche et Notes, préservation des caractères RTL/ZWJ et de la transparence PNG dans `sanitize-epub.php`, délégation de la restauration de position au mécanisme natif Bibi (sans conflit de scroll).
 * **Cohérence i18n** : harmonisation FR/EN (`← Bibliothèque`, unités `Mo/Ko/o` vs `MB/KB/B`, noms de couleurs traduits, `getPref`/`setPref` unifié).
@@ -85,17 +86,17 @@ Bibi lit maintenant le livre à voix haute avec les voix déjà présentes sur l
 
 ## 3. Taille et sécurité, mesurées (comparé à `satorumurmur/bibi` v1.2.0)
 
-Les mesures ont été prises le 12/12/2026. La référence est l'archive officielle `Bibi-v1.2.0.zip`, la dernière version publiée.
+Les mesures de poids ont été prises le 14/12/2026 (les mesures de vitesse datent du 12/12/2026). La référence est l'archive officielle `Bibi-v1.2.0.zip`, la dernière version publiée.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/taille-fr-dark.svg">
-  <img alt="Poids des fichiers : dossier bibi 2282 Ko contre 950 Ko, lecteur .epub 467 Ko contre 9 Ko, bibi.js 215 contre 194 Ko, ajouts 144 Ko" src="docs/images/taille-fr-light.svg" width="900">
+  <img alt="Poids des fichiers : dossier bibi 2282 Ko contre 727 Ko, lecteur .epub 467 Ko contre 10 Ko, bibi.js 215 contre 191 Ko, ajouts 179 Ko" src="docs/images/taille-fr-light.svg" width="900">
 </picture>
 
-* **Lecteur de fichiers `.epub` réécrit.** Il passe de 467 Ko à 9 Ko : la décompression est confiée au navigateur (`DecompressionStream`) au lieu d'une bibliothèque embarquée.
-* **Poids mort supprimé :** le moteur de secours pour Internet Explorer 11 (796 Ko), 11 polyfills, les anciens formats de police et les extensions inutilisées (`zine.js`, `analytics.js`, `unaccessibilizer.js`).
-* **Toutes les nouveautés réunies** (bibliothèque, notes, recherche, thèmes, 12 langues, voix…) pèsent 144 Ko. La lecture à voix haute n'est chargée qu'à la demande.
-* **Dépendances :** 4 paquets nécessaires au lecteur au lieu de 17.
+* **Lecteurs de fichiers `.epub` réécrits sans `JSZip` ni WASM.** Le worker `on-the-fly` passe de 467 Ko à 10 Ko et l'extracteur local `at-once.js` passe de 101 Ko à 7 Ko : la décompression est confiée nativement au navigateur (`DecompressionStream`).
+* **Poids mort supprimé :** le moteur de secours pour Internet Explorer 11 (796 Ko), les branches `Trident`/`EdgeHTML`/`BibiZine` du cœur, 11 polyfills, les anciens formats de police, 98,5 % de `MaterialIcons` inutilisé (128 Ko → 1,9 Ko) et les extensions inutilisées (`zine.js`, `analytics.js`, `unaccessibilizer.js`).
+* **Toutes les nouveautés réunies** (bibliothèque, filtres, sauvegarde profil, panneau typographique, notes, recherche, thèmes, 12 langues, voix + veille…) pèsent 179 Ko. La lecture à voix haute n'est chargée qu'à la demande.
+* **Dépendances :** 2 paquets nécessaires au lecteur (`dompurify`, `sml.js`) au lieu de 17, et 3 outils de build (`esbuild`, `sass`, `material-icons`).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/failles-fr-dark.svg">
@@ -143,12 +144,13 @@ Les mesures ont été prises le 12/12/2026. La référence est l'archive officie
 * **Activation de l'import serveur (`sanitize-epub.php`)** : désactivé par défaut. Définir la variable d'environnement `BIBI_UPLOAD_TOKEN` ou copier `bibi/.bibi-secret.php.example` vers `bibi/.bibi-secret.php` (ignoré par git) avec un jeton aléatoire robuste.
 * **Taille maximale d'un livre importé : 10 Mo.** Elle est vérifiée dans le navigateur, dans `sanitize-epub.php` (`BIBI_MAX_UPLOAD_BYTES`) et imposée à PHP par `bibi/.user.ini` (PHP-FPM/CGI) et `bibi/.htaccess` (Apache + mod_php). Pour la changer, modifier ces quatre endroits ensemble (`bibi-enhancements.js` : `MAX_UPLOAD_BYTES`).
 
-### Compilation depuis les sources
+### Compilation & vérification depuis les sources
 ```bash
 npm install
 npm run build
+npm test
 ```
-Les fichiers prêts à déployer sont générés dans `__dist/` (`__dist/bibi/` et `__dist/bibi-bookshelf/`).
+Les fichiers prêts à déployer sont générés dans `__dist/` (`__dist/bibi/` — incluant `bibi-common.php`, `bookshelf.php`, `sanitize-epub.php` et `manage-book.php` — et `__dist/bibi-bookshelf/`).
 
 ---
 
@@ -156,4 +158,4 @@ Les fichiers prêts à déployer sont générés dans `__dist/` (`__dist/bibi/` 
 
 * **Bibi** : © [Satoru Matsushima](https://string-letters.com) ([@satorumurmur](https://github.com/satorumurmur/bibi)) — Licence [MIT](LICENSE).
 * **Atkinson Hyperlegible** : Braille Institute — Licence [SIL Open Font License 1.1](__src/bibi/resources/fonts/OFL-LICENSE.txt).
-* Bibliothèques intégrées : `sML.js` 3 (MIT) avec la couche de compatibilité `sml-compat.js`, `DOMPurify` (Apache-2.0 / MPL-2.0), `JSZip` (MIT / GPLv3), `bibi-zip-loader` réécrit (MIT), `Material Icons` (Apache-2.0).
+* Bibliothèques intégrées : `sML.js` 3 (MIT) avec la couche de compatibilité `sml-compat.js`, `DOMPurify` (Apache-2.0 / MPL-2.0), `bibi-zip-loader` réécrit (MIT), `Material Icons` sous-ensemble 29 icônes (Apache-2.0).

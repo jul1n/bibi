@@ -1,11 +1,11 @@
 // Bump together with "bibi-enhancements.js?v=" (in index.html and SHELL_ASSETS below) at every deploy
 // so the old cache is purged; versioned "?v=" requests also bypass stale cache entries online.
-const CACHE_NAME = 'bibi-reader-v30';
+const CACHE_NAME = 'bibi-reader-v33';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
-// origin's storage quota is shared. Only the most recently opened books are kept
-// for offline reading.
+// origin's storage quota is shared. Books can also be pinned/unpinned explicitly
+// from the library UI.
 const BOOKS_CACHE_NAME = 'bibi-books-v1';
-const MAX_CACHED_BOOKS = 3;
+const MAX_CACHED_BOOKS = 20;
 const MAX_CACHED_BOOK_BYTES = 60 * 1024 * 1024;
 const SHELL_ASSETS = [
   './',
@@ -25,7 +25,7 @@ const SHELL_ASSETS = [
   './resources/fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2',
   './wardrobe/everyday/bibi.dress.css',
   './resources/scripts/bibi.js',
-  './resources/scripts/bibi-enhancements.js?v=30',
+  './resources/scripts/bibi-enhancements.js?v=33',
   './presets/default.js',
   './extensions/sanitizer.js',
   './extensions/extractor/at-once.js',
@@ -111,12 +111,13 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  // Session tokens (bookshelf.php?csrf=1) and the import script are never stored.
-  if (url.searchParams.has('csrf') || url.pathname.endsWith('sanitize-epub.php')) return;
+  // Range requests (O.tryRangeRequest() probe on bibi.js AND on-the-fly extraction on .epub)
+  // must bypass Cache Storage: returning a cached 200 breaks 206 detection and silently disables streaming.
+  if (event.request.headers.has('Range')) return;
+  // Session tokens (bookshelf.php?csrf=1), import and management scripts are never stored.
+  if (url.searchParams.has('csrf') || url.pathname.endsWith('sanitize-epub.php') || url.pathname.endsWith('manage-book.php')) return;
 
   if (url.pathname.endsWith('.epub')) {
-    // Range requests (on-the-fly extraction) go straight to the network.
-    if (event.request.headers.has('Range')) return;
     event.respondWith(networkFirstBook(event.request));
     return;
   }
