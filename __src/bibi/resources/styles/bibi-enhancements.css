@@ -582,6 +582,12 @@ html.bibi-standalone .bibi-card-menu-btn {
     display: none !important;
   }
 }
+/* Mobile / tablet (touch): the ⋮ button is hidden, the long-press opens the same menu. */
+@media (pointer: coarse) {
+  .bibi-card-menu-btn {
+    display: none !important;
+  }
+}
 .bibi-card-action-btn:hover {
   background: rgba(20, 18, 16, 0.94);
   border-color: #ffffff;

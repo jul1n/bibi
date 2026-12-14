@@ -689,7 +689,7 @@
       '#bibi-tts-panel.tts-mode-full .tts-restore{display:inline-flex;order:2;width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,.1);border:0;color:#fff}' +
       '#bibi-tts-panel.tts-mode-full .tts-close:hover,#bibi-tts-panel.tts-mode-full .tts-restore:hover{background:rgba(255,255,255,.2)}' +
       '#bibi-tts-panel.tts-mode-full .tts-art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;max-width:520px;text-align:center;flex:1 1 auto;min-height:0}' +
-      '#bibi-tts-panel .tts-cover{max-width:min(66vw,270px);max-height:34vh;max-height:34dvh;border-radius:12px;box-shadow:0 16px 46px rgba(0,0,0,.62)}' +
+      '#bibi-tts-panel .tts-cover{max-width:min(74vw,300px);max-height:42vh;max-height:42dvh;border-radius:12px;box-shadow:0 16px 46px rgba(0,0,0,.62)}' +
       '#bibi-tts-panel .tts-book{font-size:19px;font-weight:700;max-width:520px;line-height:1.25}' +
       '#bibi-tts-panel .tts-author{font-size:14px;opacity:.74;margin-top:-4px}' +
       '#bibi-tts-panel .tts-line{font-size:15px;line-height:1.5;max-width:520px;min-height:3em;opacity:.88;font-family:Georgia,serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +

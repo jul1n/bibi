@@ -3626,33 +3626,32 @@ import I18N from '../locales/translations.json';
         function buildRecentList() {
           var byName = {};
           for (var i = 0; i < books.length; i++) byName[books[i].name] = books[i];
-          var seen = {};
-          var out = [];
-          function pushIfValid(name) {
-            if (!name || seen[name] || !byName[name]) return;
-            seen[name] = true;
-            out.push(byName[name]);
+          // Last time each book was opened or read (ms); the newest comes first.
+          var tsByName = {};
+          function note(name, ts) {
+            if (!name || !byName[name]) return;
+            if (!(name in tsByName) || ts > tsByName[name]) tsByName[name] = ts;
           }
-          var lastBook = getPref(LAST_BOOK_KEY, 'bibi_last_book', '');
-          if (lastBook) pushIfValid(lastBook);
-
           var recentRaw = readJsonStorage(RECENT_BOOKS_KEY);
           if (Array.isArray(recentRaw)) {
             for (var r = 0; r < recentRaw.length; r++) {
               var entry = recentRaw[r];
-              pushIfValid(typeof entry === 'string' ? entry : (entry && entry.name));
+              if (typeof entry === 'string') note(entry, 0);
+              else if (entry && typeof entry.name === 'string') note(entry.name, typeof entry.ts === 'number' ? entry.ts : 0);
             }
           }
-
-          var withProg = [];
+          var lastBook = getPref(LAST_BOOK_KEY, 'bibi_last_book', '');
+          if (lastBook && !(lastBook in tsByName)) note(lastBook, 0);
           for (var j = 0; j < books.length; j++) {
             var b = books[j];
-            if (seen[b.name]) continue;
             var po = getBookProgressObj(b.name);
-            if (po.pct > 0) withProg.push({ book: b, ts: po.ts || b.mtime * 1000 });
+            if (po.pct > 0) note(b.name, po.ts || b.mtime * 1000);
           }
-          withProg.sort(function (a, b) { return b.ts - a.ts; });
-          for (var k = 0; k < withProg.length; k++) pushIfValid(withProg[k].book.name);
+          var out = [];
+          for (var name in tsByName) {
+            if (Object.prototype.hasOwnProperty.call(tsByName, name)) out.push({ book: byName[name], ts: tsByName[name] });
+          }
+          out.sort(function (a, b) { return b.ts - a.ts; });
           return out.slice(0, 10);
         }
 
@@ -3662,6 +3661,35 @@ import I18N from '../locales/translations.json';
           slot.textContent = '';
 
           var slides = [];
+
+          // Each slide carries the time it was last opened or listened; slides are shown newest first.
+          var slideTs = [];
+
+          // Shared pieces: progress bar (always shown, even at 0%) and arrow.
+          function buildProgressRow(pct) {
+            var row = document.createElement('div');
+            row.className = 'bibi-resume-prog-row';
+            var bar = document.createElement('div');
+            bar.className = 'bibi-resume-bar';
+            bar.setAttribute('aria-hidden', 'true');
+            var fill = document.createElement('div');
+            fill.className = 'bibi-resume-bar-fill';
+            fill.style.width = pct + '%';
+            bar.appendChild(fill);
+            var label = document.createElement('span');
+            label.className = 'bibi-resume-pct';
+            label.textContent = pct + '%';
+            row.appendChild(bar);
+            row.appendChild(label);
+            return row;
+          }
+          function buildArrow() {
+            var arrow = document.createElement('span');
+            arrow.className = 'bibi-resume-arrow';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '→';
+            return arrow;
+          }
 
           // Audio playback resume slide (exact sentence memory)
           var savedAudio = ('speechSynthesis' in window) ? readJsonStorage(LAST_AUDIO_KEY) : null;
@@ -3675,68 +3703,50 @@ import I18N from '../locales/translations.json';
               aw.className = 'bibi-resume-slide bibi-audio-widget';
               aw.href = '?book=' + encodeURIComponent(matchedAudio.name) + '&tts=full';
               aw.setAttribute('aria-label', t('resumeAudio') + ' — ' + displayTitle(matchedAudio));
-
-              var aBody = document.createElement('div');
-              aBody.className = 'bibi-audio-body';
               var aPct = (typeof savedAudio.pct === 'number' && savedAudio.pct > 0) ? savedAudio.pct : getBookProgress(matchedAudio.name);
-              var aTitle = document.createElement('div');
-              aTitle.className = 'bibi-audio-title';
-              aTitle.textContent = '🔊 ' + displayTitle(matchedAudio) + (aPct > 0 ? ' · ' + aPct + '%' : '');
+              var aBody = document.createElement('div');
+              aBody.className = 'bibi-resume-body';
+              var aTitle = document.createElement('strong');
+              aTitle.className = 'bibi-resume-title';
+              aTitle.textContent = '🔊 ' + displayTitle(matchedAudio);
               aBody.appendChild(aTitle);
-              if (savedAudio.text) {
-                var aQuote = document.createElement('div');
-                aQuote.className = 'bibi-audio-quote';
-                aQuote.textContent = '« ' + String(savedAudio.text).slice(0, 120) + ' »';
-                aBody.appendChild(aQuote);
-              }
+              aBody.appendChild(buildProgressRow(aPct));
               aw.appendChild(aBody);
+              aw.appendChild(buildArrow());
               slides.push(aw);
+              slideTs.push(typeof savedAudio.ts === 'number' ? savedAudio.ts : 0);
             }
           }
 
-          // Swipeable recent reading slides (text-only: book title + progress, no cover thumbnail)
+          // Swipeable reading slides (text-only: book title + progress, no cover thumbnail)
           var recents = buildRecentList();
-          recents.forEach(function (matched) {
+          recents.forEach(function (rec) {
+            var matched = rec.book;
             if (audioBookName && matched.name === audioBookName) return;
             var pct = getBookProgress(matched.name);
             var ti = displayTitle(matched);
             var card = document.createElement('a');
             card.className = 'bibi-resume-slide bibi-lib-resume';
             card.href = '?book=' + encodeURIComponent(matched.name);
-            card.setAttribute('aria-label', t('resumeBtn') + ' — ' + ti + (pct > 0 ? ' (' + pct + '%)' : ''));
-
+            card.setAttribute('aria-label', t('resumeBtn') + ' — ' + ti + ' (' + pct + '%)');
             var body = document.createElement('div');
             body.className = 'bibi-resume-body';
             var titleStrong = document.createElement('strong');
             titleStrong.className = 'bibi-resume-title';
             titleStrong.textContent = ti;
             body.appendChild(titleStrong);
-            if (pct > 0) {
-              var pRow = document.createElement('div');
-              pRow.className = 'bibi-resume-prog-row';
-              var pBar = document.createElement('div');
-              pBar.className = 'bibi-resume-bar';
-              pBar.setAttribute('aria-hidden', 'true');
-              var pFill = document.createElement('div');
-              pFill.className = 'bibi-resume-bar-fill';
-              pFill.style.width = pct + '%';
-              pBar.appendChild(pFill);
-              var pPct = document.createElement('span');
-              pPct.className = 'bibi-resume-pct';
-              pPct.textContent = pct + '%';
-              pRow.appendChild(pBar);
-              pRow.appendChild(pPct);
-              body.appendChild(pRow);
-            }
+            body.appendChild(buildProgressRow(pct));
             card.appendChild(body);
-
-            var arrow = document.createElement('span');
-            arrow.className = 'bibi-resume-arrow';
-            arrow.setAttribute('aria-hidden', 'true');
-            arrow.textContent = '→';
-            card.appendChild(arrow);
+            card.appendChild(buildArrow());
             slides.push(card);
+            slideTs.push(rec.ts);
           });
+
+          // Newest first (ties keep their original order).
+          var slideOrder = slides.map(function (_, idx) { return idx; }).sort(function (x, y) {
+            return (slideTs[y] - slideTs[x]) || (x - y);
+          });
+          slides = slideOrder.map(function (idx) { return slides[idx]; });
 
           if (!slides.length) return;
 
