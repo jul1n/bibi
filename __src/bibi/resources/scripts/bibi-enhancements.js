@@ -866,12 +866,31 @@ import I18N from '../locales/translations.json';
     });
   }
 
+  // Couvertures : image nommée "cover" ou image occupant presque toute la page.
+  // Elles ne doivent pas ouvrir la visionneuse plein écran (le toucher sert à tourner la page).
+  function isBookCoverImage(el) {
+    var hay = [
+      el.getAttribute('src') || '',
+      el.getAttribute('alt') || '',
+      el.getAttribute('id') || '',
+      el.getAttribute('class') || ''
+    ].join(' ');
+    if (/cover/i.test(hay)) return true;
+    if (el.closest && el.closest('[id*="cover" i], [class*="cover" i]')) return true;
+    var view = el.ownerDocument && el.ownerDocument.defaultView;
+    var vw = view ? view.innerWidth : window.innerWidth;
+    var vh = view ? view.innerHeight : window.innerHeight;
+    var rect = el.getBoundingClientRect();
+    return rect.width >= vw * 0.6 && rect.height >= vh * 0.6;
+  }
+
   function findLightboxTarget(rawTarget) {
     if (document.documentElement.classList.contains('book-pre-paginated') || selectModeActive) return null;
     var target = rawTarget && rawTarget.closest ? rawTarget.closest('img, svg') : null;
     if (!target || (target.closest && target.closest('a[href]'))) return null;
     var rect = target.getBoundingClientRect();
     if (rect.width < 48 && rect.height < 48) return null;
+    if (isBookCoverImage(target)) return null;
     return target;
   }
 
