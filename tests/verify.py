@@ -201,6 +201,44 @@ def http_req(base: str, path: str, method: str = "GET", data: bytes | None = Non
         return e.code, dict(e.headers), e.read()
 
 
+SW_TEST_JS = r"""
+const fs = require('fs'), vm = require('vm');
+const stores = new Map(), handlers = {};
+const abs = (r) => new URL(typeof r === 'string' ? r : r.url, 'http://x/bibi/').href;
+const bare = (u) => u.split('?')[0];
+const tick = () => new Promise((r) => setTimeout(r, 1));
+class FakeCache {
+  constructor() { this.m = new Map(); }
+  async put(r, v) { await tick(); const k = abs(r); this.m.delete(k); this.m.set(k, v); }
+  async delete(r, o) { await tick(); let hit = false; for (const k of [...this.m.keys()]) if (k === abs(r) || (o && o.ignoreSearch && bare(k) === bare(abs(r)))) hit = this.m.delete(k); return hit; }
+  async match(r, o) { for (const [k, v] of this.m) if (k === abs(r) || (o && o.ignoreSearch && bare(k) === bare(abs(r)))) return v; }
+  async keys() { await tick(); return [...this.m.keys()].map((url) => ({ url })); }
+}
+let online = true;
+const response = (url) => ({ ok: true, status: 200, type: 'basic', redirected: false, url, headers: new Map([['Content-Length', '10']]), clone() { return this; } });
+const ctx = { URL, Promise, Number, caches: { open: async (n) => stores.get(n) || stores.set(n, new FakeCache()).get(n), keys: async () => [...stores.keys()] },
+  fetch: async (r) => { if (!online) throw new Error('offline'); return response(r.url); },
+  self: { location: { origin: 'http://x' }, addEventListener: (t, f) => { handlers[t] = f; }, clients: {}, skipWaiting() {} } };
+vm.runInNewContext(fs.readFileSync(process.argv[2], 'utf8'), ctx);
+async function go(path, mode) {
+  const held = []; let answer;
+  handlers.fetch({ request: { method: 'GET', url: 'http://x' + path, mode: mode || 'cors', headers: new Headers() }, respondWith: (p) => { answer = p; }, waitUntil: (p) => held.push(p) });
+  const res = await answer; await Promise.all(held);   // only what the worker asked the browser to wait for
+  return [res, held.length];
+}
+(async () => {
+  let heldAlways = true;
+  for (let i = 0; i < 230; i++) heldAlways = (await go('/bibi/covers/' + i + '.jpg'))[1] === 1 && heldAlways;
+  for (let i = 0; i < 50; i++) heldAlways = (await go('/bibi/?book=' + i + '.epub', 'navigate'))[1] === 1 && heldAlways;
+  for (let i = 0; i < 25; i++) heldAlways = (await go('/bibi-bookshelf/' + i + '.epub'))[1] === 1 && heldAlways;
+  const shell = [...stores.entries()].find(([n]) => n.startsWith('bibi-reader-'))[1], books = stores.get('bibi-books-v1');
+  const covers = [...shell.m.keys()].filter((k) => k.includes('/covers/')), pages = [...shell.m.keys()].filter((k) => !k.includes('/covers/'));
+  online = false;
+  const [offline] = await go('/bibi/?book=never-seen.epub', 'navigate');
+  console.log(JSON.stringify({ heldAlways, covers: covers.length, oldestGone: !covers.some((k) => k.endsWith('/0.jpg')), pages: pages.length, books: books.m.size, offline: !!offline }));
+})();
+"""
+
 APACHE_CONF = """ServerRoot "{root}"
 Listen 127.0.0.1:{port}
 ServerName 127.0.0.1
@@ -488,6 +526,15 @@ console.log('OK');
         res = subprocess.run([node_bin, "--no-warnings", "--input-type=module", "-e", zr_script], capture_output=True, text=True)
         check("ZipReader unit test (on-the-fly & at-once paths: STORED, DEFLATE, 12B & 16B descriptors)",
               res.returncode == 0 and res.stdout.strip() == "OK", res.stderr.strip())
+
+    if node_bin:
+        with tempfile.TemporaryDirectory(prefix="bibi-sw-") as sw_tmp:
+            sw_test = Path(sw_tmp) / "sw-test.cjs"
+            sw_test.write_text(SW_TEST_JS, encoding="utf-8")
+            res = subprocess.run([node_bin, str(sw_test), str(DIST / "bibi" / "sw.js")], capture_output=True, text=True)
+        check("sw.js: cache bounded (200 covers, 1 page, 20 books), every write held by waitUntil(), page served offline",
+              res.stdout.strip() == '{"heldAlways":true,"covers":200,"oldestGone":true,"pages":1,"books":20,"offline":true}',
+              res.stdout.strip() + res.stderr[-400:])
 
     # --- 2. Dynamic local PHP/HTTP test suite ---
     with tempfile.TemporaryDirectory(prefix="bibi-verify-") as tmp_str:

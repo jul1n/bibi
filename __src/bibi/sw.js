@@ -1,12 +1,14 @@
 // Bump together with "bibi-enhancements.{css,js}?v=" (in index.html and SHELL_ASSETS below) at every deploy
 // so the old cache is purged; versioned "?v=" requests also bypass stale cache entries online.
-const CACHE_NAME = 'bibi-reader-v45';
+const CACHE_NAME = 'bibi-reader-v46';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
 // origin's storage quota is shared. Books can also be pinned/unpinned explicitly
 // from the library UI.
 const BOOKS_CACHE_NAME = 'bibi-books-v1';
 const MAX_CACHED_BOOKS = 20;
 const MAX_CACHED_BOOK_BYTES = 60 * 1024 * 1024;
+// Covers live in the shell cache: bounded too (a library of hundreds of books would fill it).
+const MAX_CACHED_COVERS = 200;
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -14,7 +16,7 @@ const SHELL_ASSETS = [
   './resources/icons/icon-192.png',
   './resources/icons/icon-512.png',
   './resources/styles/bibi.css',
-  './resources/styles/bibi-enhancements.css?v=45',
+  './resources/styles/bibi-enhancements.css?v=46',
   './resources/styles/fonts/MaterialIcons-Regular.woff2',
   './resources/fonts/atkinson-hyperlegible.css',
   './resources/fonts/atkinson-hyperlegible-latin-400-normal.woff2',
@@ -25,7 +27,7 @@ const SHELL_ASSETS = [
   './resources/fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2',
   './wardrobe/everyday/bibi.dress.css',
   './resources/scripts/bibi.js',
-  './resources/scripts/bibi-enhancements.js?v=45',
+  './resources/scripts/bibi-enhancements.js?v=46',
   './presets/default.js',
   './extensions/sanitizer.js',
   './extensions/extractor/at-once.js',
@@ -73,11 +75,20 @@ async function cacheBook(request, response) {
   }
 }
 
-async function networkFirstBook(request) {
+/**
+ * Keeps the worker alive until a background write or cleanup of the cache is over: the browser may otherwise stop
+ * it as soon as the page has its answer. A failed write (quota...) never fails the page.
+ */
+function inBackground(event, promise) {
+  event.waitUntil(promise.catch(() => {}));
+}
+
+async function networkFirstBook(event) {
+  const request = event.request;
   try {
     const response = await fetch(request);
     if (response && response.ok && response.type === 'basic') {
-      cacheBook(request, response.clone()).catch(() => {});
+      inBackground(event, cacheBook(request, response.clone()));
     }
     return response;
   } catch (err) {
@@ -88,16 +99,35 @@ async function networkFirstBook(request) {
   }
 }
 
-async function networkFirstAndCache(request) {
+/** Keeps only the newest MAX_CACHED_COVERS covers (Cache Storage lists keys in insertion order). */
+async function trimCovers(cache) {
+  const covers = (await cache.keys()).filter((r) => new URL(r.url).pathname.includes('/covers/'));
+  for (let i = 0; i < covers.length - MAX_CACHED_COVERS; i++) await cache.delete(covers[i]);
+}
+
+async function storeCover(cache, request, response) {
+  // Delete then put: the cover moves to the end of the key order (last used), then the oldest go.
+  await cache.delete(request, { ignoreSearch: true });
+  await cache.put(request, response);
+  await trimCovers(cache);
+}
+
+async function networkFirstAndCache(event) {
+  const request = event.request;
   const cache = await caches.open(CACHE_NAME);
+  // Every "?book=…" page is the same index.html: stored once under the page's address without its
+  // query, not once per book and per position in it (the cache would otherwise grow without end).
+  const isNavigation = request.mode === 'navigate';
+  const key = isNavigation ? new URL(request.url).origin + new URL(request.url).pathname : request;
   try {
     const response = await fetch(request);
-    if (response && response.ok && response.type === 'basic') {
-      cache.put(request, response.clone()).catch(() => {});
+    if (response && response.ok && response.type === 'basic' && !response.redirected) {
+      const isCover = new URL(request.url).pathname.includes('/covers/');
+      inBackground(event, isCover ? storeCover(cache, request, response.clone()) : cache.put(key, response.clone()));
     }
     return response;
   } catch (err) {
-    const cached = await cache.match(request);
+    const cached = await cache.match(key, isNavigation ? { ignoreSearch: true } : undefined);
     if (cached) return cached;
     if (request.mode === 'navigate') {
       const shell = await cache.match('./index.html') || await cache.match('./');
@@ -118,7 +148,7 @@ self.addEventListener('fetch', (event) => {
   if (url.searchParams.has('csrf') || url.pathname.endsWith('sanitize-epub.php') || url.pathname.endsWith('manage-book.php')) return;
 
   if (url.pathname.endsWith('.epub')) {
-    event.respondWith(networkFirstBook(event.request));
+    event.respondWith(networkFirstBook(event));
     return;
   }
 
@@ -128,7 +158,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.includes('/covers/');
 
   if (isDynamic) {
-    event.respondWith(networkFirstAndCache(event.request));
+    event.respondWith(networkFirstAndCache(event));
     return;
   }
 
@@ -143,7 +173,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const response = await fetch(event.request);
         if (response && response.ok && response.type === 'basic') {
-          cache.put(event.request, response.clone()).catch(() => {});
+          inBackground(event, cache.put(event.request, response.clone()));
         }
         return response;
       } catch (err) {

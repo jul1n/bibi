@@ -24,8 +24,21 @@ function decodeFileName(bytes, isUtf8) {
     return sjisDecoder.decode(bytes);
 }
 
+// Browsers before Chrome 103, Firefox 113 and Safari 16.4 cannot inflate ZIP data natively: say so plainly
+// instead of a technical error (the message is shown to the reader as text).
+const OLD_BROWSER_MESSAGE = /^fr/i.test((typeof navigator != 'undefined' && navigator.language) || '')
+    ? 'Ce navigateur est trop ancien pour ouvrir ce livre : il faut au moins Chrome 103, Edge 103, Firefox 113 ou Safari 16.4.'
+    : 'This browser is too old to open this book: Chrome 103, Edge 103, Firefox 113 or Safari 16.4 at least is needed.';
+
+function newInflater() {
+    try {
+        if (typeof DecompressionStream == 'function') return new DecompressionStream('deflate-raw');
+    } catch (_) { /* "deflate-raw" unknown to this browser */ }
+    throw new Error(OLD_BROWSER_MESSAGE);
+}
+
 async function inflateRaw(bytes) {
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const stream = new Blob([bytes]).stream().pipeThrough(newInflater());
     return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 

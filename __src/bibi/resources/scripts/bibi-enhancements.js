@@ -1047,6 +1047,8 @@ import I18N from '../locales/translations.json';
       loader.appendChild(span);
       document.body.appendChild(loader);
       setTimeout(hideOpenLoader, 6000);
+      // Embedded without autostart, Bibi waits for a click on its "open" button, which the loader would cover.
+      document.addEventListener('bibi:waits', hideOpenLoader);
     }
 
     // The book could not be opened (DRM, empty reading order, invalid file…): say why, instead of an endless spinner.
