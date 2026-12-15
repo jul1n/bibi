@@ -23,8 +23,15 @@ Options -Indexes
 </IfModule>
 
 # --- Performance: compression -------------------------------------------------
+# Brotli for browsers that ask for it, gzip for the others: each filter only acts when the client
+# accepts its encoding and the answer is not compressed yet (order given by "BROTLI_COMPRESS;DEFLATE").
 <IfModule mod_brotli.c>
-    AddOutputFilterByType BROTLI_COMPRESS text/html text/css text/plain application/javascript text/javascript application/json application/manifest+json image/svg+xml
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType BROTLI_COMPRESS;DEFLATE text/html text/css text/plain application/javascript text/javascript application/json application/manifest+json image/svg+xml
+    </IfModule>
+    <IfModule !mod_deflate.c>
+        AddOutputFilterByType BROTLI_COMPRESS text/html text/css text/plain application/javascript text/javascript application/json application/manifest+json image/svg+xml
+    </IfModule>
 </IfModule>
 <IfModule !mod_brotli.c>
     <IfModule mod_deflate.c>

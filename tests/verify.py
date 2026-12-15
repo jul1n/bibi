@@ -306,6 +306,12 @@ def apache_checks(check, httpd: str, php_bin: str) -> None:
             check("Apache: CSP on /bibi/ from the real .htaccess", "script-src 'self'" in (hdrs.get("Content-Security-Policy") or ""))
             st, hdrs, _ = http_req(base, "/bibi/bookshelf.php")
             check("Apache: no X-Powered-By on bookshelf.php", st == 200 and not any(k.lower() == "x-powered-by" for k in hdrs), str(hdrs))
+            sizes = {}
+            for enc in ("br", "gzip"):
+                st, hdrs, body = http_req(base, "/bibi/resources/scripts/bibi.js", headers={"Accept-Encoding": enc})
+                sizes[enc] = (hdrs.get("Content-Encoding"), len(body))
+            check("Apache: bibi.js compressed for brotli and for gzip-only clients",
+                  sizes["br"][0] == "br" and sizes["gzip"][0] == "gzip", str(sizes))
         finally:
             proc.terminate()
             try:
