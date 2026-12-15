@@ -1047,6 +1047,8 @@ import I18N from '../locales/translations.json';
       loader.appendChild(span);
       document.body.appendChild(loader);
       setTimeout(hideOpenLoader, 6000);
+      // Embedded without autostart, Bibi waits for a click on its "open" button, which the loader would cover.
+      document.addEventListener('bibi:waits', hideOpenLoader);
     }
 
     // The book could not be opened (DRM, empty reading order, invalid file…): say why, instead of an endless spinner.
@@ -3152,41 +3154,79 @@ import I18N from '../locales/translations.json';
       return true;
     }
 
+    /**
+     * Sends a request to sanitize-epub.php or manage-book.php with the upload token and the CSRF token,
+     * and resolves with the server's JSON answer ({ ok: false, error } when there is none).
+     * The CSRF token (and its session cookie) is only asked for now: simply browsing the library sets no cookie.
+     * A good upload token is kept for this tab's session; a refused one is forgotten; an expired CSRF
+     * token is asked for again on the next try instead of resending the dead one.
+     */
+    function postWithTokens(url, token, body, contentType) {
+      return (csrfToken ? Promise.resolve() : fetch('bookshelf.php?csrf=1', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && typeof d.csrfToken === 'string') csrfToken = d.csrfToken; })
+        .catch(function () {})
+      ).then(function () {
+        var headers = { 'X-Bibi-Token': token, 'X-CSRF-Token': csrfToken };
+        if (contentType) headers['Content-Type'] = contentType;
+        return fetch(url, { method: 'POST', credentials: 'same-origin', headers: headers, body: body });
+      }).then(function (r) {
+        return r.json().catch(function () { return { ok: false, error: (r.ok ? 'Unexpected server answer' : 'Server error') + ' (HTTP ' + r.status + ')' }; });
+      }).then(function (res) {
+        if (res && res.ok) {
+          try { sessionStorage.setItem(UPLOAD_TOKEN_SESSION_KEY, token); } catch (e) {}
+        } else {
+          if (res && res.error === 'Unauthorized') {
+            try { sessionStorage.removeItem(UPLOAD_TOKEN_SESSION_KEY); } catch (e) {}
+          }
+          if (res && res.error === 'Invalid CSRF token') csrfToken = '';
+        }
+        return res;
+      });
+    }
+
+    /** Calls send(token) with the upload token kept for this tab, or the one the reader types in. */
+    function withUploadToken(send) {
+      var savedToken = '';
+      try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
+      if (savedToken) {
+        send(savedToken);
+        return;
+      }
+      showAccessibleDialog({
+        title: t('importTokenTitle'),
+        message: t('importTokenPrompt'),
+        input: true,
+        inputType: 'password',
+        onClose: function (val) {
+          if (val && val.trim()) send(val.trim());
+        }
+      });
+    }
+
     function uploadSanitizedEpub(file, token) {
       if (isTooLargeForUpload(file)) return;
       var status = document.getElementById('bibi-lib-status');
       if (status) status.textContent = t('importingClean');
       var fd = new FormData();
       fd.append('epub', file);
-      // The CSRF token (and its session cookie) is only asked for now, when importing:
-      // simply browsing the library sets no cookie.
-      (csrfToken ? Promise.resolve() : fetch('bookshelf.php?csrf=1', { credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) { if (d && typeof d.csrfToken === 'string') csrfToken = d.csrfToken; })
-        .catch(function () {})
-      ).then(function () { return fetch('sanitize-epub.php', {
-        method: 'POST',
-        headers: {
-          'X-Bibi-Token': token,
-          'X-CSRF-Token': csrfToken
-        },
-        body: fd
-      }); })
-        .then(function (r) {
-          return r.json().catch(function () { return { ok: false, error: (r.ok ? 'Unexpected server answer' : 'Server error') + ' (HTTP ' + r.status + ')' }; });
-        })
+      postWithTokens('sanitize-epub.php', token, fd)
         .then(function (res) {
           if (res && res.ok && res.book) {
-            try { sessionStorage.setItem(UPLOAD_TOKEN_SESSION_KEY, token); } catch (e) {}
             var saved = res.originalSize > 0 ? Math.round((1 - res.compressedSize / res.originalSize) * 100) : 0;
             if (status) status.textContent = t('importedOk') + ' (' + res.book + (saved > 0 ? ', -' + saved + '%' : '') + ')';
-            window.location.href = '?book=' + encodeURIComponent(res.book);
+            var openBook = function () { window.location.href = '?book=' + encodeURIComponent(res.book); };
+            var removed = Array.isArray(res.removedFiles) ? res.removedFiles : [];
+            if (!removed.length) { openBook(); return; }
+            // Part of the book is gone: say which files before opening it, never in silence.
+            var names = removed.slice(0, 8).map(function (f) { return String(f).split('/').pop(); }).join(', ');
+            showAccessibleDialog({
+              title: t('importedIncompleteTitle'),
+              message: t('importedIncomplete') + ' ' + names + (removed.length > 8 ? '… (' + removed.length + ')' : ''),
+              showCancel: false,
+              onClose: openBook
+            });
           } else {
-            if (res && res.error === 'Unauthorized') {
-              try { sessionStorage.removeItem(UPLOAD_TOKEN_SESSION_KEY); } catch (e) {}
-            }
-            // Session expired: ask for a new CSRF token on the next try instead of resending the dead one.
-            if (res && res.error === 'Invalid CSRF token') csrfToken = '';
             if (status) status.textContent = t('importFailed') + ' ' + ((res && res.error) || 'Error');
           }
         })
@@ -3196,21 +3236,7 @@ import I18N from '../locales/translations.json';
     }
 
     function addToLibrary(file) {
-      var savedToken = '';
-      try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
-      if (savedToken) {
-        uploadSanitizedEpub(file, savedToken);
-      } else {
-        showAccessibleDialog({
-          title: t('importTokenTitle'),
-          message: t('importTokenPrompt'),
-          input: true,
-          inputType: 'password',
-          onClose: function (val) {
-            if (val && val.trim()) uploadSanitizedEpub(file, val.trim());
-          }
-        });
-      }
+      withUploadToken(function (token) { uploadSanitizedEpub(file, token); });
     }
 
     // "Ajouter un livre": add it to the online library (cleaned by sanitize-epub.php, token needed) or
@@ -3396,62 +3422,26 @@ import I18N from '../locales/translations.json';
 
         // ---- Feature 1: library management (edit title/author & delete via manage-book.php) -
         function runManageAction(payload, onDone) {
-          function sendWithToken(token) {
-            (csrfToken ? Promise.resolve() : fetch('bookshelf.php?csrf=1', { credentials: 'same-origin' })
-              .then(function (r) { return r.json(); })
-              .then(function (d) { if (d && typeof d.csrfToken === 'string') csrfToken = d.csrfToken; })
-              .catch(function () {})
-            ).then(function () {
-              return fetch('manage-book.php', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: {
-                  'Content-Type': 'application/json; charset=utf-8',
-                  'X-Bibi-Token': token,
-                  'X-CSRF-Token': csrfToken
-                },
-                body: JSON.stringify(payload)
-              });
-            }).then(function (r) {
-              return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; });
-            }).then(function (res) {
-              if (res && res.ok) {
-                try { sessionStorage.setItem(UPLOAD_TOKEN_SESSION_KEY, token); } catch (e) {}
-                onDone(res);
-              } else {
-                if (res && res.error === 'Unauthorized') {
-                  try { sessionStorage.removeItem(UPLOAD_TOKEN_SESSION_KEY); } catch (e) {}
+          withUploadToken(function (token) {
+            postWithTokens('manage-book.php', token, JSON.stringify(payload), 'application/json; charset=utf-8')
+              .then(function (res) {
+                if (res && res.ok) {
+                  onDone(res);
+                } else {
+                  showAccessibleDialog({
+                    title: t('manageBook'),
+                    message: t('manageFailed') + ' ' + ((res && res.error) || 'Error'),
+                    showCancel: false
+                  });
                 }
-                if (res && res.error === 'Invalid CSRF token') csrfToken = '';
+              }).catch(function (err) {
                 showAccessibleDialog({
                   title: t('manageBook'),
-                  message: t('manageFailed') + ' ' + ((res && res.error) || 'Error'),
+                  message: t('manageFailed') + ' ' + ((err && err.message) || 'Network error'),
                   showCancel: false
                 });
-              }
-            }).catch(function (err) {
-              showAccessibleDialog({
-                title: t('manageBook'),
-                message: t('manageFailed') + ' ' + ((err && err.message) || 'Network error'),
-                showCancel: false
               });
-            });
-          }
-          var savedToken = '';
-          try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
-          if (savedToken) {
-            sendWithToken(savedToken);
-          } else {
-            showAccessibleDialog({
-              title: t('importTokenTitle'),
-              message: t('importTokenPrompt'),
-              input: true,
-              inputType: 'password',
-              onClose: function (val) {
-                if (val && val.trim()) sendWithToken(val.trim());
-              }
-            });
-          }
+          });
         }
 
         function showManageBookDialog(book) {

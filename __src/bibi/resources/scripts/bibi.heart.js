@@ -686,8 +686,10 @@ L.wait = () => {
 
 
 L.openNewWindow = (HRef) => {
-    const WO = window.open(HRef, '_blank', 'noopener');
-    return WO ? WO : location.href = HRef;
+    // With "noopener" window.open() always returns null, opened or not: nothing can be told from it, so there is
+    // no fallback (the old one navigated this window too, every time). Only called from a click: not blocked.
+    window.open(HRef, '_blank', 'noopener');
+    return null;
 };
 
 

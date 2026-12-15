@@ -6,15 +6,21 @@ if (PHP_SAPI !== 'cli' && realpath((string) ($_SERVER['SCRIPT_FILENAME'] ?? ''))
     http_response_code(403);
     exit;
 }
+// "X-Powered-By: PHP/8.x" tells an attacker which flaws to try (expose_php can only be changed in php.ini).
+if (!headers_sent()) header_remove('X-Powered-By');
 
 // Pixel-flood bounds shared by thumbnail generation (bookshelf.php) and image re-encoding (sanitize-epub.php):
 // decoding takes ~5 bytes/pixel, so 16 MP (~80 MB) stays safely under a 128 MB PHP memory_limit.
 const BIBI_MAX_IMAGE_SIDE = 8000;
 const BIBI_MAX_IMAGE_PIXELS = 16000000;
+// An animated GIF costs its reader one drawing per frame, of the frame's size (400 MP: 1600 frames of 500 x 500).
+const BIBI_MAX_GIF_FRAMES = 2000;
+const BIBI_MAX_GIF_TOTAL_PIXELS = 400000000;
 
 // Shared audit log & per-IP auth failure limits (bibi/logs/import.log, denied by logs/.htaccess).
 const BIBI_LOG_FILE = __DIR__ . '/logs/import.log';
-const BIBI_LOG_MAX_BYTES = 1048576; // then rotated to import.log.1
+const BIBI_LOG_MAX_BYTES = 1048576; // then rotated to import.log.1, .2, .3 (the oldest is dropped)
+const BIBI_LOG_KEEP = 3;
 const BIBI_MAX_AUTH_FAILURES = 10;
 const BIBI_AUTH_FAILURE_WINDOW = 900; // 15 minutes
 const BIBI_OVERRIDES_FILE = __DIR__ . '/covers/overrides.json';
@@ -157,6 +163,10 @@ function bibiAppendAuditLog(string $headline, array $extraLines = []): void {
     $dir = privateDir();
     if ($dir !== dirname(BIBI_LOG_FILE)) return;
     if (is_file(BIBI_LOG_FILE) && (int) @filesize(BIBI_LOG_FILE) > BIBI_LOG_MAX_BYTES) {
+        // Several generations: a burst of refused attempts cannot push the history of imports out at once.
+        for ($n = BIBI_LOG_KEEP; $n > 1; $n--) {
+            if (is_file(BIBI_LOG_FILE . '.' . ($n - 1))) @rename(BIBI_LOG_FILE . '.' . ($n - 1), BIBI_LOG_FILE . '.' . $n);
+        }
         @rename(BIBI_LOG_FILE, BIBI_LOG_FILE . '.1');
     }
     $clean = static function (string $v): string { return (string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', $v); };

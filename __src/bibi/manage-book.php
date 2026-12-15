@@ -41,7 +41,7 @@ bibiStartSession();
 $expectedCsrf = $_SESSION['bibi_csrf_token'] ?? '';
 $providedCsrf = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 if (!is_string($expectedCsrf) || $expectedCsrf === '' || !is_string($providedCsrf) || !hash_equals($expectedCsrf, $providedCsrf)) {
-    recordAuthFailure();
+    // Not counted as a failed attempt: only a holder of the right token gets this far (expired session).
     bibiAppendAuditLog('REFUSÉ   gestion bibliothèque : jeton CSRF invalide (adresse ' . $clientIp . ')');
     manageFail(403, 'Invalid CSRF token');
 }
