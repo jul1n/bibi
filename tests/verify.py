@@ -9,11 +9,13 @@ local HTTP/PHP test suite against an isolated temporary copy of __dist/.
 Usage:
     python tests/verify.py
     python tests/verify.py --php /path/to/php
+    python tests/verify.py --apache /path/to/httpd    # also checks the real .htaccess files under Apache
 """
 from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import io
 import json
 import os
@@ -30,6 +32,7 @@ import urllib.request
 import zipfile
 import zlib
 from pathlib import Path
+from xml.etree import ElementTree
 
 REPO = Path(__file__).resolve().parent.parent
 DIST = REPO / "__dist"
@@ -67,7 +70,7 @@ if (strpos($uri, '/bibi/logs/') === 0
 }
 
 if (strpos($uri, '/bibi-bookshelf/') === 0) {
-    if (preg_match('/\.(php\d?|phtml|phar|cgi|pl|py|sh|htaccess|user\.ini)$/i', $base)) {
+    if (preg_match('/(^\.|\.(php\d?|phtml|phar|cgi|pl|py|sh|htaccess|user\.ini)$)/i', $base)) {
         http_response_code(403);
         echo "Forbidden";
         exit;
@@ -198,9 +201,86 @@ def http_req(base: str, path: str, method: str = "GET", data: bytes | None = Non
         return e.code, dict(e.headers), e.read()
 
 
+APACHE_CONF = """ServerRoot "{root}"
+Listen 127.0.0.1:{port}
+ServerName 127.0.0.1
+{modules}
+LoadModule php_module "{php_module}"
+PHPIniDir "{tmp}"
+TypesConfig conf/mime.types
+DocumentRoot "{site}"
+<Directory "{site}">
+  Options Indexes FollowSymLinks
+  AllowOverride All
+  Require all granted
+</Directory>
+DirectoryIndex index.html index.php
+AddHandler application/x-httpd-php .php
+ErrorLog "{tmp}/error.log"
+PidFile "{tmp}/httpd.pid"
+"""
+APACHE_MODULES = ["access_compat", "alias", "authn_core", "authz_core", "authz_host", "autoindex", "brotli", "deflate",
+                  "dir", "env", "expires", "filter", "headers", "mime", "rewrite", "setenvif"]
+
+
+def apache_checks(check, httpd: str, php_bin: str) -> None:
+    """Serves a copy of __dist with the real .htaccess files: the PHP router above only imitates them."""
+    httpd_path = Path(httpd)
+    root = httpd_path.parent.parent if httpd_path.parent.name == "bin" else httpd_path.parent
+    php_dir = Path(php_bin).parent
+    php_module = next(iter(sorted(php_dir.glob("php8apache2_4.dll")) + sorted(php_dir.glob("libphp*.so"))), None)
+    if not httpd_path.is_file() or php_module is None:
+        check("Apache checks: httpd and the PHP Apache module found", False, f"httpd={httpd} php module next to {php_bin}")
+        return
+    modules = "\n".join(f"LoadModule {m}_module modules/mod_{m}.so" for m in APACHE_MODULES
+                         if (root / "modules" / f"mod_{m}.so").is_file())
+    with tempfile.TemporaryDirectory(prefix="bibi-apache-") as tmp_str:
+        tmp = Path(tmp_str)
+        site = tmp / "site"
+        shutil.copytree(DIST, site)
+        (site / "bibi" / "logs").mkdir(parents=True, exist_ok=True)
+        (site / "bibi" / ".bibi-secret.php").write_text(f"<?php return ['upload_token' => '{DUMMY_TOKEN}'];\n", encoding="utf-8")
+        (site / "bibi" / "logs" / "import.log").write_text("x", encoding="utf-8")
+        (site / "bibi-bookshelf" / ".tmp_abc").write_bytes(b"PK")
+        (site / "bibi-bookshelf" / "evil.PHP").write_text("<?php echo 1;", encoding="utf-8")
+        ext_dir = php_dir / "ext"
+        (tmp / "php.ini").write_text(f'extension_dir="{ext_dir.as_posix()}"\n'
+                                     + "".join(f"extension={e}\n" for e in ("gd", "zip", "fileinfo", "mbstring")),
+                                     encoding="utf-8")
+        port = free_port()
+        conf = tmp / "httpd.conf"
+        conf.write_text(APACHE_CONF.format(root=root.as_posix(), port=port, modules=modules, php_module=Path(php_module).as_posix(),
+                                           tmp=tmp.as_posix(), site=site.as_posix()), encoding="utf-8")
+        proc = subprocess.Popen([str(httpd_path), "-f", str(conf)], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        base = f"http://127.0.0.1:{port}"
+        try:
+            for _ in range(50):
+                try:
+                    http_req(base, "/bibi/")
+                    break
+                except Exception:
+                    time.sleep(0.1)
+            for path in ("/bibi/.bibi-secret.php", "/bibi/logs/import.log", "/bibi/bibi-common.php", "/bibi/.htaccess",
+                         "/bibi-bookshelf/.tmp_abc", "/bibi-bookshelf/evil.PHP", "/bibi-bookshelf/"):
+                st, _, _ = http_req(base, path)
+                check(f"Apache: {path} -> 403", st == 403, f"got {st}")
+            st, hdrs, _ = http_req(base, "/bibi/")
+            check("Apache: CSP on /bibi/ from the real .htaccess", "script-src 'self'" in (hdrs.get("Content-Security-Policy") or ""))
+            st, hdrs, _ = http_req(base, "/bibi/bookshelf.php")
+            check("Apache: no X-Powered-By on bookshelf.php", st == 200 and not any(k.lower() == "x-powered-by" for k in hdrs), str(hdrs))
+        finally:
+            proc.terminate()
+            try:
+                proc.communicate(timeout=5)
+            except Exception:
+                proc.kill()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify Bibi build, PHP security, and EPUB sanitization.")
     parser.add_argument("--php", help="Path to PHP CLI executable")
+    parser.add_argument("--apache", default=os.environ.get("BIBI_APACHE_HTTPD"),
+                        help="Path to an Apache httpd executable: also test the real .htaccess files (optional)")
     args = parser.parse_args()
 
     php_bin, php_ext_args = find_php(args.php)
@@ -475,11 +555,21 @@ console.log('OK');
 
             st, _, _ = upload("test.epub", b"not-a-zip", DUMMY_TOKEN, "wrong-csrf", cookie)
             check("Bad CSRF token -> 403", st == 403, f"got {st}")
+            counters = list((site / "bibi" / "logs").glob("auth-*.json"))
+            check("Expired session (right token, bad CSRF) not counted as a failed attempt",
+                  len(counters) == 1 and len(json.loads(counters[0].read_text() or "[]")) == 1)
 
             # Comprehensive EPUB sanitization test
             png = make_png()
             woff2_bytes = (SRC / "bibi" / "resources" / "fonts" / "atkinson-hyperlegible-latin-400-normal.woff2").read_bytes()
-            obf_font = b"\xFF\xFE\x12\x34\x56\x78" + b"\xAA\xBB" * 520
+            # A real IDPF-obfuscated OpenType font: XOR of its first 1040 bytes with SHA-1(book identifier).
+            # The identifier is chosen so that the stored bytes start with \xFF\xFE (a UTF-16 BOM):
+            # the sanitizer must still treat it as a font, not as text.
+            book_uid = "urn:uuid:11111111-2222-3333-4444-000000055313"
+            obf_key = hashlib.sha1(book_uid.encode()).digest()
+            plain_font = b"OTTO" + b"\x00\x0a\x00\x80" + b"\xAA\xBB" * 520
+            obf_font = bytes(b ^ obf_key[i % 20] if i < 1040 else b for i, b in enumerate(plain_font))
+            assert obf_font[:2] == b"\xFF\xFE"
 
             container_xml = b"""<?xml version="1.0" encoding="utf-8"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -489,7 +579,7 @@ console.log('OK');
             opf_good = b"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-    <dc:identifier id="uid">urn:uuid:11111111-2222-3333-4444-555555555555</dc:identifier>
+    <dc:identifier id="uid">urn:uuid:11111111-2222-3333-4444-000000055313</dc:identifier>
     <dc:title>Livre Test &lt;/title&gt;&lt;b id=&quot;injected&quot;&gt;titre&lt;/b&gt;</dc:title>
     <dc:creator>Auteur Local</dc:creator>
     <dc:language>fr</dc:language>
@@ -610,6 +700,132 @@ console.log('OK');
                       "example.invalid" not in css_out and "@import" not in css_out.lower())
                 check("Local @font-face WOFF2 URL preserved in CSS", "atkinson.woff2" in css_out)
 
+            # Bypasses found by the audit of 2026-12-15 (each must now be neutralized) and what must stay intact.
+            def opf_for(items: list[tuple[str, str, str]], spine: str = "c1") -> bytes:
+                manifest = "".join(f'<item id="{i}" href="{h}" media-type="{t}"/>' for i, h, t in items)
+                return (f'''<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">{book_uid}</dc:identifier>
+    <dc:title>Pièges</dc:title><dc:language>fr</dc:language></metadata>
+  <manifest>{manifest}</manifest><spine><itemref idref="{spine}"/></spine>
+</package>''').encode("utf-8")
+
+            last_answer: dict = {}
+
+            def sanitized(entries: list[tuple[str, bytes]], items: list[tuple[str, str, str]]):
+                st_t, _, body_t = upload("pieges.epub", make_epub([
+                    ("mimetype", b"application/epub+zip"), ("META-INF/container.xml", container_xml),
+                    ("OEBPS/content.opf", opf_for(items))] + entries), DUMMY_TOKEN, csrf, cookie)
+                jt = json.loads(body_t.decode("utf-8"))
+                last_answer.clear()
+                last_answer.update(jt)
+                if st_t != 200:
+                    return st_t, {}
+                with zipfile.ZipFile(site / "bibi-bookshelf" / jt["book"]) as zt:
+                    out = {n: zt.read(n) for n in zt.namelist()}
+                (site / "bibi-bookshelf" / jt["book"]).unlink()
+                return st_t, out
+
+            gif_tail = make_1x1_gif()[:-1] + b"\x21\xfe\x08<script>\x00;" + b"<html><script>alert(1)</script>"
+            st_t, out = sanitized([
+                ("OEBPS/c1.xhtml", b'''<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>t</title>
+<style>ul > li { color: red }</style><link rel="stylesheet" href="s.css"/></head>
+<body xml:base="javascript:alert(1)//"><p style="background:url(&quot;ht\\9 tps://evil.invalid/a&quot;)">x</p>
+<svg xmlns="http://www.w3.org/2000/svg"><animateColor attributeName="href" values="javascript:alert(1)"/>
+<foo:bar xmlns:foo="http://www.w3.org/2000/svg"/><rect fill="url(#g)" width="1" height="1"/></svg>
+<math xmlns="http://www.w3.org/1998/Math/MathML"><mfrac><mn>1</mn><mn>2</mn></mfrac></math></body></html>'''),
+                ("OEBPS/s.css", b'p{background:url("ht\\9 tps://evil.invalid/1")} q{background:url(\\20 https://evil.invalid/2)}'
+                                b' r{background:url("h\\A ttps://evil.invalid/3")} s{background:url(img/ok.png)} t::before{content:"url(http://x)"}'),
+                ("OEBPS/c2.shtml", b"<html><body><script>alert(1)</script></body></html>"),
+                ("OEBPS/a.gif", gif_tail),
+                ("OEBPS/fake.mp3", b"<html><script>alert(1)</script></html>"),
+                ("OEBPS/ok.mp3", b"ID3\x04\x00\x00\x00\x00\x00\x00" + b"\x00" * 64),
+                ("OEBPS/bad.xhtml", b"<html><head><title>t</title></head><body><p>" + b"Texte du chapitre. " * 8 + b"<br>fin</p></body></html>"),
+            ], [("c1", "c1.xhtml", "application/xhtml+xml"), ("css", "s.css", "text/css"), ("c2", "c2.shtml", "text/css"),
+                ("g", "a.gif", "image/gif"), ("m1", "fake.mp3", "audio/mpeg"), ("m2", "ok.mp3", "audio/mpeg"),
+                ("c3", "bad.xhtml", "application/xhtml+xml")])
+            check("Audit 2026-12-15 trap EPUB accepted (200)", st_t == 200, f"got {st_t}")
+            if out:
+                c1 = out.get("OEBPS/c1.xhtml", b"")
+                css_t = out.get("OEBPS/s.css", b"")
+                check("CSS escapes \\9 \\20 \\A no longer hide external URLs (file and style attribute)",
+                      b"evil.invalid" not in css_t and b"evil.invalid" not in c1, css_t[:200])
+                check("Relative url() and url() text inside a CSS string preserved",
+                      b"url(img/ok.png)" in css_t and b'content:"url(http://x)"' in css_t)
+                check("Unknown SVG element and <animateColor> removed, xml:base removed",
+                      b"animatecolor" not in c1.lower() and b"foo:bar" not in c1 and b"xml:base" not in c1)
+                check("Known SVG/MathML kept (rect url(#g), mfrac)", b'fill="url(#g)"' in c1 and b"<mfrac>" in c1)
+                check("<style> child selector written as \"ul > li\" (read as HTML), no \"<!\" for DOMPurify to drop",
+                      b"<style>ul > li" in c1 and b"<![CDATA[" not in c1, c1[:300])
+                check("File declared text/css but starting with markup cleaned as markup",
+                      b"<script" not in out.get("OEBPS/c2.shtml", b"<script"))
+                gif_out = out.get("OEBPS/a.gif", b"")
+                check("GIF rebuilt: comment and data after the trailer removed", gif_out.endswith(b";") and b"<script" not in gif_out)
+                check("Audio without a valid signature dropped, valid MP3 kept",
+                      "OEBPS/fake.mp3" not in out and "OEBPS/ok.mp3" in out)
+                bad_out = out.get("OEBPS/bad.xhtml", b"")
+                check("Malformed .xhtml chapter rewritten as well-formed XHTML",
+                      b'xmlns="http://www.w3.org/1999/xhtml"' in bad_out and b"<br/>" in bad_out)
+
+            # Removal policy: never silent, never a dangling declaration, and never a missing page.
+            page = b'<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title></head><body><p>Page</p><img src="broken.png" alt="Photo"/></body></html>'
+            chapter = ("c1", "c1.xhtml", "application/xhtml+xml")
+            st_t, out = sanitized([
+                ("OEBPS/c1.xhtml", page), ("OEBPS/broken.png", make_corrupt_png()), ("OEBPS/bad.otf", b"not a font"),
+                ("OEBPS/ok.png", png), ("OEBPS/undeclared.png", png), ("OEBPS/notes.plist", b"x"), ("OEBPS/app.js", b"alert(1)"),
+                ("META-INF/encryption.xml", enc_idpf.replace(b"OEBPS/obf.otf", b"OEBPS/bad.otf")),
+            ], [chapter, ("im", "broken.png", "image/png"), ("ft", "bad.otf", "font/otf"), ("ok", "ok.png", "image/png"),
+                ("js", "app.js", "application/javascript")])
+            opf_out = out.get("OEBPS/content.opf", b"").decode("utf-8")
+            hrefs = re.findall(r'<item [^>]*href="([^"]+)"', opf_out)
+            check("Removed files are named in the answer (scripts and system files are not)",
+                  st_t == 200 and sorted(last_answer.get("removedFiles", [])) == ["OEBPS/bad.otf", "OEBPS/broken.png", "OEBPS/undeclared.png"],
+                  str(last_answer))
+            check("Manifest declares exactly the files still in the book", sorted(hrefs) == ["c1.xhtml", "ok.png"]
+                  and all("OEBPS/" + h in out for h in hrefs), str(hrefs))
+            check("encryption.xml dropped with the only font it declared", "META-INF/encryption.xml" not in out)
+            st_t, _ = sanitized([("OEBPS/c1.xhtml", page), ("OEBPS/p2.svg", b"<svg xmlns='http://www.w3.org/2000/svg'><g></svg>")],
+                                [chapter, ("p2", "p2.svg", "image/svg+xml")])
+            check("Unreadable SVG outside the reading order: removed and named", st_t == 200 and last_answer.get("removedFiles") == ["OEBPS/p2.svg"])
+            st_t, _ = sanitized([("OEBPS/p2.svg", b"<svg xmlns='http://www.w3.org/2000/svg'><g></svg>")], [("c1", "p2.svg", "image/svg+xml")])
+            check("Unreadable SVG page in the reading order -> whole book refused (422)", st_t == 422, f"got {st_t}")
+
+            # XHTML rewrite: well-formed for a strict XML parser (namespaces included), text intact.
+            messy = (b'<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="fr"><head><title>t</title></head><body><p @click="x" v-on:click="y">Un<br>deux <o:p>trois</o:p> & quatre\x0c</p>'
+                     b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><use xlink:href="#a"/></svg><p epub:type="x">cinq</body></html>')
+            st_t, out = sanitized([("OEBPS/c1.xhtml", messy)], [chapter])
+            try:
+                tree = ElementTree.fromstring(out.get("OEBPS/c1.xhtml", b""))
+                words = " ".join("".join(tree.itertext()).split())
+            except ElementTree.ParseError as e:
+                words = f"not well-formed: {e}"
+            check("Messy HTML chapter named .xhtml: strictly well-formed, no text lost",
+                  all(w in words for w in ("Un", "deux", "trois", "& quatre", "cinq")), words)
+
+            # GIF: sizes announced by the frames, weight of the animation, data hidden in control blocks.
+            def gif(frames: bytes, before: bytes = b"") -> bytes:
+                return b"GIF89a\x02\x00\x02\x00\x80\x00\x00" + b"\x00" * 3 + b"\xff" * 3 + before + frames + b";"
+
+            def frame(w: int, h: int) -> bytes:
+                return b"," + struct.pack("<HHHHB", 0, 0, w, h, 0) + b"\x02\x02D\x01\x00"
+
+            gif_item = [chapter, ("g", "a.gif", "image/gif")]
+            for label, data, kept in [
+                ("frame larger than the limits under a 2x2 header", gif(frame(60000, 60000)), False),
+                ("more than 400 MP of animation", gif(frame(4000, 4000) * 26), False),
+                ("more than 2000 frames", gif(frame(2, 2) * 2001), False),
+                ("no frame at all", gif(b""), False),
+                ("ordinary 200-frame animation", gif(frame(500, 500) * 200), True),
+            ]:
+                _, out = sanitized([("OEBPS/c1.xhtml", page), ("OEBPS/a.gif", data)], gif_item)
+                check(f"GIF {label}: {'kept' if kept else 'removed'}", bool(out) and ("OEBPS/a.gif" in out) == kept)
+            hidden = b"!\xf9\x04\x04\x0a\x00\x00\x08<script>\x00" + b"!\xff\x0bNETSCAPE2.0\x03\x01\x00\x00\x08<script>\x00"
+            _, out = sanitized([("OEBPS/c1.xhtml", page), ("OEBPS/a.gif", gif(frame(2, 2) * 2, hidden))], gif_item)
+            g = out.get("OEBPS/a.gif", b"")
+            check("GIF control and loop blocks rewritten without the data hidden in them",
+                  b"<script" not in g and b"!\xf9\x04\x04\x0a\x00\x00\x00," in g and b"NETSCAPE2.0\x03\x01\x00\x00\x00" in g, repr(g))
+
             st2, _, body2 = upload("livre.php.epub", epub_good, DUMMY_TOKEN, csrf, cookie)
             j2 = json.loads(body2.decode("utf-8"))
             second_name = j2.get("book", "")
@@ -620,6 +836,30 @@ console.log('OK');
             bs = json.loads(body.decode("utf-8"))
             rec = [b for b in bs["books"] if b["name"] == saved_name]
             check("bookshelf.php lists book & generates cover+1.png thumbnail", len(rec) == 1 and bool(rec[0]["cover"]))
+
+            # Without GD no picture can be checked: the import is refused, whatever the book contains.
+            port_nogd = free_port()
+            proc_nogd = subprocess.Popen([php_bin, *php_ext_args, "-d", "disable_functions=imagecreatefromstring",
+                                          "-S", f"127.0.0.1:{port_nogd}", str(router)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                base_nogd = f"http://127.0.0.1:{port_nogd}"
+                for _ in range(40):
+                    try:
+                        _, h_ng, b_ng = http_req(base_nogd, "/bibi/bookshelf.php?csrf=1")
+                        break
+                    except Exception:
+                        time.sleep(0.1)
+                books_before = sorted(p.name for p in (site / "bibi-bookshelf").iterdir())
+                mp_body, mp_type = multipart_body("epub", "nogd.epub", epub_good)
+                st_ng, _, b_up = http_req(base_nogd, "/bibi/sanitize-epub.php", method="POST", data=mp_body, headers={
+                    "Content-Type": mp_type, "X-Bibi-Token": DUMMY_TOKEN, "X-CSRF-Token": json.loads(b_ng)["csrfToken"],
+                    "Cookie": (h_ng.get("Set-Cookie") or "").split(";", 1)[0]})
+                check("Without GD: import refused (500, explicit message), nothing stored",
+                      st_ng == 500 and b"GD extension" in b_up and books_before == sorted(p.name for p in (site / "bibi-bookshelf").iterdir()),
+                      f"{st_ng} {b_up[:120]!r}")
+            finally:
+                proc_nogd.kill()
+                proc_nogd.wait()
 
             # manage-book.php security & functional checks (Feature 1)
             def manage(payload: dict, token: str = DUMMY_TOKEN, csrf_tok: str = csrf):
@@ -723,12 +963,22 @@ console.log('OK');
 
             st, _, _ = http_req(base, "/bibi/logs/import.log")
             check("Direct access to /bibi/logs/import.log -> 403", st == 403, f"got {st}")
+            (site / "bibi-bookshelf" / ".tmp_abc").write_bytes(b"PK")
+            st, _, _ = http_req(base, "/bibi-bookshelf/.tmp_abc")
+            check("Hidden file in /bibi-bookshelf/ -> 403", st == 403, f"got {st}")
+            check("No temporary import file left behind",
+                  not [p.name for p in (site / "bibi" / "logs").iterdir() if p.name.startswith("import-")])
         finally:
             proc.terminate()
             try:
                 proc.communicate(timeout=5)
             except Exception:
                 proc.kill()
+
+    if args.apache:
+        apache_checks(check, args.apache, php_bin)
+    else:
+        print("[SKIP] Apache checks of the real .htaccess files (pass --apache /path/to/httpd)")
 
     print(f"\nSUMMARY: {len(failures)} failure(s).")
     return 1 if failures else 0

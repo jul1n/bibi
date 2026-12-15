@@ -3180,7 +3180,17 @@ import I18N from '../locales/translations.json';
             try { sessionStorage.setItem(UPLOAD_TOKEN_SESSION_KEY, token); } catch (e) {}
             var saved = res.originalSize > 0 ? Math.round((1 - res.compressedSize / res.originalSize) * 100) : 0;
             if (status) status.textContent = t('importedOk') + ' (' + res.book + (saved > 0 ? ', -' + saved + '%' : '') + ')';
-            window.location.href = '?book=' + encodeURIComponent(res.book);
+            var openBook = function () { window.location.href = '?book=' + encodeURIComponent(res.book); };
+            var removed = Array.isArray(res.removedFiles) ? res.removedFiles : [];
+            if (!removed.length) { openBook(); return; }
+            // Part of the book is gone: say which files before opening it, never in silence.
+            var names = removed.slice(0, 8).map(function (f) { return String(f).split('/').pop(); }).join(', ');
+            showAccessibleDialog({
+              title: t('importedIncompleteTitle'),
+              message: t('importedIncomplete') + ' ' + names + (removed.length > 8 ? '… (' + removed.length + ')' : ''),
+              showCancel: false,
+              onClose: openBook
+            });
           } else {
             if (res && res.error === 'Unauthorized') {
               try { sessionStorage.removeItem(UPLOAD_TOKEN_SESSION_KEY); } catch (e) {}

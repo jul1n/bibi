@@ -11,8 +11,8 @@ Options -Indexes
 </IfModule>
 
 # (?i): "BOOK.PHP" is as dangerous as "book.php". Denied by name, which also works under PHP-FPM
-# (where "php_flag engine off" above has no effect).
-<FilesMatch "(?i)\.(php\d?|phtml|phar|cgi|pl|py|sh|htaccess|user\.ini)$">
+# (where "php_flag engine off" above has no effect). Hidden files (".tmp…", ".DS_Store") are never books.
+<FilesMatch "(?i)(^\.|\.(php\d?|phtml|phar|cgi|pl|py|sh|htaccess|user\.ini)$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
