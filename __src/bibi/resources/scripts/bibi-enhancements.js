@@ -1,4 +1,5 @@
 import I18N from '../locales/translations.json';
+import * as Static from './bibi-static.js'; // static build only (see build.mjs --static): dropped from the PHP build
 
 (function () {
   // =========================================================================
@@ -244,6 +245,10 @@ import I18N from '../locales/translations.json';
     return { code: 'en', name: 'English', locale: 'en-US', dir: 'ltr' };
   }
   function t(key) {
+    if (__BIBI_STATIC__) {
+      var own = Static.text(getLang(), key);
+      if (own !== undefined) return own;
+    }
     var dict = I18N[getLang()] || I18N.en;
     return (dict && dict[key] !== undefined) ? dict[key] : (I18N.en ? I18N.en[key] : key);
   }
@@ -642,6 +647,9 @@ import I18N from '../locales/translations.json';
     if (!iframe) return '';
     if (iframe.dataset && iframe.dataset.bibiChapterKey) return iframe.dataset.bibiChapterKey;
     var key = iframe.getAttribute('name') || iframe.id || '';
+    // The chapter's own file: "frame-N" is not known for a chapter that is not in the page yet, and a
+    // highlight was then also shown in the other chapters that hold the same words.
+    if (__BIBI_STATIC__ && iframe.AnchorPath) key = iframe.AnchorPath;
     if (!key) {
       var all = document.querySelectorAll('iframe');
       for (var i = 0; i < all.length; i++) {
@@ -654,7 +662,7 @@ import I18N from '../locales/translations.json';
 
   var highlightsCache = null;
   var highlightsCacheKey = '';
-  function hlStorageKey() { return 'bibi-highlights:' + getBookId(); }
+  function hlStorageKey() { return 'bibi-highlights:' + (__BIBI_STATIC__ ? Static.bookKey() : getBookId()); }
   function loadHighlights() {
     var k = hlStorageKey();
     if (highlightsCache && highlightsCacheKey === k) return highlightsCache;
@@ -1057,7 +1065,7 @@ import I18N from '../locales/translations.json';
       var err = e && e.detail;
       var msg = String((err && err.message) || err || '').replace(/^(Error:\s*)+/, '');
       if (!msg || document.getElementById('bibi-open-error')) return;
-      showAccessibleDialog({ title: t('bookOpenFailed'), message: msg, showCancel: false });
+      showAccessibleDialog({ title: t('bookOpenFailed'), message: msg, showCancel: false, onClose: __BIBI_STATIC__ ? Static.goHome : undefined });
       var last = document.querySelector('.bibi-modal:last-of-type');
       if (last) last.id = 'bibi-open-error';
     });
@@ -1393,7 +1401,7 @@ import I18N from '../locales/translations.json';
           ttsFab.setAttribute('aria-pressed', 'true');
           return window.BibiTTS.open({
             uiLang: getLang(),
-            bookId: getBookId(),
+            bookId: __BIBI_STATIC__ ? Static.bookKey() : getBookId(),
             resumeSaved: !!resumeSaved,
             forceMode: forceMode || '',
             showDialog: showAccessibleDialog,
@@ -1625,7 +1633,7 @@ import I18N from '../locales/translations.json';
     function exportHighlights(format) {
       var list = loadHighlights();
       if (!list.length) return;
-      var bookId = getBookId();
+      var bookId = __BIBI_STATIC__ ? Static.bookKey() : getBookId();
       var title = (document.title || bookId || 'bibi-notes').trim();
       var slug = bookId.replace(/\.epub$/i, '').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || 'bibi-notes';
       var colors = t('colorNames') || {};
@@ -2946,6 +2954,7 @@ import I18N from '../locales/translations.json';
     function isBackupSafeKey(k) {
       if (typeof k !== 'string' || !k || k.length > 260) return false;
       if (k === UPLOAD_TOKEN_SESSION_KEY || k === 'bibi-cookies-migrated') return false;
+      if (__BIBI_STATIC__ && k.indexOf('BibiBiscuits:') === 0) return true; // bookmarks and last page read
       return k.indexOf('bibi-') === 0 || k.indexOf('Bibi|') === 0 || k.indexOf('/bibi.js') !== -1;
     }
     function exportProfileBackup() {
@@ -3245,6 +3254,7 @@ import I18N from '../locales/translations.json';
       if (!this.files || !this.files[0]) return;
       var file = this.files[0];
       this.value = '';
+      if (__BIBI_STATIC__) { Static.openFile(file); return; }
       if (!canAddToLibrary()) { readWithoutAdding(file); return; }
       var tooLarge = file.size > MAX_UPLOAD_BYTES;
       showAccessibleDialog({
@@ -3275,6 +3285,11 @@ import I18N from '../locales/translations.json';
           setTimeout(handOver, 100);
         }
       })();
+    }
+
+    if (__BIBI_STATIC__) {
+      Static.initHome({ overlay: overlay, fileInput: fileInput, t: t, open: readWithoutAdding });
+      return;
     }
 
     fetch('bookshelf.php')

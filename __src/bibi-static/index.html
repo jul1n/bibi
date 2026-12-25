@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html id="bibi" lang="fr">
+
+
+	<head>
+
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<!-- Mêmes règles que bibi/.htaccess, que GitHub Pages ignore. « frame-ancestors » n'existe pas en balise. -->
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' blob: data:; img-src 'self' data: blob:; font-src 'self' data: blob:; frame-src 'self' blob:; connect-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+		<meta name="referrer" content="strict-origin-when-cross-origin" />
+
+		<title>Bibi · Lecteur EPUB</title>
+		<meta name="description" content="Lisez vos livres EPUB dans le navigateur, sans rien envoyer : marque-pages, notes, lecture à voix haute, hors ligne." />
+
+		<!-- # Bibi | EPUB Reader on your website. : © Satoru Matsushima - https://bibi.epub.link or https://github.com/satorumurmur/bibi / Licensed under the MIT License - https://github.com/satorumurmur/bibi/blob/master/LICENSE -->
+
+		<link id="bibi-style" rel="stylesheet" href="resources/styles/bibi.css" />
+		<link rel="manifest" href="manifest.webmanifest" />
+		<meta name="theme-color" content="#8b3a2b" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="Bibi EPUB" />
+		<link rel="icon" type="image/png" href="resources/icons/icon-192.png" />
+		<link rel="apple-touch-icon" href="resources/icons/icon-192.png" />
+		<link id="bibi-dress" rel="stylesheet" href="wardrobe/everyday/bibi.dress.css" />
+		<link id="bibi-enhancements-style" rel="stylesheet" href="resources/styles/bibi-enhancements.css?v=__VERSION__" />
+		<link rel="stylesheet" href="resources/styles/bibi-static.css?v=__VERSION__" />
+		<!-- Ne pas changer les chemins de bibi.js et de default.js : les marque-pages des lecteurs sont rangés sous le second. -->
+		<script src="resources/scripts/bibi-old-browser.js?v=__VERSION__" defer></script>
+		<script id="bibi-script" src="resources/scripts/bibi.js" defer></script>
+		<script id="bibi-enhancements-script" src="resources/scripts/bibi-enhancements.js?v=__VERSION__" defer></script>
+		<script id="bibi-preset" src="presets/default.js" data-bibi-bookshelf="" defer></script>
+
+	</head>
+
+
+	<body data-bibi-book="">
+
+		<noscript><p>Ce lecteur a besoin de JavaScript. / This reader needs JavaScript.</p></noscript>
+
+		<div id="bibi-info">
+			<h1>Bibi, lecteur de livres EPUB dans le navigateur</h1>
+			<ul>
+				<li><a href="https://github.com/satorumurmur/bibi">Bibi, © Satoru Matsushima</a>, licence MIT (<a href="LICENSE.txt">LICENSE.txt</a>)</li>
+				<li><a href="https://github.com/jul1n/bibi">Code source de cette version</a></li>
+				<li><a href="ancienne-version/">Ancienne version</a></li>
+			</ul>
+		</div>
+
+		<div id="bibi-book-data" data-bibi-book-mimetype="application/epub+zip" hidden="hidden">
+		</div>
+
+	</body>
+
+
+</html>

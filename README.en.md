@@ -151,6 +151,13 @@ npm test
 ```
 Production-ready files are generated in `__dist/` (`__dist/bibi/` — including `bibi-common.php`, `bookshelf.php`, `sanitize-epub.php`, and `manage-book.php` — and `__dist/bibi-bookshelf/`).
 
+### Static version, without PHP (GitHub Pages)
+```bash
+npm run build:static                                        # into __dist-static/
+node build/build.mjs --static --out=../bibi-lecteur/site    # updates the published site
+```
+Published at [jul1n.github.io/bibi-lecteur](https://jul1n.github.io/bibi-lecteur/): no library and no upload, it opens an EPUB (or bibiZine `.zip`) file of the device. With `--out=`, only the files made by the build are replaced. **Never move `resources/scripts/bibi.js` or `presets/default.js`**: Bibi files the readers' bookmarks under the address of `presets/default.js`.
+
 ---
 
 ## 6. License & Credits

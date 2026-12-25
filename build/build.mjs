@@ -7,6 +7,8 @@
  *   node build/build.mjs --dev           # development build with inline sourcemaps
  *   node build/build.mjs --watch         # rebuild automatically on changes in __src/
  *   node build/build.mjs --serve         # dev watch + static HTTP preview server
+ *   node build/build.mjs --static        # reader alone, without PHP (GitHub Pages...) -> __dist-static/
+ *   node build/build.mjs --static --out=../bibi-lecteur/site   # same, updates an existing folder in place
  *   node build/build.mjs --make-dress-template
  */
 
@@ -24,9 +26,12 @@ const Bibi = require('../bibi.info.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, Bibi.SRC);
-const DIST = path.join(ROOT, Bibi.DIST);
 
 const ARGS = new Set(process.argv.slice(2));
+const IS_STATIC = ARGS.has('--static');
+const OUT_ARG = process.argv.slice(2).find(a => a.startsWith('--out='));
+if (OUT_ARG && !IS_STATIC) throw new Error('--out= only goes with --static');
+const DIST = OUT_ARG ? path.resolve(OUT_ARG.slice('--out='.length)) : path.join(ROOT, Bibi.DIST + (IS_STATIC ? '-static' : ''));
 const IS_DEV = ARGS.has('--dev');
 const IS_WATCH = ARGS.has('--watch') || ARGS.has('--serve');
 const IS_SERVE = ARGS.has('--serve');
@@ -51,6 +56,7 @@ const JS_ENTRIES = [
     ['bibi/extensions/extractor/on-the-fly.js', 'bibi/extensions/extractor/on-the-fly.js'],
     ['bibi/extensions/extractor/on-the-fly.bibi-zip-loader.worker.js', 'bibi/extensions/extractor/bibi-zip-loader/worker.js'],
     ['bibi/extensions/sanitizer.js', 'bibi/extensions/sanitizer.js'],
+    ...(IS_STATIC ? [['bibi/extensions/zine.js', 'bibi/extensions/zine.js']] : []),
     ['bibi/resources/scripts/bibi.js', 'bibi/resources/scripts/bibi.js'],
     ['bibi/resources/scripts/bibi-enhancements.js', 'bibi/resources/scripts/bibi-enhancements.js'],
 ];
@@ -58,7 +64,7 @@ const JS_ENTRIES = [
 const CSS_ENTRIES = [
     'bibi/resources/styles/bibi.css',
     'bibi/resources/styles/bibi-enhancements.css',
-    'bibi-demo/embedding/index.css',
+    ...(IS_STATIC ? [] : ['bibi-demo/embedding/index.css']),
     ...Bibi.Dresses['custom-made'].map(d => `bibi/wardrobe/${d}/bibi.dress.css`),
 ];
 
@@ -109,6 +115,95 @@ const CLEAN_PATTERNS = [
     'bibi-bookshelf/__samples',
     'bibi-demo',
 ];
+
+// Static build: the reader's files go straight to the root of the output folder. "resources/scripts/bibi.js" and
+// "presets/default.js" must keep these paths: Bibi files the readers' bookmarks under the address of the preset.
+const COPY_STATIC = [
+    ['bibi/resources/icons', 'resources/icons'],
+    ['bibi/resources/fonts', 'resources/fonts'],
+    ['bibi/resources/styles/fonts/MaterialIcons-Regular.woff2', 'resources/styles/fonts/MaterialIcons-Regular.woff2'],
+    ['bibi-static/bibi-static.css', 'resources/styles/bibi-static.css'],
+    ['bibi-static/bibi-old-browser.js', 'resources/scripts/bibi-old-browser.js'],
+];
+// Only what the build makes is removed: the output folder may hold other pages (previous version, presentation...).
+const CLEAN_STATIC = ['and', 'extensions', 'presets', 'resources', 'wardrobe', 'index.html', 'sw.js', 'manifest.webmanifest', 'LICENSE.txt'];
+
+/** Where a file of the PHP layout ("bibi/...") goes in the current build. */
+function outPath(rel) {
+    return path.join(DIST, IS_STATIC ? rel.replace(/^bibi\//, '') : rel);
+}
+
+const readText = (file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+
+/** Replaces a text that must be there exactly once: a source that changed stops the build instead of being missed. */
+function replaceOnce(text, from, to, file) {
+    if (text.split(from).length !== 2) throw new Error(`Static build: expected exactly once in ${file}: ${from}`);
+    return text.replace(from, () => to);
+}
+
+function copyForStatic() {
+    fs.mkdirSync(DIST, { recursive: true });
+    for (const name of CLEAN_STATIC) fs.rmSync(path.join(DIST, name), { recursive: true, force: true });
+    for (const [from, to] of COPY_STATIC) fs.cpSync(path.join(SRC, from), path.join(DIST, to), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(DIST, 'LICENSE.txt'));
+
+    const presetPath = 'bibi/presets/default.js';
+    let preset = readText(path.join(SRC, presetPath));
+    for (const [name, from, to] of [
+        ['bookshelf', '"../../bibi-bookshelf"', '""'],
+        ['use-history', '"no"', '"yes"'],
+        ['website-name-in-title', '"houss.in"', '""'],
+        ['remove-bibi-website-link', 'true', 'false'],
+        ['accept-bibizine', 'false', 'true'],
+    ]) {
+        const line = preset.split('\n').find(l => l.startsWith(`"${name}"`)) || '';
+        preset = replaceOnce(preset, line, replaceOnce(line, `: ${from},`, `: ${to},`, presetPath), presetPath);
+    }
+    preset = replaceOnce(preset, ' (disabled: bibiZine extension removed)', ' (If true, Bibi accepts EPUB-like bibiZine formated book.)', presetPath);
+    fs.mkdirSync(path.join(DIST, 'presets'), { recursive: true });
+    fs.writeFileSync(path.join(DIST, 'presets/default.js'), preset);
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'bibi/manifest.webmanifest'), 'utf8'));
+    delete manifest.shortcuts; // they open the library
+    manifest.description = 'Lecteur EPUB hors ligne : vos livres restent sur votre appareil';
+    fs.writeFileSync(path.join(DIST, 'manifest.webmanifest'), JSON.stringify(manifest, null, 2) + '\n');
+}
+
+/** Page and service worker, last: their version is a fingerprint of all the other files. */
+function finishStatic(ttsHash) {
+    const files = CLEAN_STATIC.flatMap(name => fs.globSync([name, name + '/**'], { cwd: DIST }))
+        .map(rel => rel.replaceAll('\\', '/')).filter(rel => fs.statSync(path.join(DIST, rel)).isFile()).sort();
+    const hash = crypto.createHash('sha256');
+    for (const rel of files) hash.update(rel + '\0').update(fs.readFileSync(path.join(DIST, rel)));
+    const page = readText(path.join(SRC, 'bibi-static/index.html'));
+    const version = hash.update(page).digest('hex').slice(0, 12);
+    fs.writeFileSync(path.join(DIST, 'index.html'), page.replaceAll('__VERSION__', version));
+
+    let sw = readText(path.join(SRC, 'bibi/sw.js'));
+    const once = (from, to) => { sw = replaceOnce(sw, from, to, 'bibi/sw.js'); };
+    sw = sw.replace(/^(\/\/.*\n)+/, '// Made by "node build/build.mjs --static": the version is a fingerprint of the files.\n');
+    sw = sw.replace(/const CACHE_NAME = '[^']+';/, `const CACHE_NAME = 'bibi-lecteur-${version}';`);
+    if (!sw.includes(`'bibi-lecteur-${version}'`)) throw new Error('Static build: CACHE_NAME not found in bibi/sw.js');
+    sw = sw.replace(/\.(css|js)\?v=\d+'/g, `.$1?v=${version}'`);
+    once(`  './extensions/sanitizer.js',`, `  './extensions/sanitizer.js',
+  './extensions/zine.js',
+  './resources/styles/bibi-static.css?v=${version}',
+  './resources/scripts/bibi-old-browser.js?v=${version}',
+  './resources/scripts/bibi-tts.js?v=${ttsHash}',
+  './LICENSE.txt',`);
+    // Cache Storage is shared by every site of the origin (all the projects of xxx.github.io): touch our own caches only.
+    once(`keys.filter((k) => k !== CACHE_NAME && k !== BOOKS_CACHE_NAME)`, `keys.filter((k) => k.startsWith('bibi-lecteur-') && k !== CACHE_NAME)`);
+    // Other pages kept in the same folder (previous version, presentation...) are left to the network.
+    once(`  if (url.origin !== self.location.origin) return;`, `  if (url.origin !== self.location.origin) return;
+  const inScope = url.pathname.startsWith(SCOPE_PATH) ? url.pathname.slice(SCOPE_PATH.length) : null;
+  if (inScope === null || !/^($|index\\.html$|manifest\\.webmanifest$|LICENSE\\.txt$|(and|extensions|presets|resources|wardrobe)\\/)/.test(inScope)) return;`);
+    once(`self.addEventListener('install',`, `const SCOPE_PATH = new URL('./', self.location.href).pathname;
+
+self.addEventListener('install',`);
+    esbuild.transformSync(sw); // stops the build on a syntax error
+    fs.writeFileSync(path.join(DIST, 'sw.js'), sw);
+    return version;
+}
 
 function cleanDist() {
     for (const pattern of CLEAN_PATTERNS) {
@@ -189,7 +284,7 @@ function makeJsPlugins() {
 }
 
 async function buildJsEntry(outRel, srcRel, extraDefine = {}) {
-    const outfile = path.join(DIST, outRel);
+    const outfile = outPath(outRel);
     fs.mkdirSync(path.dirname(outfile), { recursive: true });
     const banner = !IS_DEV && Bibi.Banners[outRel] ? Bibi.Banners[outRel] : '';
     await esbuild.build({
@@ -203,7 +298,7 @@ async function buildJsEntry(outRel, srcRel, extraDefine = {}) {
         sourcemap: IS_DEV ? 'inline' : false,
         legalComments: 'none',
         banner: banner ? { js: banner } : undefined,
-        define: extraDefine,
+        define: { __BIBI_STATIC__: String(IS_STATIC), ...extraDefine },
         plugins: makeJsPlugins(),
         logLevel: 'warning',
     });
@@ -213,7 +308,7 @@ async function buildJsEntry(outRel, srcRel, extraDefine = {}) {
 async function buildCssEntry(outRel) {
     const scssPath = path.join(SRC, outRel.replace(/\.css$/, '.scss'));
     const srcPath = fs.existsSync(scssPath) ? scssPath : path.join(SRC, outRel);
-    const outfile = path.join(DIST, outRel);
+    const outfile = outPath(outRel);
     fs.mkdirSync(path.dirname(outfile), { recursive: true });
 
     const cssSource = srcPath.endsWith('.scss')
@@ -249,8 +344,12 @@ async function buildCssEntry(outRel) {
 
 async function buildAll() {
     const t0 = performance.now();
-    cleanDist();
-    copyStaticFiles();
+    if (IS_STATIC) {
+        copyForStatic();
+    } else {
+        cleanDist();
+        copyStaticFiles();
+    }
 
     // 1. Build bibi-tts.js first so its content hash can be injected into bibi-enhancements.js.
     const [ttsOutRel, ttsSrcRel] = JS_ENTRIES[0];
@@ -267,8 +366,9 @@ async function buildAll() {
         ...CSS_ENTRIES.map(buildCssEntry),
     ]);
 
+    const version = IS_STATIC ? ` [static=${finishStatic(ttsHash)}]` : '';
     const elapsed = Math.round(performance.now() - t0);
-    console.log(`Bibi built (${IS_DEV ? 'development' : 'production'}) in ${elapsed} ms [tts=${ttsHash}]`);
+    console.log(`Bibi built (${IS_DEV ? 'development' : 'production'}) in ${elapsed} ms [tts=${ttsHash}]${version}`);
 }
 
 function startStaticServer(port = 61671) {
@@ -295,7 +395,7 @@ function startStaticServer(port = 61671) {
         fs.createReadStream(target).pipe(res);
     });
     server.listen(port, '127.0.0.1', () => {
-        console.log(`Preview server listening at http://127.0.0.1:${port}/bibi/`);
+        console.log(`Preview server listening at http://127.0.0.1:${port}/${IS_STATIC ? '' : 'bibi/'}`);
     });
 }
 

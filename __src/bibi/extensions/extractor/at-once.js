@@ -71,7 +71,12 @@ Bibi.x({
         if(!EntriesToExtract.length) return reject(Bibi.ErrorMessages.DataInvalid);
         const FileNames = EntriesToExtract.map(e => e.name);
         let FolderName = '', FolderNameRE = undefined;
-        const ContainerPath = B.Container.Source.Path;
+        // Static build only: a local .zip may be a bibiZine (a "zine.yaml" file instead of META-INF/container.xml).
+        const isZine = __BIBI_STATIC__ && B.ZineData && (B.Type == 'Zine' || (
+            !FileNames.some(FileName => ('/' + FileName).endsWith('/' + B.Container.Source.Path)) &&
+             FileNames.some(FileName => ('/' + FileName).endsWith('/' +  B.ZineData.Source.Path))
+        ));
+        const ContainerPath = (isZine ? B.ZineData : B.Container).Source.Path;
         if(!FileNames.includes(ContainerPath)) {
             const RE = new RegExp('^(.+?\\/)' + ContainerPath.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '$');
             for(let l = FileNames.length, i = 0; i < l; i++) {
@@ -84,7 +89,7 @@ Bibi.x({
             }
         }
         if(!FileNames.includes(FolderName + ContainerPath)) return reject(`${ ContainerPath.split('/').slice(-1)[0] } Not Contained`);
-        B.Type = 'EPUB';
+        B.Type = isZine ? 'Zine' : 'EPUB';
         const FileCount = { Particular: 0 };
         const FileTypesToBeCounted = {
             'Meta XML':   'xml|opf|ncx',

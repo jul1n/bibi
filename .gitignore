@@ -1,5 +1,6 @@
 /__archives
 /__dist
+/__dist-static
 /__src/bibi/wardrobe/DRESS-TEMPLATE-*
 /__src/bibi/covers/*.jpg
 /__src/bibi/covers/meta_*.json
