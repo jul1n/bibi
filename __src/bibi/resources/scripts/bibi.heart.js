@@ -70,6 +70,7 @@ Bibi.SettingTypes = {
 
 Bibi.SettingTypes_PresetOnly = {
     'boolean': [
+        ...(__BIBI_STATIC__ ? ['accept-bibizine'] : []),
         'accept-base64-encoded-data',
         'accept-blob-converted-data',
         'allow-scripts-in-content',
@@ -101,6 +102,7 @@ Bibi.SettingTypes_PresetOnly = {
 
 Bibi.SettingTypes_UserOnly = {
     'boolean': [
+        ...(__BIBI_STATIC__ ? ['zine'] : []),
         'debug',
         'wait'
     ],
@@ -356,6 +358,7 @@ Bibi.loadExtensions = () => {
                 return caches.open('bibi-books-v1').then(c => c.match(BookURL, { ignoreSearch: true })).then(hit => !!(hit && hit.ok)).catch(() => false);
             } catch(_) { return Promise.resolve(false); }
         };
+        if(__BIBI_STATIC__ && S['accept-bibizine'] && (S['zine'] || !S['book'])) AdditionalExtensions.unshift('zine.js');
         (ReadyForExtraction ? (
             (S['book'] && O.canInflateRaw())
                 ? checkCachedBook().then(Cached => Cached ? 'at-once' : O.tryRangeRequest().then(() => 'on-the-fly'))
@@ -711,11 +714,15 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
         typeof BookInfo.BookData == 'object' && BookInfo.BookData.size && (BookInfo.BookData.type || BookInfo.BookData.name) ? (BookInfo.BookData.name ? 'File' : 'Blob') : '';
     if(!BookDataFormat) return reject_failedToOpenTheBook(Bibi.ErrorMessages.DataInvalid);
     B.Type = 'EPUB';
+    if(__BIBI_STATIC__ && S['accept-bibizine']) { // A local file is an EPUB or a bibiZine: the extractor tells which.
+        if(S['zine']) B.Type = 'Zine'; else if(!S['book']) B.Type = '';
+        if(B.Type != 'EPUB') B.ZineData = { Source: { Path: 'zine.yaml' } };
+    }
     if(BookDataFormat == 'URI') {
         // Online
         if(O.Local) return reject(`Bibi can't open books via ${ D['book'] ? 'data-bibi-book' : 'URL' } on local mode`);
         B.Path = BookInfo.Book;
-        const RootSource = B.Container.Source;
+        const RootSource = (__BIBI_STATIC__ && B.Type == 'Zine' ? B.ZineData : B.Container).Source;
         const InitErrors = [], initialize_as = (FileOrFolder) => ({
             Promised: (
                 FileOrFolder == 'folder' ? O.download(RootSource).then(() => (B.PathDelimiter = '/') && '') :
@@ -738,6 +745,7 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
         let BookData = BookInfo.BookData;
         let FileOrData;
         const EPUBMIMETypeRE = /^application\/epub\+zip$/;
+        const isZineType = (Type) => __BIBI_STATIC__ && S['accept-bibizine'] && /^application\/(zip|x-zip(-compressed)?)$/.test(Type);
         const MIMETypeErrorMessage = 'File of this type is unacceptable';
         if(BookDataFormat == 'File') {
             // Local-Archived EPUB File
@@ -745,7 +753,7 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
             if(!BookData.name)                               return reject(`File without a name is unacceptable`);
             if(!/\.[\w\d]+$/.test(BookData.name))            return reject(`Local file without extension is set to unacceptable`);
             if(!O.isToBeExtractedIfNecessary(BookData.name)) return reject(`File with this extension is set to unacceptable`);
-            if(BookData.type && (!/\.epub$/i.test(BookData.name) || !EPUBMIMETypeRE.test(BookData.type))) {
+            if(BookData.type && (!/\.epub$/i.test(BookData.name) || !EPUBMIMETypeRE.test(BookData.type)) && !(/\.zip$/i.test(BookData.name) && isZineType(BookData.type))) {
                 return reject(MIMETypeErrorMessage);
             }
             FileOrData = 'file';
@@ -769,11 +777,11 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
                 if(!S['accept-blob-converted-data']) return reject(`Blob converted data is set to unacceptable`);
                 B.Path = '[Blob Converted Data]';
             }
-            if(!EPUBMIMETypeRE.test(BookData.type)) return reject(MIMETypeErrorMessage);
+            if(!EPUBMIMETypeRE.test(BookData.type) && !isZineType(BookData.type)) return reject(MIMETypeErrorMessage);
             FileOrData = 'data';
         }
         O.loadZippedBookData(BookData).then(() => {
-            if(B.Type == 'EPUB') {
+            if(B.Type == 'EPUB' || (__BIBI_STATIC__ && B.Type == 'Zine')) {
                 B.ExtractionPolicy = 'at-once';
                 return resolve(`${ B.Type } ${ FileOrData }`);
             }
@@ -783,6 +791,7 @@ L.initializeBook = (BookInfo = {}) => new Promise((resolve, reject) => {
 }).then(InitializedAs => {
     delete S['book-data'];
     delete S['book-data-mimetype'];
+    if(__BIBI_STATIC__ && B.Type == 'Zine') return X.Zine.loadZineData().then(() => E.dispatch('bibi:initialized-book')).then(() => InitializedAs);
     return L.loadContainer().then(L.checkEncryption).then(L.loadPackage).then(() => E.dispatch('bibi:initialized-book')).then(() => InitializedAs);
 });
 
@@ -2281,7 +2290,8 @@ R.focusOn = (Par) => {
         if(_.Page) return _.Page;
         if(typeof _.PageIndex == 'number') return R.Pages[_.PageIndex];
         if(typeof _.SIPP == 'number' && ((typeof _.PageIndexInSpread != 'number' && typeof _.PageProgressInSpread != 'number') || (typeof _.SpreadIndex != 'number' && !_.Spread))) _.SpreadIndex = Math.floor(_.SIPP), _.PageProgressInSpread = String(_.SIPP).replace(/^\d*\./, '0.') * 1;
-        if(typeof _.IIPP == 'number' && ((typeof _.PageIndexInItem   != 'number' && typeof _.PageProgressInItem   != 'number') || (typeof _.ItemIndex   != 'number' && !_.Item  ))) _.ItemIndex   = Math.floor(_.IIPP), _.PageProgressInItem   = String(_.IIPP).replace(/^\d*\./, '0.') * 1;
+        if(typeof _.IIPP == 'number' && ((typeof _.PageIndexInItem   != 'number' && typeof _.PageProgressInItem   != 'number') || (typeof _.ItemIndex   != 'number' && !_.Item  ))) _.ItemIndex   = Math.floor(_.IIPP), _.PageProgressInItem   = __BIBI_STATIC__ ? _.IIPP - Math.floor(_.IIPP) + 1e-6 : String(_.IIPP).replace(/^\d*\./, '0.') * 1;
+        // ^ The original writing sent the first page of a chapter (IIPP: 4) to its last page, and 1/3 of three pages to the first one. Fixed in the static build only, for now.
         if(_.Edge == 'head') return R.Pages[0];
         if(_.Edge == 'foot') return R.Pages[R.Pages.length - 1];
         try {
@@ -5369,6 +5379,7 @@ Bibi.at1st.List.unshift(() => {
     const Q = LS.replace(/^\?/, '').split('&').reduce((Q, PnV) => {
         let [_P, _V] = PnV.split('=');
         if(!_V) _V = undefined;
+        if(__BIBI_STATIC__ && _P == 'zine' && !_V) _V = 'true';
         switch(_P) {
             case 'log': if(!_V) _V = '1'; break;
             case 'book': if(!_V) return Q; break;
@@ -5379,6 +5390,7 @@ Bibi.at1st.List.unshift(() => {
         return Q;
     }, {});
     Object.assign(U, Bibi.applyFilteredSettingsTo(Q, Q, [Bibi.SettingTypes, Bibi.SettingTypes_UserOnly]));
+    if(__BIBI_STATIC__ && !U['book']) delete U['zine'];
     if(U['debug']) Bibi.Debug = true, U['log'] = 9;
 });
 

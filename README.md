@@ -153,6 +153,15 @@ npm test
 ```
 Les fichiers prêts à déployer sont générés dans `__dist/` (`__dist/bibi/` — incluant `bibi-common.php`, `bookshelf.php`, `sanitize-epub.php` et `manage-book.php` — et `__dist/bibi-bookshelf/`).
 
+### Version statique, sans PHP (GitHub Pages)
+```bash
+npm run build:static                                        # vers __dist-static/
+node build/build.mjs --static --out=../bibi-lecteur/site    # met à jour le site publié
+```
+C'est la version publiée sur [jul1n.github.io/bibi-lecteur](https://jul1n.github.io/bibi-lecteur/) : pas de bibliothèque ni d'import, on ouvre un fichier EPUB (ou bibiZine `.zip`) de son appareil, sans envoi. Les surlignages sont rangés par identifiant de livre. Avec `--out=`, seuls les fichiers produits par la construction sont remplacés ; les autres dossiers (`ancienne-version/`, `decouvrir/`…) restent.
+
+**Ne pas déplacer `resources/scripts/bibi.js` ni `presets/default.js`** : Bibi range les marque-pages des lecteurs sous l'adresse de `presets/default.js`. Le code propre à cette version est dans `__src/bibi-static/`, `bibi-static.js`, `locales/static.json` et sous les conditions `__BIBI_STATIC__`, retirées de la version PHP à la construction.
+
 ---
 
 ## 6. Licence & crédits

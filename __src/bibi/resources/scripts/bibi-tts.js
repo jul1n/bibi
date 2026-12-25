@@ -923,7 +923,7 @@
   function libraryCover() {
     var name = currentBookId();
     if (!name || !window.fetch) return;
-    fetch('bookshelf.php').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!__BIBI_STATIC__) fetch('bookshelf.php').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       var b = ((d && d.books) || []).filter(function (x) { return x.name === name; })[0];
       if (b && typeof b.cover === 'string' && /^covers\/[a-f0-9]{32}\.jpg$/.test(b.cover) && ui.cover) setCover(b.cover);
     }).catch(function () {});

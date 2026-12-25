@@ -59,6 +59,11 @@ Bibi.Banners = Object.assign({
  *      - DOMPurify : © Mario Heiderich - https://github.com/cure53/DOMPurify / Dual licensed under the Apache License Version 2.0 or the Mozilla Public License Version 2.0 - https://github.com/cure53/DOMPurify/blob/master/LICENSE
 `, Mark: true }),
 
+    'bibi/extensions/zine.js': _banner({ Name: 'Bibi Extension: Zine', Credit: Bibi, Extra: `
+ *  * Depends on:
+ *      - JS-YAML : © Vitaly Puzrin - https://github.com/nodeca/js-yaml / Licensed under the MIT License - https://github.com/nodeca/js-yaml/blob/master/LICENSE
+`, Mark: true }),
+
 }, [{
 
     'bibi/resources/styles/bibi.css': _banner({ Name: 'Bibi Style', Credit: Bibi, Extra: `

@@ -1,0 +1,77 @@
+/* Home page of the static build. Colours: bibi-enhancements.css. */
+#bibi-home {
+  max-width: 640px;
+  margin: 5vh auto 0;
+  text-align: center;
+  line-height: 1.5;
+}
+.bibi-home-drop {
+  padding: 36px 20px 24px;
+  border: 2px dashed var(--bibi-control-border);
+  border-radius: 14px;
+  background: var(--bibi-surface);
+}
+#bibi-home.dragging .bibi-home-drop {
+  border-color: var(--bibi-accent);
+  border-style: solid;
+}
+#bibi-home h2 {
+  margin: 0 0 20px;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
+  font-size: 1.5rem;
+}
+#bibi-home p {
+  margin: 14px 0 0;
+}
+#bibi-home-open {
+  min-height: 48px;
+  padding: 10px 26px;
+  border-radius: 10px;
+  background: var(--bibi-accent);
+  border-color: var(--bibi-accent);
+  color: var(--bibi-on-accent);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+#bibi-home-open:hover {
+  filter: brightness(1.08);
+}
+#bibi-home .bibi-home-hint,
+#bibi-home .bibi-home-keep {
+  color: var(--bibi-muted);
+}
+#bibi-home-error {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#bibi-home-error:empty {
+  display: none;
+}
+.bibi-home-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 18px;
+  margin-top: 28px;
+  font-size: 0.86rem;
+}
+#bibi-library-overlay .bibi-home-links a {
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--bibi-muted);
+}
+#bibi-library-overlay .bibi-home-links a:hover {
+  color: var(--bibi-accent);
+}
+#bibi-library-overlay .bibi-home-links a:focus-visible {
+  outline: 2px solid var(--bibi-accent);
+  outline-offset: 2px;
+}
+/* No drag and drop with a finger. */
+@media (hover: none) and (pointer: coarse) {
+  .bibi-home-hint { display: none; }
+}
+/* Bibi's start-up note ("Welcome!") is an empty bar that covered the top of the home page for a second. */
+html.bibi-lib-open #bibi-notifier {
+  display: none !important;
+}

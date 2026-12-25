@@ -23,6 +23,7 @@
     "develop": "node build/build.mjs --dev",
     "develop+watch": "node build/build.mjs --dev --watch",
     "build": "node build/build.mjs",
+    "build:static": "node build/build.mjs --static",
     "build+watch": "node build/build.mjs --watch",
     "make:dress-template": "node build/build.mjs --make-dress-template",
     "serve": "node build/build.mjs --dev --serve",
@@ -36,6 +37,7 @@
   },
   "dependencies": {
     "dompurify": "^3.5.1",
+    "js-yaml": "^4.3.3",
     "sml.js": "^3.0.0"
   },
   "engines": {
