@@ -1,5 +1,6 @@
 {
   "fr": {
+    "homeTour": "Découvrir en 3D",
     "libTitle": "Lecteur EPUB",
     "backToLibrary": "Retour à l’accueil",
     "storeBtn": "← Accueil",
@@ -15,6 +16,7 @@
     "backupPrompt": "Exportez vos marque-pages, surlignages, notes et préférences en JSON, ou restaurez une sauvegarde."
   },
   "en": {
+    "homeTour": "3D tour",
     "libTitle": "EPUB reader",
     "backToLibrary": "Back to home",
     "storeBtn": "← Home",

@@ -83,6 +83,7 @@ export function initHome(opts) {
   links.appendChild(link('https://github.com/satorumurmur/bibi', 'Bibi © Satoru Matsushima', 'en'));
   links.appendChild(link('LICENSE.txt', t('homeLicense')));
   links.appendChild(link('https://github.com/jul1n/bibi', t('homeSource')));
+  links.appendChild(link('decouvrir/', t('homeTour')));
   links.appendChild(link('ancienne-version/', t('homeOld')));
   overlay.querySelector('main').appendChild(box);
 
