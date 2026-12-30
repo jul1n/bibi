@@ -3149,6 +3149,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
 
     var csrfToken = '';
     var serverUploadEnabled = false;
+    var koboEnabled = false;
     function canAddToLibrary() {
       var online = (typeof navigator.onLine === 'boolean') ? navigator.onLine : true;
       return serverUploadEnabled && online;
@@ -3297,6 +3298,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
       .then(function (data) {
         if (data && typeof data.csrfToken === 'string') csrfToken = data.csrfToken;
         serverUploadEnabled = !!(data && data.uploadEnabled === true);
+        koboEnabled = !!(data && data.koboEnabled === true);
 
         var books = (data && data.books) || [];
         var status = document.getElementById('bibi-lib-status');
@@ -3922,6 +3924,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
           if (book.size > 0) subParts.push(formatBytes(book.size));
           if (pct > 0) subParts.push(pct >= 98 ? '✓' : pct + '%');
           if (isOffline) subParts.push('✓ ' + t('offlineBadge'));
+          if (book.kobo) subParts.push('K · ' + t('koboBadge'));
           if (subParts.length) {
             var subEl = document.createElement('div');
             subEl.className = 'bibi-sheet-sub';
@@ -4008,6 +4011,20 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
             });
           }
 
+          if (isEpubFile && canManage && koboEnabled) {
+            var isKobo = !!book.kobo;
+            addAction(isKobo ? '✕' : '📲', isKobo ? t('koboRemove') : t('koboSend'), {
+              cls: isKobo ? '' : 'bibi-sheet-accent',
+              onClick: function () {
+                runManageAction({ action: isKobo ? 'kobo_remove' : 'kobo_add', book: book.name }, function (res) {
+                  book.kobo = !!(res && res.kobo);
+                  showLibToast(book.kobo ? t('koboAdded') : t('koboRemoved'));
+                  render();
+                });
+              }
+            });
+          }
+
           if (isEpubFile && canManage) {
             addAction('✎', t('manageBook'), {
               restoreFocus: false,
@@ -4091,7 +4108,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
             var link = document.createElement('a');
             link.className = 'bibi-lib-card-link';
             link.href = '?book=' + encodeURIComponent(b.name);
-            link.title = ti + (a ? ' — ' + a : '') + (pct > 0 ? ' (' + pct + '%)' : '');
+            link.title = ti + (a ? ' — ' + a : '') + (pct > 0 ? ' (' + pct + '%)' : '') + (b.kobo ? ' · ' + t('koboBadge') : '');
 
             if (isSafeCoverPath(b.cover)) {
               var img = document.createElement('img');
@@ -4125,10 +4142,21 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
             if (isOffline) {
               var offBadge = document.createElement('span');
               offBadge.className = 'bibi-offline-badge';
+              offBadge.setAttribute('role', 'img');
               offBadge.textContent = '✓';
               offBadge.setAttribute('aria-label', t('offlineBadge'));
               offBadge.title = t('offlineBadge');
               card.appendChild(offBadge);
+            }
+
+            if (b.kobo) {
+              var koboBadge = document.createElement('span');
+              koboBadge.className = 'bibi-kobo-badge';
+              koboBadge.setAttribute('role', 'img');
+              koboBadge.textContent = 'K';
+              koboBadge.setAttribute('aria-label', t('koboBadge'));
+              koboBadge.title = t('koboBadge');
+              card.appendChild(koboBadge);
             }
 
             if (!isStandalone) {

@@ -28,61 +28,6 @@ function getCsrfToken(): string {
     return $token;
 }
 
-function saveThumbnail(string $rawBytes, string $destPath): bool {
-    if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg') || !function_exists('getimagesizefromstring')) {
-        return false;
-    }
-    $meta = @getimagesizefromstring($rawBytes);
-    if (!is_array($meta) || empty($meta[0]) || empty($meta[1])) {
-        return false;
-    }
-    $w = (int) $meta[0];
-    $h = (int) $meta[1];
-    $type = (int) ($meta[2] ?? 0);
-    $allowedTypes = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP];
-    if (!in_array($type, $allowedTypes, true)) {
-        return false;
-    }
-    if ($w <= 0 || $h <= 0 || $w > BIBI_MAX_IMAGE_SIDE || $h > BIBI_MAX_IMAGE_SIDE || ($w * $h) > BIBI_MAX_IMAGE_PIXELS) {
-        return false;
-    }
-
-    $img = @imagecreatefromstring($rawBytes);
-    if ($img === false) {
-        return false;
-    }
-
-    $maxW = 240;
-    if ($w > $maxW) {
-        $newW = $maxW;
-        $newH = max(1, (int) round($h * ($maxW / $w)));
-        $dst = imagecreatetruecolor($newW, $newH);
-        $white = imagecolorallocate($dst, 255, 255, 255);
-        imagefill($dst, 0, 0, $white);
-        imagecopyresampled($dst, $img, 0, 0, 0, 0, $newW, $newH, $w, $h);
-        freeImage($img);
-        $img = $dst;
-    }
-
-    $tmp = @tempnam(dirname($destPath), '.cov_');
-    if ($tmp === false) {
-        freeImage($img);
-        return false;
-    }
-    $ok = @imagejpeg($img, $tmp, 82);
-    freeImage($img);
-    if (!$ok) {
-        @unlink($tmp);
-        return false;
-    }
-    @chmod($tmp, 0644);
-    if (!@rename($tmp, $destPath)) {
-        @unlink($tmp);
-        return false;
-    }
-    return true;
-}
-
 function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $cacheDir, string $hash, array &$info): void {
     // XPath on local-name(): EPUB 2 files may write <opf:metadata>, <opf:item>…, which $opf->metadata does not see.
     $first = function (string $q) use ($opf) { $r = $opf->xpath($q); return $r ? trim((string) $r[0]) : ''; };
@@ -135,7 +80,7 @@ function parseOpfMetadata($opf, string $opfPath, callable $readEntry, string $ca
         }
         if (is_string($raw) && strlen($raw) > 100 && strlen($raw) <= 20 * 1024 * 1024) {
             $coverFile = $hash . '.jpg';
-            if (saveThumbnail($raw, $cacheDir . '/' . $coverFile)) {
+            if (bibiSaveResizedJpeg($raw, $cacheDir . '/' . $coverFile, 240, 0, 82)) {
                 $info['cover'] = 'covers/' . $coverFile;
             }
         }
@@ -150,48 +95,24 @@ function extractEpubInfoFromZip(string $epubPath, string $cacheDir, string $hash
     $zip = new ZipArchive();
     if ($zip->open($epubPath) !== true) return $info;
 
-    $opfPath = null;
-    $containerXml = readZipEntryBounded($zip, 'META-INF/container.xml', 512 * 1024);
-    if (is_string($containerXml)) {
-        $cx = safeLoadXml($containerXml);
-        if ($cx) {
-            $cx->registerXPathNamespace('c', 'urn:oasis:names:tc:opendocument:xmlns:container');
-            $rf = $cx->xpath('//c:rootfile/@full-path');
-            if (!empty($rf)) $opfPath = (string) $rf[0];
-        }
-    }
-    if (!$opfPath) {
-        $limit = min($zip->numFiles, 5000);
-        for ($i = 0; $i < $limit; $i++) {
-            $n = $zip->getNameIndex($i);
-            if (is_string($n) && preg_match('/\.opf$/i', $n)) { $opfPath = $n; break; }
-        }
-    }
-
-    if ($opfPath) {
-        {
-            $opfXml = readZipEntryBounded($zip, $opfPath, 5 * 1024 * 1024);
-            if (is_string($opfXml)) {
-                $opf = safeLoadXml($opfXml);
-                if ($opf) {
-                    $readEntry = static function (string $fullCover, string $coverHref) use ($zip) {
-                        $raw = readZipEntryBounded($zip, $fullCover, 20 * 1024 * 1024);
-                        if (is_string($raw)) return $raw;
-                        $limit = min($zip->numFiles, 5000);
-                        for ($i = 0; $i < $limit; $i++) {
-                            $n = $zip->getNameIndex($i);
-                            if (is_string($n) && (strcasecmp($n, $fullCover) === 0 || strcasecmp(basename($n), basename($coverHref)) === 0)) {
-                                $raw = readZipEntryBounded($zip, $i, 20 * 1024 * 1024);
-                                if (is_string($raw)) return $raw;
-                                break;
-                            }
-                        }
-                        return false;
-                    };
-                    parseOpfMetadata($opf, $opfPath, $readEntry, $cacheDir, $hash, $info);
+    $found = bibiOpenOpfFromZip($zip);
+    if ($found) {
+        [$opf, $opfPath] = $found;
+        $readEntry = static function (string $fullCover, string $coverHref) use ($zip) {
+            $raw = readZipEntryBounded($zip, $fullCover, 20 * 1024 * 1024);
+            if (is_string($raw)) return $raw;
+            $limit = min($zip->numFiles, 5000);
+            for ($i = 0; $i < $limit; $i++) {
+                $n = $zip->getNameIndex($i);
+                if (is_string($n) && (strcasecmp($n, $fullCover) === 0 || strcasecmp(basename($n), basename($coverHref)) === 0)) {
+                    $raw = readZipEntryBounded($zip, $i, 20 * 1024 * 1024);
+                    if (is_string($raw)) return $raw;
+                    break;
                 }
             }
-        }
+            return false;
+        };
+        parseOpfMetadata($opf, $opfPath, $readEntry, $cacheDir, $hash, $info);
     }
 
     $zip->close();
@@ -241,6 +162,8 @@ function extractEpubInfoFromDir(string $bookDir, string $cacheDir, string $hash)
 $dir = realpath(__DIR__ . '/../bibi-bookshelf');
 $cacheDir = bibiEnsureCoversDir();
 $overrides = bibiLoadOverrides();
+$koboEnabled = getConfiguredKoboToken() !== '';
+$koboBooks = $koboEnabled ? (bibiLoadKoboShelf()['books'] ?? []) : [];
 
 $books = [];
 $activeHashes = [];
@@ -300,6 +223,7 @@ if ($dir && is_dir($dir)) {
                 'cover' => $info['cover'] ?? null,
                 'size' => $size,
                 'mtime' => $mtime,
+                'kobo' => $isZipEpub && isset($koboBooks[$name]),
             ];
         }
     }
@@ -331,6 +255,7 @@ $uploadEnabled = getConfiguredUploadToken() !== '';
 echo json_encode([
     'books' => $books,
     'uploadEnabled' => $uploadEnabled,
+    'koboEnabled' => $koboEnabled,
     // Only when importing (?csrf=1): a plain visit to the library gets no session cookie.
     'csrfToken' => ($uploadEnabled && isset($_GET['csrf'])) ? getCsrfToken() : '',
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

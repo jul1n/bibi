@@ -531,13 +531,13 @@ html[data-bibi-theme="sepia"] {
 .bibi-offline-badge {
   position: absolute;
   top: 7px;
-  left: 7px;
+  inset-inline-start: 7px;
   z-index: 5;
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: rgba(20, 20, 18, 0.56);
-  color: rgba(255, 255, 255, 0.94);
+  background: rgba(20, 20, 18, 0.72);
+  color: rgba(255, 255, 255, 0.96);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -545,6 +545,27 @@ html[data-bibi-theme="sepia"] {
   align-items: center;
   justify-content: center;
   pointer-events: none;
+}
+.bibi-kobo-badge {
+  position: absolute;
+  top: 7px;
+  inset-inline-start: 7px;
+  z-index: 5;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(115, 42, 30, 0.94);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.bibi-offline-badge + .bibi-kobo-badge {
+  inset-inline-start: 31px;
 }
 .bibi-card-action-btn {
   min-width: 28px;

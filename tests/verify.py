@@ -38,11 +38,23 @@ REPO = Path(__file__).resolve().parent.parent
 DIST = REPO / "__dist"
 SRC = REPO / "__src"
 DUMMY_TOKEN = "local-verify-only-token-not-real"
+DUMMY_KOBO_TOKEN = "local-verify-kobo-token-not-real"
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 ROUTER_PHP = r"""<?php
 $uri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $root = __DIR__ . '/site';
+
+if (preg_match('#^/(?:bibi/)?kobo/(.*)$#', $uri, $km)) {
+    $_GET['kobo_path'] = $km[1];
+    $koboFile = realpath($root . '/bibi/kobo.php');
+    if ($koboFile && is_file($koboFile)) {
+        chdir(dirname($koboFile));
+        require $koboFile;
+        exit;
+    }
+}
+
 $file = realpath($root . $uri);
 
 if (is_dir($root . $uri)) {
@@ -62,8 +74,9 @@ if (!$file || strpos($file, $realRoot) !== 0 || !is_file($file)) {
 
 $base = basename($file);
 if (strpos($uri, '/bibi/logs/') === 0
+    || strpos($uri, '/bibi/kobo-cache/') === 0
     || (strpos($uri, '/bibi/covers/') === 0 && !preg_match('/^[a-f0-9]{32}\.jpg$/', $base))
-    || preg_match('/^(\.bibi-secret\.php.*|bibi-common\.php|\.htaccess|\.user\.ini|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$/i', $base)) {
+    || preg_match('/^(\.bibi-secret\.php.*|bibi-common\.php|\.htaccess|\.user\.ini|kobo-shelf\.json|\.kobo-shelf\.lock|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$/i', $base)) {
     http_response_code(403);
     echo "Forbidden";
     exit;
@@ -348,6 +361,8 @@ def main() -> int:
     check("__dist/bibi exists", (DIST / "bibi").is_dir())
     check("__dist/bibi/bibi-common.php packaged", (DIST / "bibi" / "bibi-common.php").is_file())
     check("__dist/bibi/manage-book.php packaged", (DIST / "bibi" / "manage-book.php").is_file())
+    check("__dist/bibi/kobo.php packaged", (DIST / "bibi" / "kobo.php").is_file())
+    check("__dist/bibi/kobo-cache/.htaccess packaged", (DIST / "bibi" / "kobo-cache" / ".htaccess").is_file())
     check("translations.json not duplicated in __dist", not (DIST / "bibi" / "resources" / "locales" / "translations.json").exists())
     check("__samples excluded from __dist/bibi-bookshelf", not (DIST / "bibi-bookshelf" / "__samples").exists())
 
@@ -550,7 +565,7 @@ console.log('OK');
         (site / "bibi" / "logs").mkdir(parents=True, exist_ok=True)
         (site / "bibi" / "covers").mkdir(parents=True, exist_ok=True)
         (site / "bibi" / ".bibi-secret.php").write_text(
-            f"<?php return ['upload_token' => '{DUMMY_TOKEN}'];\n", encoding="utf-8"
+            f"<?php return ['upload_token' => '{DUMMY_TOKEN}', 'kobo_token' => '{DUMMY_KOBO_TOKEN}'];\n", encoding="utf-8"
         )
         router = tmp / "router.php"
         router.write_text(ROUTER_PHP, encoding="utf-8")
@@ -955,6 +970,74 @@ console.log('OK');
                   st == 200 and jd.get("deleted") is True and not (site / "bibi-bookshelf" / second_name).exists())
             check("manage-book.php delete logged in import.log",
                   "SUPPRIMÉ " + second_name in log_path.read_text(encoding="utf-8"))
+
+            # Kobo sync server tests (bibi/kobo.php + manage-book.php kobo_add/kobo_remove)
+            st, _, _ = http_req(base, "/kobo/wrong-token/v1/initialization")
+            check("Kobo sync bad token -> 401", st == 401, f"got {st}")
+
+            st, hdrs_ki, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/v1/initialization",
+                                         headers={"X-Forwarded-Proto": "https"})
+            ki = json.loads(body.decode("utf-8"))
+            res_k = ki.get("Resources", {})
+            check("Kobo /v1/initialization respects X-Forwarded-Proto, sets nosniff & no-referrer, returns image_url_template",
+                  st == 200 and res_k.get("image_host", "").startswith("https://")
+                  and hdrs_ki.get("X-Content-Type-Options") == "nosniff"
+                  and hdrs_ki.get("Referrer-Policy") == "no-referrer"
+                  and "/cover/{ImageId}/{width}/{height}/" in res_k.get("image_url_template", ""), str(ki))
+
+            st, _, body = manage({"action": "kobo_add", "book": saved_name})
+            jk_add = json.loads(body.decode("utf-8"))
+            kobo_uuid = jk_add.get("uuid", "")
+            check("manage-book.php kobo_add -> 200 & stable UUIDv5",
+                  st == 200 and jk_add.get("kobo") is True and bool(re.fullmatch(r"[a-f0-9-]{36}", kobo_uuid)), str(jk_add))
+            st, _, _ = http_req(base, "/bibi/kobo-shelf.json")
+            check("Direct HTTP access to /bibi/kobo-shelf.json -> 403", st == 403, f"got {st}")
+            st, _, body = http_req(base, "/bibi/bookshelf.php")
+            bs_k = json.loads(body.decode("utf-8"))
+            rec_k = [b for b in bs_k["books"] if b["name"] == saved_name]
+            check("bookshelf.php reports koboEnabled=true and book.kobo=true",
+                  bs_k.get("koboEnabled") is True and len(rec_k) == 1 and rec_k[0].get("kobo") is True)
+
+            st, hdrs, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/v1/library/sync")
+            sync_items = json.loads(body.decode("utf-8"))
+            sync_tok = hdrs.get("x-kobo-synctoken") or hdrs.get("X-Kobo-Synctoken") or ""
+            check("Kobo /v1/library/sync returns NewEntitlement with overridden title & x-kobo-synctoken",
+                  st == 200 and len(sync_items) == 1
+                  and sync_items[0]["NewEntitlement"]["BookEntitlement"]["Id"] == kobo_uuid
+                  and sync_items[0]["NewEntitlement"]["BookMetadata"]["Title"] == "Titre Corrigé"
+                  and bool(sync_tok), str(sync_items)[:200])
+
+            st, _, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/v1/library/sync",
+                                   headers={"x-kobo-synctoken": sync_tok})
+            check("Kobo differential /v1/library/sync with current token returns []",
+                  st == 200 and json.loads(body.decode("utf-8")) == [])
+
+            st, _, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/v1/library/{kobo_uuid}/metadata")
+            km_list = json.loads(body.decode("utf-8"))
+            check("Kobo /v1/library/<uuid>/metadata returns [BookMetadata]",
+                  st == 200 and isinstance(km_list, list) and len(km_list) == 1 and km_list[0]["EntitlementId"] == kobo_uuid)
+
+            st, hdrs, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/download/{kobo_uuid}/epub")
+            check("Kobo /download/<uuid>/epub serves EPUB with application/epub+zip",
+                  st == 200 and "application/epub+zip" in (hdrs.get("Content-Type") or "") and body[:2] == b"PK")
+
+            st, hdrs, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/cover/{kobo_uuid}/800/1200/false/image.jpg")
+            check("Kobo /cover/<uuid>/800/1200/... serves JPEG cover",
+                  st == 200 and "image/jpeg" in (hdrs.get("Content-Type") or "") and body[:3] == b"\xff\xd8\xff")
+
+            st, _, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/v1/user/profile")
+            check("Kobo catch-all /v1/user/profile returns 200 {}", st == 200 and body.decode("utf-8").strip() == "{}")
+
+            time.sleep(1.1)  # ensure deleted_at > added_at (1-second Unix timestamp granularity)
+            st, _, body = manage({"action": "kobo_remove", "book": saved_name})
+            check("manage-book.php kobo_remove -> 200", st == 200 and json.loads(body.decode("utf-8")).get("kobo") is False)
+            st, _, body = http_req(base, f"/kobo/{DUMMY_KOBO_TOKEN}/v1/library/sync",
+                                   headers={"x-kobo-synctoken": sync_tok})
+            rm_items = json.loads(body.decode("utf-8"))
+            check("Kobo /v1/library/sync emits ChangedEntitlement IsRemoved=true after removal",
+                  st == 200 and len(rm_items) == 1
+                  and rm_items[0]["ChangedEntitlement"]["BookEntitlement"]["Id"] == kobo_uuid
+                  and rm_items[0]["ChangedEntitlement"]["BookEntitlement"]["IsRemoved"] is True, str(rm_items))
 
             # Structural refusals
             def upload_expect(label: str, entries: list[tuple[str, bytes]], expected_code: int) -> None:

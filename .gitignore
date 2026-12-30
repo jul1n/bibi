@@ -5,6 +5,9 @@
 /__src/bibi/covers/*.jpg
 /__src/bibi/covers/meta_*.json
 /__src/bibi/.bibi-secret.php
+/__src/bibi/kobo-shelf.json
+/__src/bibi/kobo-cache/*
+!/__src/bibi/kobo-cache/.htaccess
 
 /archives
 /bib

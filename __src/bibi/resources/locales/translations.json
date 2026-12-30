@@ -274,7 +274,12 @@
     "recentPrev": "Lecture précédente",
     "recentNext": "Lecture suivante",
     "moreOptions": "Plus d’options",
-    "typoTheme": "Thème"
+    "typoTheme": "Thème",
+    "koboSend": "Envoyer sur Kobo",
+    "koboRemove": "Retirer de la Kobo",
+    "koboBadge": "Sur Kobo",
+    "koboAdded": "Ajouté à la Kobo",
+    "koboRemoved": "Retiré de la Kobo"
   },
   "en": {
     "libTitle": "Library",
@@ -435,7 +440,12 @@
     "recentPrev": "Previous recent book",
     "recentNext": "Next recent book",
     "moreOptions": "More options",
-    "typoTheme": "Theme"
+    "typoTheme": "Theme",
+    "koboSend": "Send to Kobo",
+    "koboRemove": "Remove from Kobo",
+    "koboBadge": "On Kobo",
+    "koboAdded": "Added to Kobo",
+    "koboRemoved": "Removed from Kobo"
   },
   "zh": {
     "libTitle": "书库",
@@ -638,7 +648,12 @@
     "recentPrev": "上一本最近阅读",
     "recentNext": "下一本最近阅读",
     "moreOptions": "更多选项",
-    "typoTheme": "主题"
+    "typoTheme": "主题",
+    "koboSend": "发送到 Kobo",
+    "koboRemove": "从 Kobo 移除",
+    "koboBadge": "已在 Kobo",
+    "koboAdded": "已添加到 Kobo",
+    "koboRemoved": "已从 Kobo 移除"
   },
   "es": {
     "libTitle": "Biblioteca",
@@ -841,7 +856,12 @@
     "recentPrev": "Lectura anterior",
     "recentNext": "Lectura siguiente",
     "moreOptions": "Más opciones",
-    "typoTheme": "Tema"
+    "typoTheme": "Tema",
+    "koboSend": "Enviar a Kobo",
+    "koboRemove": "Quitar de Kobo",
+    "koboBadge": "En Kobo",
+    "koboAdded": "Añadido a Kobo",
+    "koboRemoved": "Quitado de Kobo"
   },
   "hi": {
     "libTitle": "पुस्तकालय",
@@ -1044,7 +1064,12 @@
     "recentPrev": "पिछली हालिया किताब",
     "recentNext": "अगली हालिया किताब",
     "moreOptions": "अधिक विकल्प",
-    "typoTheme": "थीम"
+    "typoTheme": "थीम",
+    "koboSend": "Kobo पर भेजें",
+    "koboRemove": "Kobo से हटाएँ",
+    "koboBadge": "Kobo पर",
+    "koboAdded": "Kobo में जोड़ा गया",
+    "koboRemoved": "Kobo से हटाया गया"
   },
   "ar": {
     "libTitle": "المكتبة",
@@ -1247,7 +1272,12 @@
     "recentPrev": "القراءة السابقة",
     "recentNext": "القراءة التالية",
     "moreOptions": "المزيد من الخيارات",
-    "typoTheme": "المظهر"
+    "typoTheme": "المظهر",
+    "koboSend": "إرسال إلى Kobo",
+    "koboRemove": "إزالة من Kobo",
+    "koboBadge": "على Kobo",
+    "koboAdded": "تمت الإضافة إلى Kobo",
+    "koboRemoved": "تمت الإزالة من Kobo"
   },
   "pt": {
     "libTitle": "Biblioteca",
@@ -1450,7 +1480,12 @@
     "recentPrev": "Leitura anterior",
     "recentNext": "Próxima leitura",
     "moreOptions": "Mais opções",
-    "typoTheme": "Tema"
+    "typoTheme": "Tema",
+    "koboSend": "Enviar para Kobo",
+    "koboRemove": "Remover do Kobo",
+    "koboBadge": "No Kobo",
+    "koboAdded": "Adicionado ao Kobo",
+    "koboRemoved": "Removido do Kobo"
   },
   "ru": {
     "libTitle": "Библиотека",
@@ -1653,7 +1688,12 @@
     "recentPrev": "Предыдущая книга",
     "recentNext": "Следующая книга",
     "moreOptions": "Другие параметры",
-    "typoTheme": "Тема"
+    "typoTheme": "Тема",
+    "koboSend": "Отправить на Kobo",
+    "koboRemove": "Убрать с Kobo",
+    "koboBadge": "На Kobo",
+    "koboAdded": "Добавлено на Kobo",
+    "koboRemoved": "Убрано с Kobo"
   },
   "ja": {
     "libTitle": "本棚",
@@ -1856,7 +1896,12 @@
     "recentPrev": "前の最近読んだ本",
     "recentNext": "次の最近読んだ本",
     "moreOptions": "その他のオプション",
-    "typoTheme": "テーマ"
+    "typoTheme": "テーマ",
+    "koboSend": "Kobo に送る",
+    "koboRemove": "Kobo から削除",
+    "koboBadge": "Kobo 同期済",
+    "koboAdded": "Kobo に追加しました",
+    "koboRemoved": "Kobo から削除しました"
   },
   "de": {
     "libTitle": "Bibliothek",
@@ -2059,7 +2104,12 @@
     "recentPrev": "Vorheriges Buch",
     "recentNext": "Nächstes Buch",
     "moreOptions": "Weitere Optionen",
-    "typoTheme": "Design"
+    "typoTheme": "Design",
+    "koboSend": "An Kobo senden",
+    "koboRemove": "Von Kobo entfernen",
+    "koboBadge": "Auf Kobo",
+    "koboAdded": "Zu Kobo hinzugefügt",
+    "koboRemoved": "Von Kobo entfernt"
   },
   "ko": {
     "libTitle": "서재",
@@ -2262,7 +2312,12 @@
     "recentPrev": "이전 최근 책",
     "recentNext": "다음 최근 책",
     "moreOptions": "더 많은 옵션",
-    "typoTheme": "테마"
+    "typoTheme": "테마",
+    "koboSend": "Kobo로 보내기",
+    "koboRemove": "Kobo에서 제거",
+    "koboBadge": "Kobo 동기화됨",
+    "koboAdded": "Kobo에 추가됨",
+    "koboRemoved": "Kobo에서 제거됨"
   },
   "it": {
     "libTitle": "Biblioteca",
@@ -2465,6 +2520,11 @@
     "recentPrev": "Lettura precedente",
     "recentNext": "Lettura successiva",
     "moreOptions": "Altre opzioni",
-    "typoTheme": "Tema"
+    "typoTheme": "Tema",
+    "koboSend": "Invia a Kobo",
+    "koboRemove": "Rimuovi da Kobo",
+    "koboBadge": "Su Kobo",
+    "koboAdded": "Aggiunto a Kobo",
+    "koboRemoved": "Rimosso da Kobo"
   }
 }

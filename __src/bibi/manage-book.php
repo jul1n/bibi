@@ -124,6 +124,39 @@ if ($action === 'update_meta') {
     exit;
 }
 
+if ($action === 'kobo_add' || $action === 'kobo_remove') {
+    if (getConfiguredKoboToken() === '') {
+        manageFail(403, 'Kobo sync is disabled (configure BIBI_KOBO_TOKEN or kobo_token in .bibi-secret.php)');
+    }
+    $uuid = bibiBookUuid($book);
+    $now = time();
+    $saved = bibiUpdateKoboShelfLocked(static function (array $shelf) use ($action, $book, $uuid, $now): array {
+        if ($action === 'kobo_add') {
+            $shelf['books'][$book] = ['uuid' => $uuid, 'added_at' => $now];
+            unset($shelf['deleted'][$book]);
+        } else {
+            if (isset($shelf['books'][$book])) {
+                $existingUuid = (string) ($shelf['books'][$book]['uuid'] ?? $uuid);
+                unset($shelf['books'][$book]);
+                $shelf['deleted'][$book] = ['uuid' => $existingUuid, 'deleted_at' => $now];
+            }
+        }
+        return $shelf;
+    });
+    if (!$saved) {
+        manageFail(500, 'Unable to update Kobo shelf');
+    }
+    if ($action === 'kobo_remove') {
+        bibiPurgeKoboCacheForUuid($uuid);
+        bibiAppendAuditLog('KOBO -   ' . $book);
+        echo json_encode(['ok' => true, 'book' => $book, 'kobo' => false, 'uuid' => $uuid], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } else {
+        bibiAppendAuditLog('KOBO +   ' . $book);
+        echo json_encode(['ok' => true, 'book' => $book, 'kobo' => true, 'uuid' => $uuid], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
 if ($action === 'delete') {
     if (!@unlink($target)) {
         manageFail(500, 'Unable to delete book file');
@@ -132,6 +165,16 @@ if ($action === 'delete') {
         unset($overrides[$book]);
         return $overrides;
     });
+    $uuid = bibiBookUuid($book);
+    bibiUpdateKoboShelfLocked(static function (array $shelf) use ($book, $uuid): array {
+        if (isset($shelf['books'][$book])) {
+            $existingUuid = (string) ($shelf['books'][$book]['uuid'] ?? $uuid);
+            unset($shelf['books'][$book]);
+            $shelf['deleted'][$book] = ['uuid' => $existingUuid, 'deleted_at' => time()];
+        }
+        return $shelf;
+    });
+    bibiPurgeKoboCacheForUuid($uuid);
     bibiAppendAuditLog('SUPPRIMÉ ' . $book);
     echo json_encode(['ok' => true, 'book' => $book, 'deleted' => true], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
