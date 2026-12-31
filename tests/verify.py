@@ -75,8 +75,9 @@ if (!$file || strpos($file, $realRoot) !== 0 || !is_file($file)) {
 $base = basename($file);
 if (strpos($uri, '/bibi/logs/') === 0
     || strpos($uri, '/bibi/kobo-cache/') === 0
+    || strpos($uri, '/bibi/xray-cache/') === 0
     || (strpos($uri, '/bibi/covers/') === 0 && !preg_match('/^[a-f0-9]{32}\.jpg$/', $base))
-    || preg_match('/^(\.bibi-secret\.php.*|bibi-common\.php|\.htaccess|\.user\.ini|kobo-shelf\.json|\.kobo-shelf\.lock|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$/i', $base)) {
+    || preg_match('/^(\.bibi-secret\.php.*|bibi-common\.php|xray-lib\.php|xray-worker\.php|\.htaccess|\.user\.ini|kobo-shelf\.json|\.kobo-shelf\.lock|meta_.*\.json|.*\.log(\.\d+)?|.*~|.*\.(bak|old|orig|swp|tmp))$/i', $base)) {
     http_response_code(403);
     echo "Forbidden";
     exit;
@@ -363,6 +364,9 @@ def main() -> int:
     check("__dist/bibi/manage-book.php packaged", (DIST / "bibi" / "manage-book.php").is_file())
     check("__dist/bibi/kobo.php packaged", (DIST / "bibi" / "kobo.php").is_file())
     check("__dist/bibi/kobo-cache/.htaccess packaged", (DIST / "bibi" / "kobo-cache" / ".htaccess").is_file())
+    check("__dist/bibi/xray.php packaged", (DIST / "bibi" / "xray.php").is_file())
+    check("__dist/bibi/xray-worker.php packaged", (DIST / "bibi" / "xray-worker.php").is_file())
+    check("__dist/bibi/xray-cache/.htaccess packaged", (DIST / "bibi" / "xray-cache" / ".htaccess").is_file())
     check("translations.json not duplicated in __dist", not (DIST / "bibi" / "resources" / "locales" / "translations.json").exists())
     check("__samples excluded from __dist/bibi-bookshelf", not (DIST / "bibi-bookshelf" / "__samples").exists())
 
@@ -1038,6 +1042,53 @@ console.log('OK');
                   st == 200 and len(rm_items) == 1
                   and rm_items[0]["ChangedEntitlement"]["BookEntitlement"]["Id"] == kobo_uuid
                   and rm_items[0]["ChangedEntitlement"]["BookEntitlement"]["IsRemoved"] is True, str(rm_items))
+
+            # X-Ray & AI Settings security + strict anti-spoiler projection tests
+            for blocked in ("/bibi/xray-lib.php", "/bibi/xray-worker.php", "/bibi/xray-cache/.htaccess"):
+                st, _, _ = http_req(base, blocked)
+                check(f"Direct HTTP access to {blocked} -> 403", st == 403, f"got {st}")
+
+            st, _, _ = http_req(base, "/bibi/xray.php?action=save_config", method="POST",
+                                data=json.dumps({"provider": "openai", "openai_api_key": "sk-secret-test-9999"}).encode("utf-8"),
+                                headers={"Content-Type": "application/json", "X-Bibi-Token": "wrong", "X-CSRF-Token": csrf, "Cookie": cookie})
+            check("xray.php save_config bad token -> 401", st == 401, f"got {st}")
+
+            st, _, body = http_req(base, "/bibi/xray.php?action=save_config", method="POST",
+                                   data=json.dumps({"provider": "openai", "openai_api_key": "sk-secret-test-9999", "openai_model": "gpt-4o-mini"}).encode("utf-8"),
+                                   headers={"Content-Type": "application/json", "X-Bibi-Token": DUMMY_TOKEN, "X-CSRF-Token": csrf, "Cookie": cookie})
+            jcfg = json.loads(body.decode("utf-8"))
+            check("xray.php save_config -> 200 & masks API key",
+                  st == 200 and jcfg.get("ok") is True and "sk-secret-test-9999" not in body.decode("utf-8")
+                  and jcfg["config"]["keys"]["openai"] == "sk-s…9999", str(jcfg))
+            st, _, _ = http_req(base, "/bibi/xray-cache/ai-config.json")
+            check("Direct HTTP access to /bibi/xray-cache/ai-config.json -> 403", st == 403, f"got {st}")
+
+            # Write a synthetic 3-chapter X-Ray cache and verify chapter=1 NEVER leaks chapter 2 spoilers
+            xray_dir = site / "bibi" / "xray-cache"
+            xray_dir.mkdir(parents=True, exist_ok=True)
+            slug = re.sub(r"[^a-zA-Z0-9._-]", "_", saved_name[:-5]).strip("._-")[:60] + "-" + hashlib.sha256(saved_name.encode()).hexdigest()[:8]
+            (xray_dir / f"{slug}.json").write_text(json.dumps({
+                "book_id": saved_name, "status": "ready", "total_chapters": 3, "processed_chapters": 3,
+                "previous_book_id": "tome-1.epub",
+                "seed_entities": [{"name": "Carl", "type": "character", "notes": [{"chapter": -1, "chapter_title": "tome-1", "note": "Vient du tome 1."}]}],
+                "chapters": [
+                    {"index": 0, "title": "Ch 1", "summary": "Intro sans spoiler.", "entities": [{"name": "Carl", "type": "character", "note": "Entre dans le donjon."}]},
+                    {"index": 1, "title": "Ch 2", "summary": "Rencontre Donut.", "entities": [{"name": "Donut", "type": "character", "note": "Parle pour la première fois."}]},
+                    {"index": 2, "title": "Ch 3", "summary": "SECRET_SPOILER_CH3", "entities": [{"name": "BossFinal", "type": "character", "note": "SECRET_ENTITY_SPOILER"}]},
+                ],
+                "recaps": {"1": "Récap fluide jusqu'au ch 1.", "2": "SECRET_RECAP_SPOILER"},
+            }), encoding="utf-8")
+            st, _, body = http_req(base, f"/bibi/xray.php?action=data&book={saved_name}&chapter=1")
+            txt = body.decode("utf-8")
+            jx = json.loads(txt)
+            check("xray.php anti-spoiler filter (chapter=1): keeps seed+ch0+ch1, blocks all ch2 spoilers",
+                  st == 200 and jx.get("ok") is True
+                  and len(jx.get("summaries", [])) == 1 and jx["summaries"][0]["index"] == 0
+                  and jx.get("fluid_recap") == "Récap fluide jusqu'au ch 1."
+                  and any(e["name"] == "Carl" and len(e["notes"]) == 2 for e in jx.get("entities", []))
+                  and any(e["name"] == "Donut" for e in jx.get("entities", []))
+                  and "SECRET_SPOILER_CH3" not in txt and "BossFinal" not in txt and "SECRET_RECAP_SPOILER" not in txt,
+                  txt[:300])
 
             # Structural refusals
             def upload_expect(label: str, entries: list[tuple[str, bytes]], expected_code: int) -> None:

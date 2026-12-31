@@ -594,6 +594,166 @@ html[data-bibi-theme="sepia"] {
   text-align: center;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
+
+/* X-Ray & Anti-spoiler Recap side panel */
+#bibi-xray-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(380px, 92vw);
+  z-index: 10002;
+  background: var(--bibi-bg);
+  color: var(--bibi-fg);
+  border-left: 1px solid var(--bibi-border);
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.25);
+  display: none;
+  flex-direction: column;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+#bibi-xray-panel.open {
+  display: flex;
+}
+.bibi-xray-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bibi-border);
+  font-size: 14px;
+}
+.bibi-xray-hdr-btns {
+  display: flex;
+  gap: 6px;
+}
+.bibi-xray-icon-btn {
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 6px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-fg);
+  cursor: pointer;
+  font-size: 14px;
+}
+.bibi-xray-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--bibi-border);
+}
+.bibi-xray-tab {
+  flex: 1;
+  padding: 9px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--bibi-muted);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+.bibi-xray-tab.active {
+  color: var(--bibi-fg);
+  border-bottom-color: var(--bibi-accent);
+}
+.bibi-xray-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+}
+.bibi-xray-status, .bibi-xray-empty {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+.bibi-xray-prog {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--bibi-border);
+  overflow: hidden;
+}
+.bibi-xray-prog-fill {
+  height: 100%;
+  background: var(--bibi-accent);
+  transition: width 0.2s ease;
+}
+.bibi-xray-fluid {
+  padding: 11px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border-left: 3px solid var(--bibi-accent);
+  background: var(--bibi-surface);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.bibi-xray-fluid-btn {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.bibi-xray-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.bibi-xray-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  color: var(--bibi-fg);
+  font-size: 12px;
+  cursor: pointer;
+}
+.bibi-xray-pill.active {
+  background: var(--bibi-accent);
+  color: var(--bibi-on-accent);
+  border-color: var(--bibi-accent);
+}
+.bibi-xray-search {
+  margin-bottom: 10px;
+}
+.bibi-xray-card {
+  padding: 10px 11px;
+  margin-bottom: 9px;
+  border-radius: 8px;
+  border: 1px solid var(--bibi-border);
+  background: var(--bibi-surface);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.bibi-xray-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.bibi-xray-type {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: var(--bibi-bg);
+  color: var(--bibi-muted);
+  border: 1px solid var(--bibi-border);
+}
+.bibi-xray-note {
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+.bibi-xray-note-ch {
+  color: var(--bibi-muted);
+  font-weight: 600;
+}
+.bibi-xray-muted {
+  color: var(--bibi-muted);
+  font-size: 13px;
+}
 .bibi-card-action-btn {
   min-width: 28px;
   min-height: 28px;

@@ -8,6 +8,8 @@
 /__src/bibi/kobo-shelf.json
 /__src/bibi/kobo-cache/*
 !/__src/bibi/kobo-cache/.htaccess
+/__src/bibi/xray-cache/*
+!/__src/bibi/xray-cache/.htaccess
 
 /archives
 /bib

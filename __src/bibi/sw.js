@@ -1,6 +1,6 @@
 // Bump together with "bibi-enhancements.{css,js}?v=" (in index.html and SHELL_ASSETS below) at every deploy
 // so the old cache is purged; versioned "?v=" requests also bypass stale cache entries online.
-const CACHE_NAME = 'bibi-reader-v49';
+const CACHE_NAME = 'bibi-reader-v50';
 // Books get their own cache, bounded: an EPUB can weigh up to 50 MB and the
 // origin's storage quota is shared. Books can also be pinned/unpinned explicitly
 // from the library UI.
@@ -16,7 +16,7 @@ const SHELL_ASSETS = [
   './resources/icons/icon-192.png',
   './resources/icons/icon-512.png',
   './resources/styles/bibi.css',
-  './resources/styles/bibi-enhancements.css?v=49',
+  './resources/styles/bibi-enhancements.css?v=50',
   './resources/styles/fonts/MaterialIcons-Regular.woff2',
   './resources/fonts/atkinson-hyperlegible.css',
   './resources/fonts/atkinson-hyperlegible-latin-400-normal.woff2',
@@ -27,7 +27,7 @@ const SHELL_ASSETS = [
   './resources/fonts/atkinson-hyperlegible-latin-ext-700-normal.woff2',
   './wardrobe/everyday/bibi.dress.css',
   './resources/scripts/bibi.js',
-  './resources/scripts/bibi-enhancements.js?v=49',
+  './resources/scripts/bibi-enhancements.js?v=50',
   './presets/default.js',
   './extensions/sanitizer.js',
   './extensions/extractor/at-once.js',
@@ -144,8 +144,8 @@ self.addEventListener('fetch', (event) => {
   // Range requests (O.tryRangeRequest() probe on bibi.js AND on-the-fly extraction on .epub)
   // must bypass Cache Storage: returning a cached 200 breaks 206 detection and silently disables streaming.
   if (event.request.headers.has('Range')) return;
-  // Session tokens (bookshelf.php?csrf=1), import, management and Kobo sync scripts are never stored.
-  if (url.searchParams.has('csrf') || url.pathname.endsWith('sanitize-epub.php') || url.pathname.endsWith('manage-book.php') || url.pathname.endsWith('kobo.php') || url.pathname.includes('/kobo/')) return;
+  // Session tokens (bookshelf.php?csrf=1), import, management, Kobo and X-Ray scripts are never stored.
+  if (url.searchParams.has('csrf') || url.pathname.endsWith('sanitize-epub.php') || url.pathname.endsWith('manage-book.php') || url.pathname.endsWith('kobo.php') || url.pathname.endsWith('xray.php') || url.pathname.includes('/kobo/')) return;
 
   if (url.pathname.endsWith('.epub')) {
     event.respondWith(networkFirstBook(event));

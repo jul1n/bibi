@@ -539,6 +539,225 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
     else okBtn.focus();
   }
 
+  // ---- Shared authenticated POST helper & AI Settings modal (used by both Reader & Library) ----
+  var sharedCsrfToken = '';
+  function postAuthedJson(url, token, payload) {
+    return (sharedCsrfToken ? Promise.resolve() : fetch('bookshelf.php?csrf=1', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && typeof d.csrfToken === 'string') sharedCsrfToken = d.csrfToken; })
+      .catch(function () {})
+    ).then(function () {
+      return fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'X-Bibi-Token': token,
+          'X-CSRF-Token': sharedCsrfToken
+        },
+        body: JSON.stringify(payload || {})
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; });
+    }).then(function (res) {
+      if (res && res.ok) {
+        try { sessionStorage.setItem(UPLOAD_TOKEN_SESSION_KEY, token); } catch (e) {}
+      } else {
+        if (res && res.error === 'Unauthorized') {
+          try { sessionStorage.removeItem(UPLOAD_TOKEN_SESSION_KEY); } catch (e) {}
+        }
+        if (res && res.error === 'Invalid CSRF token') sharedCsrfToken = '';
+      }
+      return res;
+    });
+  }
+
+  function withSharedToken(send) {
+    var savedToken = '';
+    try { savedToken = sessionStorage.getItem(UPLOAD_TOKEN_SESSION_KEY) || ''; } catch (e) {}
+    if (savedToken) { send(savedToken); return; }
+    showAccessibleDialog({
+      title: t('importTokenTitle'),
+      message: t('importTokenPrompt'),
+      input: true,
+      inputType: 'password',
+      onClose: function (val) { if (val && val.trim()) send(val.trim()); }
+    });
+  }
+
+  function showAiSettingsDialog(onSaved) {
+    fetch('xray.php?action=config', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return null; })
+      .then(function (res) {
+        var cfg = (res && res.ok && res.config) ? res.config : {
+          provider: 'ollama', ollama_url: 'http://127.0.0.1:11434',
+          ollama_model: 'qwen3.5:4b', openai_model: 'gpt-4o-mini',
+          gemini_model: 'gemini-2.5-flash', claude_model: 'claude-haiku-4-5-20251001',
+          keys: { openai: '', gemini: '', claude: '' }
+        };
+        var opener = document.activeElement;
+        var backdrop = document.createElement('div');
+        backdrop.className = 'bibi-modal-backdrop';
+        stopAllBubbling(backdrop);
+
+        var dialog = document.createElement('div');
+        dialog.className = 'bibi-modal';
+        dialog.dir = getLangMeta().dir;
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('aria-labelledby', 'bibi-ai-cfg-title');
+
+        var heading = document.createElement('h2');
+        heading.id = 'bibi-ai-cfg-title';
+        heading.className = 'bibi-modal-title';
+        heading.textContent = t('aiSettings');
+        dialog.appendChild(heading);
+
+        var provLbl = document.createElement('label');
+        provLbl.className = 'bibi-modal-label';
+        provLbl.setAttribute('for', 'bibi-ai-provider');
+        provLbl.textContent = t('aiProvider');
+        var provSel = document.createElement('select');
+        provSel.id = 'bibi-ai-provider';
+        provSel.className = 'bibi-modal-input';
+        [
+          ['ollama', 'Ollama (local / VPS)'],
+          ['openai', 'OpenAI'],
+          ['gemini', 'Google Gemini'],
+          ['claude', 'Anthropic Claude']
+        ].forEach(function (pair) {
+          var opt = document.createElement('option');
+          opt.value = pair[0];
+          opt.textContent = pair[1];
+          if (cfg.provider === pair[0]) opt.selected = true;
+          provSel.appendChild(opt);
+        });
+        dialog.appendChild(provLbl);
+        dialog.appendChild(provSel);
+
+        var urlWrap = document.createElement('div');
+        var urlLbl = document.createElement('label');
+        urlLbl.className = 'bibi-modal-label';
+        urlLbl.setAttribute('for', 'bibi-ai-ollama-url');
+        urlLbl.textContent = t('aiOllamaUrl');
+        var urlInp = document.createElement('input');
+        urlInp.id = 'bibi-ai-ollama-url';
+        urlInp.className = 'bibi-modal-input';
+        urlInp.type = 'url';
+        urlInp.placeholder = 'http://127.0.0.1:11434';
+        urlInp.value = cfg.ollama_url || '';
+        urlWrap.appendChild(urlLbl);
+        urlWrap.appendChild(urlInp);
+        dialog.appendChild(urlWrap);
+
+        var keyWrap = document.createElement('div');
+        var keyLbl = document.createElement('label');
+        keyLbl.className = 'bibi-modal-label';
+        keyLbl.setAttribute('for', 'bibi-ai-key');
+        keyLbl.textContent = t('aiApiKey');
+        var keyInp = document.createElement('input');
+        keyInp.id = 'bibi-ai-key';
+        keyInp.className = 'bibi-modal-input';
+        keyInp.type = 'password';
+        keyInp.autocomplete = 'off';
+        keyWrap.appendChild(keyLbl);
+        keyWrap.appendChild(keyInp);
+        dialog.appendChild(keyWrap);
+
+        var modelLbl = document.createElement('label');
+        modelLbl.className = 'bibi-modal-label';
+        modelLbl.setAttribute('for', 'bibi-ai-model');
+        modelLbl.textContent = t('aiModel');
+        var modelInp = document.createElement('input');
+        modelInp.id = 'bibi-ai-model';
+        modelInp.className = 'bibi-modal-input';
+        modelInp.type = 'text';
+        dialog.appendChild(modelLbl);
+        dialog.appendChild(modelInp);
+
+        var modelState = {
+          ollama: cfg.ollama_model || 'qwen3.5:4b',
+          openai: cfg.openai_model || 'gpt-4o-mini',
+          gemini: cfg.gemini_model || 'gemini-2.5-flash',
+          claude: cfg.claude_model || 'claude-haiku-4-5-20251001'
+        };
+        function syncFields() {
+          var p = provSel.value;
+          urlWrap.style.display = p === 'ollama' ? '' : 'none';
+          keyWrap.style.display = p === 'ollama' ? 'none' : '';
+          modelInp.value = modelState[p] || '';
+          keyInp.value = '';
+          var hint = (cfg.keys && cfg.keys[p]) || '';
+          keyInp.placeholder = hint ? t('aiKeySaved').replace('{hint}', hint) : '';
+        }
+        modelInp.addEventListener('input', function () { modelState[provSel.value] = modelInp.value.trim(); });
+        provSel.addEventListener('change', syncFields);
+        syncFields();
+
+        var actions = document.createElement('div');
+        actions.className = 'bibi-modal-actions';
+        var unbindVp = null;
+        function closeCfg() {
+          document.removeEventListener('keydown', onCfgKey, true);
+          if (unbindVp) { unbindVp(); unbindVp = null; }
+          if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+          if (opener && typeof opener.focus === 'function') { try { opener.focus(); } catch (e) {} }
+        }
+        var cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'bibi-lib-btn';
+        cancelBtn.textContent = t('cancel');
+        cancelBtn.addEventListener('click', closeCfg);
+
+        var saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'bibi-lib-btn bibi-modal-primary';
+        saveBtn.textContent = t('saveChanges');
+        saveBtn.addEventListener('click', function () {
+          var p = provSel.value;
+          var payload = {
+            provider: p,
+            ollama_url: urlInp.value.trim(),
+            ollama_model: modelState.ollama,
+            openai_model: modelState.openai,
+            gemini_model: modelState.gemini,
+            claude_model: modelState.claude
+          };
+          if (p !== 'ollama' && keyInp.value.trim()) {
+            payload[p + '_api_key'] = keyInp.value.trim();
+          }
+          closeCfg();
+          withSharedToken(function (token) {
+            postAuthedJson('xray.php?action=save_config', token, payload).then(function (r) {
+              if (r && r.ok) {
+                if (activeLibToast) activeLibToast(t('aiSaved'));
+                if (typeof onSaved === 'function') onSaved(r.config);
+              } else {
+                showAccessibleDialog({ title: t('aiSettings'), message: (r && r.error) || 'Error', showCancel: false });
+              }
+            }).catch(function (err) {
+              showAccessibleDialog({ title: t('aiSettings'), message: (err && err.message) || 'Network error', showCancel: false });
+            });
+          });
+        });
+
+        actions.appendChild(cancelBtn);
+        actions.appendChild(saveBtn);
+        dialog.appendChild(actions);
+        backdrop.appendChild(dialog);
+        document.body.appendChild(backdrop);
+        unbindVp = bindModalViewport(backdrop, dialog);
+
+        function onCfgKey(e) {
+          if (e.key === 'Escape') { e.preventDefault(); closeCfg(); }
+        }
+        document.addEventListener('keydown', onCfgKey, true);
+        backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closeCfg(); });
+        provSel.focus();
+      });
+  }
+
   function buildIframeCss(resolved) {
     var isPrePaginated = document.documentElement.classList.contains('book-pre-paginated');
     var typo = getTypo();
@@ -1459,6 +1678,18 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
 
     var currentBookId = getBookId();
     var isCurrentEpub = !!(currentBookId && /\.epub$/i.test(currentBookId));
+    var xrayFab = null;
+    if (!__BIBI_STATIC__ && isCurrentEpub) {
+      xrayFab = document.createElement('button');
+      xrayFab.id = 'bibi-xray-fab';
+      xrayFab.className = 'bibi-more-item';
+      xrayFab.type = 'button';
+      xrayFab.setAttribute('role', 'menuitem');
+      xrayFab.setAttribute('aria-expanded', 'false');
+      xrayFab.setAttribute('aria-controls', 'bibi-xray-panel');
+      xrayFab.textContent = '✨ ' + t('xrayMenu');
+      moreMenu.appendChild(xrayFab);
+    }
     var offlineFab = null;
     if ('caches' in window && isCurrentEpub) {
       offlineFab = document.createElement('button');
@@ -1628,6 +1859,354 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
       notesPanel.classList.remove('open');
       notesFab.setAttribute('aria-expanded', 'false');
       if (restoreFocus && !tools.inert) moreFab.focus();
+    }
+
+    // ---- X-Ray & Anti-spoiler Recap panel (non-static EPUBs) ----
+    var xrayPanel = null;
+    function closeXrayPanel(restoreFocus) {
+      if (!xrayPanel || !xrayPanel.classList.contains('open')) return;
+      xrayPanel.classList.remove('open');
+      if (xrayFab) xrayFab.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && !tools.inert) moreFab.focus();
+    }
+    if (xrayFab) {
+      xrayPanel = document.createElement('div');
+      xrayPanel.id = 'bibi-xray-panel';
+      xrayPanel.dir = getLangMeta().dir;
+      xrayPanel.setAttribute('role', 'region');
+      xrayPanel.setAttribute('aria-label', t('xrayMenu'));
+      stopAllBubbling(xrayPanel);
+      document.body.appendChild(xrayPanel);
+
+      var xrayTab = 'recap';
+      var xrayEntityFilter = 'all';
+      var xraySearchQuery = '';
+      var xrayPollTimer = null;
+      var xrayStepRunning = false;
+      var xrayBooksCache = null;
+
+      function getCurrentChapterIdx() {
+        var cp = window.I && I.PageObserver && I.PageObserver.Current && I.PageObserver.Current.Pages && I.PageObserver.Current.Pages[0];
+        if (!cp && window.I && I.PageObserver && I.PageObserver.IntersectingPages) cp = I.PageObserver.IntersectingPages[0];
+        return (cp && cp.Item && typeof cp.Item.Index === 'number') ? cp.Item.Index : 0;
+      }
+
+      function stopXrayPolling() {
+        if (xrayPollTimer) { clearTimeout(xrayPollTimer); xrayPollTimer = null; }
+        xrayStepRunning = false;
+      }
+
+      function loadXrayAndRender() {
+        var chIdx = getCurrentChapterIdx();
+        fetch('xray.php?action=data&book=' + encodeURIComponent(currentBookId) + '&chapter=' + chIdx, { credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .catch(function () { return { ok: false }; })
+          .then(function (data) { renderXrayPanel(data, chIdx); });
+      }
+
+      function startXrayAnalysis(prevBook) {
+        withSharedToken(function (token) {
+          postAuthedJson('xray.php?action=generate&book=' + encodeURIComponent(currentBookId), token, {
+            book: currentBookId,
+            previous_book: prevBook || ''
+          }).then(function (res) {
+            if (!res || !res.ok) {
+              showAccessibleDialog({ title: t('xrayMenu'), message: (res && res.error) || 'Error', showCancel: false });
+              return;
+            }
+            if (res.mode === 'step') {
+              xrayStepRunning = true;
+              (function runStep() {
+                if (!xrayStepRunning) return;
+                postAuthedJson('xray.php?action=step&book=' + encodeURIComponent(currentBookId), token, { book: currentBookId })
+                  .then(function (sr) {
+                    if (!sr || !sr.ok) {
+                      xrayStepRunning = false;
+                      showAccessibleDialog({ title: t('xrayMenu'), message: (sr && sr.error) || 'Error', showCancel: false });
+                      loadXrayAndRender();
+                      return;
+                    }
+                    loadXrayAndRender();
+                    if (sr.status === 'processing' && xrayStepRunning) setTimeout(runStep, 150);
+                    else xrayStepRunning = false;
+                  }).catch(function () { xrayStepRunning = false; loadXrayAndRender(); });
+              })();
+            } else {
+              loadXrayAndRender();
+              (function poll() {
+                xrayPollTimer = setTimeout(function () {
+                  fetch('xray.php?action=status&book=' + encodeURIComponent(currentBookId), { credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (st) {
+                      loadXrayAndRender();
+                      if (st && st.status === 'processing') poll();
+                    }).catch(function () {});
+                }, 3000);
+              })();
+            }
+          });
+        });
+      }
+
+      function renderXrayPanel(data, chIdx) {
+        xrayPanel.textContent = '';
+        var hdr = document.createElement('div');
+        hdr.className = 'bibi-xray-hdr';
+        var hTitle = document.createElement('strong');
+        hTitle.textContent = t('xrayMenu') + ' · ' + t('xrayChapter').replace('{n}', String(chIdx + 1));
+        hdr.appendChild(hTitle);
+        var hBtns = document.createElement('div');
+        hBtns.className = 'bibi-xray-hdr-btns';
+        var cfgBtn = document.createElement('button');
+        cfgBtn.type = 'button';
+        cfgBtn.className = 'bibi-xray-icon-btn';
+        cfgBtn.textContent = '⚙';
+        cfgBtn.setAttribute('aria-label', t('aiSettings'));
+        cfgBtn.title = t('aiSettings');
+        cfgBtn.addEventListener('click', function () { showAiSettingsDialog(loadXrayAndRender); });
+        var clsBtn = document.createElement('button');
+        clsBtn.type = 'button';
+        clsBtn.className = 'bibi-xray-icon-btn';
+        clsBtn.textContent = '✕';
+        clsBtn.setAttribute('aria-label', t('close'));
+        clsBtn.addEventListener('click', function () { closeXrayPanel(true); });
+        hBtns.appendChild(cfgBtn);
+        hBtns.appendChild(clsBtn);
+        hdr.appendChild(hBtns);
+        xrayPanel.appendChild(hdr);
+
+        var st = (data && data.ok) ? data.status : 'none';
+        var done = (data && data.processed_chapters) || 0;
+        var total = (data && data.total_chapters) || 0;
+
+        if (st === 'processing' || xrayStepRunning) {
+          var progBox = document.createElement('div');
+          progBox.className = 'bibi-xray-status';
+          var pTxt = document.createElement('div');
+          pTxt.textContent = t('xrayAnalyzing').replace('{done}', String(done)).replace('{total}', String(total || '?'));
+          progBox.appendChild(pTxt);
+          var bar = document.createElement('div');
+          bar.className = 'bibi-xray-prog';
+          var fill = document.createElement('div');
+          fill.className = 'bibi-xray-prog-fill';
+          fill.style.width = (total > 0 ? Math.round((done / total) * 100) : 5) + '%';
+          bar.appendChild(fill);
+          progBox.appendChild(bar);
+          if (xrayStepRunning) {
+            var stopBtn = document.createElement('button');
+            stopBtn.type = 'button';
+            stopBtn.className = 'bibi-lib-btn';
+            stopBtn.textContent = t('xrayStop');
+            stopBtn.addEventListener('click', function () { stopXrayPolling(); loadXrayAndRender(); });
+            progBox.appendChild(stopBtn);
+          }
+          xrayPanel.appendChild(progBox);
+        }
+
+        if (st === 'none' || st === 'error') {
+          var emptyBox = document.createElement('div');
+          emptyBox.className = 'bibi-xray-empty';
+          var msg = document.createElement('p');
+          msg.textContent = (st === 'error' && data.error) ? data.error : t('xrayEmpty');
+          emptyBox.appendChild(msg);
+          if (data && data.canGenerate) {
+            var prevLbl = document.createElement('label');
+            prevLbl.className = 'bibi-modal-label';
+            prevLbl.textContent = t('xrayPrevBook');
+            var prevSel = document.createElement('select');
+            prevSel.className = 'bibi-modal-input';
+            var noneOpt = document.createElement('option');
+            noneOpt.value = '';
+            noneOpt.textContent = t('xrayPrevNone');
+            prevSel.appendChild(noneOpt);
+            var populateBooks = function (list) {
+              (list || []).forEach(function (b) {
+                if (!b || !b.name || b.name === currentBookId || !/\.epub$/i.test(b.name)) return;
+                var o = document.createElement('option');
+                o.value = b.name;
+                o.textContent = b.title || b.name;
+                prevSel.appendChild(o);
+              });
+            };
+            if (xrayBooksCache) populateBooks(xrayBooksCache);
+            else fetch('bookshelf.php').then(function (r) { return r.json(); }).then(function (bs) {
+              xrayBooksCache = (bs && bs.books) || [];
+              populateBooks(xrayBooksCache);
+            }).catch(function () {});
+            emptyBox.appendChild(prevLbl);
+            emptyBox.appendChild(prevSel);
+
+            var goBtn = document.createElement('button');
+            goBtn.type = 'button';
+            goBtn.className = 'bibi-lib-btn bibi-modal-primary';
+            goBtn.textContent = '✨ ' + t('xrayAnalyze');
+            goBtn.addEventListener('click', function () { startXrayAnalysis(prevSel.value); });
+            emptyBox.appendChild(goBtn);
+          } else {
+            var hint = document.createElement('p');
+            hint.textContent = t('xrayNeedConfig');
+            emptyBox.appendChild(hint);
+            var openCfgBtn = document.createElement('button');
+            openCfgBtn.type = 'button';
+            openCfgBtn.className = 'bibi-lib-btn';
+            openCfgBtn.textContent = '⚙ ' + t('aiSettings');
+            openCfgBtn.addEventListener('click', function () { showAiSettingsDialog(loadXrayAndRender); });
+            emptyBox.appendChild(openCfgBtn);
+          }
+          xrayPanel.appendChild(emptyBox);
+          return;
+        }
+
+        var tabs = document.createElement('div');
+        tabs.className = 'bibi-xray-tabs';
+        tabs.setAttribute('role', 'tablist');
+        [['recap', t('xrayTabRecap')], ['entities', t('xrayTabEntities')]].forEach(function (tb) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'bibi-xray-tab' + (xrayTab === tb[0] ? ' active' : '');
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', xrayTab === tb[0] ? 'true' : 'false');
+          b.textContent = tb[1];
+          b.addEventListener('click', function () { xrayTab = tb[0]; renderXrayPanel(data, chIdx); });
+          tabs.appendChild(b);
+        });
+        xrayPanel.appendChild(tabs);
+
+        var body = document.createElement('div');
+        body.className = 'bibi-xray-body';
+
+        if (xrayTab === 'recap') {
+          var sums = (data && data.summaries) || [];
+          if (data && data.fluid_recap) {
+            var fBox = document.createElement('div');
+            fBox.className = 'bibi-xray-fluid';
+            fBox.textContent = data.fluid_recap;
+            body.appendChild(fBox);
+          } else if (data && data.canGenerate && sums.length > 0) {
+            var fBtn = document.createElement('button');
+            fBtn.type = 'button';
+            fBtn.className = 'bibi-lib-btn bibi-xray-fluid-btn';
+            fBtn.textContent = '✨ ' + t('xrayFluidRecap');
+            fBtn.addEventListener('click', function () {
+              fBtn.disabled = true;
+              withSharedToken(function (token) {
+                postAuthedJson('xray.php?action=recap&book=' + encodeURIComponent(currentBookId) + '&chapter=' + chIdx, token, {
+                  book: currentBookId, chapter: chIdx
+                }).then(function (r) {
+                  if (r && r.ok) loadXrayAndRender();
+                  else { fBtn.disabled = false; showAccessibleDialog({ title: t('xrayFluidRecap'), message: (r && r.error) || 'Error', showCancel: false }); }
+                }).catch(function () { fBtn.disabled = false; });
+              });
+            });
+            body.appendChild(fBtn);
+          }
+          if (!sums.length) {
+            var np = document.createElement('p');
+            np.className = 'bibi-xray-muted';
+            np.textContent = t('xrayNoPrev');
+            body.appendChild(np);
+          } else {
+            sums.forEach(function (s) {
+              var card = document.createElement('div');
+              card.className = 'bibi-xray-card';
+              var ct = document.createElement('div');
+              ct.className = 'bibi-xray-card-title';
+              ct.textContent = s.title;
+              var cp = document.createElement('div');
+              cp.className = 'bibi-xray-card-text';
+              cp.textContent = s.summary;
+              card.appendChild(ct);
+              card.appendChild(cp);
+              body.appendChild(card);
+            });
+          }
+        } else {
+          var fRow = document.createElement('div');
+          fRow.className = 'bibi-xray-filters';
+          [
+            ['all', t('xrayFilterAll')],
+            ['character', t('xrayFilterChar')],
+            ['place', t('xrayFilterPlace')],
+            ['theme', t('xrayFilterTheme')]
+          ].forEach(function (fl) {
+            var fb = document.createElement('button');
+            fb.type = 'button';
+            fb.className = 'bibi-xray-pill' + (xrayEntityFilter === fl[0] ? ' active' : '');
+            fb.setAttribute('aria-pressed', xrayEntityFilter === fl[0] ? 'true' : 'false');
+            fb.textContent = fl[1];
+            fb.addEventListener('click', function () { xrayEntityFilter = fl[0]; renderXrayPanel(data, chIdx); });
+            fRow.appendChild(fb);
+          });
+          body.appendChild(fRow);
+
+          var qInp = document.createElement('input');
+          qInp.type = 'search';
+          qInp.className = 'bibi-modal-input bibi-xray-search';
+          qInp.placeholder = t('xraySearchPh');
+          qInp.value = xraySearchQuery;
+          qInp.addEventListener('input', function () { xraySearchQuery = qInp.value; renderXrayEntitiesList(listEl, data); });
+          body.appendChild(qInp);
+
+          var listEl = document.createElement('div');
+          renderXrayEntitiesList(listEl, data);
+          body.appendChild(listEl);
+        }
+        xrayPanel.appendChild(body);
+      }
+
+      function renderXrayEntitiesList(container, data) {
+        container.textContent = '';
+        var q = (xraySearchQuery || '').trim().toLowerCase();
+        var list = ((data && data.entities) || []).filter(function (e) {
+          if (xrayEntityFilter !== 'all' && e.type !== xrayEntityFilter) return false;
+          if (q && (e.name || '').toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        if (!list.length) {
+          var ne = document.createElement('p');
+          ne.className = 'bibi-xray-muted';
+          ne.textContent = t('xrayNoEntities');
+          container.appendChild(ne);
+          return;
+        }
+        list.forEach(function (e) {
+          var card = document.createElement('div');
+          card.className = 'bibi-xray-card';
+          var head = document.createElement('div');
+          head.className = 'bibi-xray-card-title';
+          head.textContent = e.name;
+          var badge = document.createElement('span');
+          badge.className = 'bibi-xray-type';
+          badge.textContent = e.type === 'character' ? t('xrayFilterChar') : (e.type === 'place' ? t('xrayFilterPlace') : t('xrayFilterTheme'));
+          head.appendChild(badge);
+          card.appendChild(head);
+          (e.notes || []).forEach(function (n) {
+            var row = document.createElement('div');
+            row.className = 'bibi-xray-note';
+            var chLbl = document.createElement('span');
+            chLbl.className = 'bibi-xray-note-ch';
+            chLbl.textContent = (n.chapter_title || '') + ' : ';
+            row.appendChild(chLbl);
+            row.appendChild(document.createTextNode(n.note || ''));
+            card.appendChild(row);
+          });
+          container.appendChild(card);
+        });
+      }
+
+      xrayFab.addEventListener('click', function () {
+        closeMoreMenu(false);
+        var open = !xrayPanel.classList.contains('open');
+        if (open) {
+          closeNotesPanel(false);
+          if (typeof closeSearchPanel === 'function') closeSearchPanel(false);
+          xrayPanel.classList.add('open');
+          xrayFab.setAttribute('aria-expanded', 'true');
+          loadXrayAndRender();
+        } else {
+          closeXrayPanel(false);
+        }
+      });
     }
 
     function exportHighlights(format) {
@@ -2758,6 +3337,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
             '<input id="bibi-backup-file" type="file" accept=".json,application/json" style="display:none" tabindex="-1" aria-hidden="true" />' +
             '<button id="bibi-install-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none"></button>' +
             '<button id="bibi-kobo-help-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none">K</button>' +
+            '<button id="bibi-ai-cfg-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none">✦</button>' +
             '<button id="bibi-local-btn" class="bibi-lib-btn bibi-icon-btn bibi-icon-btn-accent" type="button"></button>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" multiple style="display:none" tabindex="-1" aria-hidden="true" />' +
           '</nav>' +
@@ -2955,6 +3535,13 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
       koboHelpBtn.setAttribute('aria-label', t('koboHelp'));
       koboHelpBtn.title = t('koboHelp');
       koboHelpBtn.addEventListener('click', showKoboHelpDialog);
+    }
+
+    var aiCfgBtn = document.getElementById('bibi-ai-cfg-btn');
+    if (aiCfgBtn) {
+      aiCfgBtn.setAttribute('aria-label', t('aiSettings'));
+      aiCfgBtn.title = t('aiSettings');
+      aiCfgBtn.addEventListener('click', function () { showAiSettingsDialog(); });
     }
 
     var localBtn = document.getElementById('bibi-local-btn');
@@ -3438,6 +4025,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
         serverUploadEnabled = !!(data && data.uploadEnabled === true);
         koboEnabled = !!(data && data.koboEnabled === true);
         if (koboHelpBtn) koboHelpBtn.style.display = koboEnabled ? '' : 'none';
+        if (aiCfgBtn) aiCfgBtn.style.display = serverUploadEnabled ? '' : 'none';
 
         var books = (data && data.books) || [];
         var status = document.getElementById('bibi-lib-status');
@@ -4169,6 +4757,34 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
           }
 
           if (isEpubFile && canManage) {
+            addAction('✨', t('xrayAnalyze'), {
+              restoreFocus: false,
+              onClick: function () {
+                withUploadToken(function (token) {
+                  postAuthedJson('xray.php?action=generate&book=' + encodeURIComponent(book.name), token, { book: book.name })
+                    .then(function (res) {
+                      if (!res || !res.ok) {
+                        showAccessibleDialog({ title: t('xrayMenu'), message: (res && res.error) || 'Error', showCancel: false });
+                        return;
+                      }
+                      if (res.mode === 'step') {
+                        var runStep = function () {
+                          postAuthedJson('xray.php?action=step&book=' + encodeURIComponent(book.name), token, { book: book.name })
+                            .then(function (sr) {
+                              if (!sr || !sr.ok) { showLibToast((sr && sr.error) || 'Error'); return; }
+                              if (status) status.textContent = t('xrayAnalyzing').replace('{done}', String(sr.processed_chapters)).replace('{total}', String(sr.total_chapters));
+                              if (sr.status === 'processing') setTimeout(runStep, 150);
+                              else showLibToast(t('xrayMenu') + ' : OK');
+                            }).catch(function () {});
+                        };
+                        runStep();
+                      } else {
+                        showLibToast(t('xrayAnalyzing').replace('{done}', String(res.processed_chapters || 0)).replace('{total}', String(res.total_chapters || '?')));
+                      }
+                    });
+                });
+              }
+            });
             addAction('✎', t('manageBook'), {
               restoreFocus: false,
               onClick: function () { showManageBookDialog(book); }
