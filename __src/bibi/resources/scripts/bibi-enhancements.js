@@ -2758,7 +2758,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
             '<input id="bibi-backup-file" type="file" accept=".json,application/json" style="display:none" tabindex="-1" aria-hidden="true" />' +
             '<button id="bibi-install-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none"></button>' +
             '<button id="bibi-local-btn" class="bibi-lib-btn bibi-icon-btn bibi-icon-btn-accent" type="button"></button>' +
-            '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" style="display:none" tabindex="-1" aria-hidden="true" />' +
+            '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" multiple style="display:none" tabindex="-1" aria-hidden="true" />' +
           '</nav>' +
         '</header>' +
         '<div id="bibi-lib-search-wrap" class="bibi-lib-search-wrap" hidden>' +
@@ -2772,6 +2772,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
           '<div id="bibi-offline-bar" class="bibi-offline-bar"></div>' +
         '</main>' +
       '</div>' +
+      '<div id="bibi-lib-dropzone" class="bibi-lib-dropzone" aria-hidden="true"><div class="bibi-lib-dropzone-box"></div></div>' +
       '<div id="bibi-lib-toast" class="bibi-lib-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>';
     document.body.appendChild(overlay);
     setBackgroundInert(true);
@@ -3249,25 +3250,146 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
       withUploadToken(function (token) { uploadSanitizedEpub(file, token); });
     }
 
-    // "Ajouter un livre": add it to the online library (cleaned by sanitize-epub.php, token needed) or
-    // just read it on this device. Without server import (offline, no token configured) it opens directly.
-    fileInput.addEventListener('change', function () {
-      if (!this.files || !this.files[0]) return;
-      var file = this.files[0];
-      this.value = '';
-      if (__BIBI_STATIC__) { Static.openFile(file); return; }
-      if (!canAddToLibrary()) { readWithoutAdding(file); return; }
-      var tooLarge = file.size > MAX_UPLOAD_BYTES;
+    function uploadBatchToLibrary(files, token) {
+      var status = document.getElementById('bibi-lib-status');
+      var total = files.length;
+      var okCount = 0;
+      var failed = [];
+      var idx = 0;
+      function next() {
+        if (idx >= total) {
+          var summary = t('batchSummary').replace('{ok}', String(okCount)).replace('{total}', String(total));
+          if (status) status.textContent = summary;
+          if (failed.length) {
+            showAccessibleDialog({
+              title: summary,
+              message: failed.slice(0, 8).join('\n') + (failed.length > 8 ? '\n… (+' + (failed.length - 8) + ')' : ''),
+              showCancel: false,
+              onClose: function () { if (okCount > 0) window.location.reload(); }
+            });
+          } else if (okCount > 0) {
+            showLibToast(summary);
+            setTimeout(function () { window.location.reload(); }, 600);
+          }
+          return;
+        }
+        var f = files[idx++];
+        if (f.size > MAX_UPLOAD_BYTES) {
+          failed.push(f.name + ' (> 10 Mo)');
+          next();
+          return;
+        }
+        if (status) status.textContent = t('importingClean') + ' (' + idx + '/' + total + ') ' + f.name;
+        var fd = new FormData();
+        fd.append('epub', f);
+        postWithTokens('sanitize-epub.php', token, fd)
+          .then(function (res) {
+            if (res && res.ok && res.book) {
+              okCount++;
+              next();
+            } else {
+              var err = (res && res.error) || 'Error';
+              failed.push(f.name + ' : ' + err);
+              if (err === 'Unauthorized') {
+                // Stop batch immediately on bad token so we don't trip the rate limit
+                idx = total;
+              }
+              next();
+            }
+          })
+          .catch(function (err) {
+            failed.push(f.name + ' : ' + ((err && err.message) || 'Network error'));
+            next();
+          });
+      }
+      next();
+    }
+
+    function handlePickedFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      var files = [];
+      for (var i = 0; i < fileList.length; i++) {
+        if (fileList[i]) files.push(fileList[i]);
+      }
+      if (!files.length) return;
+      if (__BIBI_STATIC__) { Static.openFile(files[0]); return; }
+      var epubs = files.filter(function (f) { return /\.epub$/i.test(f.name); });
+      if (!epubs.length) {
+        showLibToast(t('dropNotEpub'));
+        return;
+      }
+      if (!canAddToLibrary()) { readWithoutAdding(epubs[0]); return; }
+      if (epubs.length === 1) {
+        var file = epubs[0];
+        var tooLarge = file.size > MAX_UPLOAD_BYTES;
+        showAccessibleDialog({
+          title: t('addBookTitle'),
+          message: t(tooLarge ? 'tooLargeReadOnly' : 'addBookPrompt').replace('{name}', file.name),
+          okLabel: tooLarge ? t('readWithoutAdding') : t('addToLibrary'),
+          secondaryLabel: tooLarge ? '' : t('readWithoutAdding'),
+          onClose: function (choice) {
+            if (choice === 'secondary' || (choice === true && tooLarge)) readWithoutAdding(file);
+            else if (choice === true) addToLibrary(file);
+          }
+        });
+        return;
+      }
       showAccessibleDialog({
-        title: t('addBookTitle'),
-        message: t(tooLarge ? 'tooLargeReadOnly' : 'addBookPrompt').replace('{name}', file.name),
-        okLabel: tooLarge ? t('readWithoutAdding') : t('addToLibrary'),
-        secondaryLabel: tooLarge ? '' : t('readWithoutAdding'),
-        onClose: function (choice) {
-          if (choice === 'secondary' || (choice === true && tooLarge)) readWithoutAdding(file);
-          else if (choice === true) addToLibrary(file);
+        title: t('batchAddTitle').replace('{n}', String(epubs.length)),
+        message: t('batchAddPrompt').replace('{n}', String(epubs.length)),
+        okLabel: t('addToLibrary'),
+        onClose: function (confirmed) {
+          if (confirmed !== true) return;
+          withUploadToken(function (token) { uploadBatchToLibrary(epubs, token); });
         }
       });
+    }
+
+    // "Ajouter un livre" (+ button and drag & drop of one or multiple .epub files)
+    fileInput.addEventListener('change', function () {
+      if (!this.files || !this.files.length) return;
+      var picked = Array.prototype.slice.call(this.files);
+      this.value = '';
+      handlePickedFiles(picked);
+    });
+
+    var dropzoneEl = document.getElementById('bibi-lib-dropzone');
+    var dropzoneBox = dropzoneEl ? dropzoneEl.querySelector('.bibi-lib-dropzone-box') : null;
+    if (dropzoneBox) dropzoneBox.textContent = t('dropEpubHint');
+    var dragDepth = 0;
+    function hasDraggedFiles(e) {
+      var dt = e && e.dataTransfer;
+      if (!dt || !dt.types) return false;
+      for (var i = 0; i < dt.types.length; i++) {
+        if (dt.types[i] === 'Files') return true;
+      }
+      return false;
+    }
+    overlay.addEventListener('dragenter', function (e) {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      dragDepth++;
+      if (dropzoneEl) dropzoneEl.classList.add('active');
+    });
+    overlay.addEventListener('dragover', function (e) {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    });
+    overlay.addEventListener('dragleave', function (e) {
+      if (dragDepth <= 0) return;
+      dragDepth--;
+      if (dragDepth === 0 && dropzoneEl) dropzoneEl.classList.remove('active');
+    });
+    overlay.addEventListener('drop', function (e) {
+      if (!hasDraggedFiles(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepth = 0;
+      if (dropzoneEl) dropzoneEl.classList.remove('active');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handlePickedFiles(e.dataTransfer.files);
+      }
     });
 
     function readWithoutAdding(file) {

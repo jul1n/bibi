@@ -567,6 +567,33 @@ html[data-bibi-theme="sepia"] {
 .bibi-offline-badge + .bibi-kobo-badge {
   inset-inline-start: 31px;
 }
+.bibi-lib-dropzone {
+  position: fixed;
+  inset: 0;
+  z-index: 10004;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(20, 18, 16, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+.bibi-lib-dropzone.active {
+  opacity: 1;
+}
+.bibi-lib-dropzone-box {
+  padding: 26px 34px;
+  border-radius: 14px;
+  border: 2px dashed var(--bibi-accent);
+  background: var(--bibi-bg);
+  color: var(--bibi-fg);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
 .bibi-card-action-btn {
   min-width: 28px;
   min-height: 28px;

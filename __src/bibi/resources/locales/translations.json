@@ -279,7 +279,12 @@
     "koboRemove": "Retirer de la Kobo",
     "koboBadge": "Sur Kobo",
     "koboAdded": "Ajouté à la Kobo",
-    "koboRemoved": "Retiré de la Kobo"
+    "koboRemoved": "Retiré de la Kobo",
+    "dropEpubHint": "Déposez vos fichiers .epub ici",
+    "dropNotEpub": "Seuls les fichiers .epub sont acceptés.",
+    "batchAddTitle": "Ajouter {n} livres ?",
+    "batchAddPrompt": "Importer {n} fichiers .epub dans la bibliothèque en ligne ?",
+    "batchSummary": "{ok}/{total} importés"
   },
   "en": {
     "libTitle": "Library",
@@ -445,7 +450,12 @@
     "koboRemove": "Remove from Kobo",
     "koboBadge": "On Kobo",
     "koboAdded": "Added to Kobo",
-    "koboRemoved": "Removed from Kobo"
+    "koboRemoved": "Removed from Kobo",
+    "dropEpubHint": "Drop your .epub files here",
+    "dropNotEpub": "Only .epub files are supported.",
+    "batchAddTitle": "Add {n} books?",
+    "batchAddPrompt": "Import {n} .epub files into the online library?",
+    "batchSummary": "{ok}/{total} imported"
   },
   "zh": {
     "libTitle": "书库",
@@ -653,7 +663,12 @@
     "koboRemove": "从 Kobo 移除",
     "koboBadge": "已在 Kobo",
     "koboAdded": "已添加到 Kobo",
-    "koboRemoved": "已从 Kobo 移除"
+    "koboRemoved": "已从 Kobo 移除",
+    "dropEpubHint": "将 .epub 文件拖放到此处",
+    "dropNotEpub": "仅支持 .epub 文件。",
+    "batchAddTitle": "添加 {n} 本书？",
+    "batchAddPrompt": "将 {n} 个 .epub 文件导入在线书库？",
+    "batchSummary": "已导入 {ok}/{total}"
   },
   "es": {
     "libTitle": "Biblioteca",
@@ -861,7 +876,12 @@
     "koboRemove": "Quitar de Kobo",
     "koboBadge": "En Kobo",
     "koboAdded": "Añadido a Kobo",
-    "koboRemoved": "Quitado de Kobo"
+    "koboRemoved": "Quitado de Kobo",
+    "dropEpubHint": "Suelta tus archivos .epub aquí",
+    "dropNotEpub": "Solo se admiten archivos .epub.",
+    "batchAddTitle": "¿Añadir {n} libros?",
+    "batchAddPrompt": "¿Importar {n} archivos .epub a la biblioteca en línea?",
+    "batchSummary": "{ok}/{total} importados"
   },
   "hi": {
     "libTitle": "पुस्तकालय",
@@ -1069,7 +1089,12 @@
     "koboRemove": "Kobo से हटाएँ",
     "koboBadge": "Kobo पर",
     "koboAdded": "Kobo में जोड़ा गया",
-    "koboRemoved": "Kobo से हटाया गया"
+    "koboRemoved": "Kobo से हटाया गया",
+    "dropEpubHint": "अपनी .epub फ़ाइलें यहाँ छोड़ें",
+    "dropNotEpub": "केवल .epub फ़ाइलें समर्थित हैं।",
+    "batchAddTitle": "{n} किताबें जोड़ें?",
+    "batchAddPrompt": "क्या {n} .epub फ़ाइलें ऑनलाइन लाइब्रेरी में आयात करें?",
+    "batchSummary": "{ok}/{total} आयातित"
   },
   "ar": {
     "libTitle": "المكتبة",
@@ -1277,7 +1302,12 @@
     "koboRemove": "إزالة من Kobo",
     "koboBadge": "على Kobo",
     "koboAdded": "تمت الإضافة إلى Kobo",
-    "koboRemoved": "تمت الإزالة من Kobo"
+    "koboRemoved": "تمت الإزالة من Kobo",
+    "dropEpubHint": "أفلت ملفات .epub هنا",
+    "dropNotEpub": "يتم قبول ملفات .epub فقط.",
+    "batchAddTitle": "إضافة {n} كتب؟",
+    "batchAddPrompt": "استيراد {n} ملفات .epub إلى المكتبة؟",
+    "batchSummary": "تم استيراد {ok}/{total}"
   },
   "pt": {
     "libTitle": "Biblioteca",
@@ -1485,7 +1515,12 @@
     "koboRemove": "Remover do Kobo",
     "koboBadge": "No Kobo",
     "koboAdded": "Adicionado ao Kobo",
-    "koboRemoved": "Removido do Kobo"
+    "koboRemoved": "Removido do Kobo",
+    "dropEpubHint": "Solte seus arquivos .epub aqui",
+    "dropNotEpub": "Apenas arquivos .epub são aceitos.",
+    "batchAddTitle": "Adicionar {n} livros?",
+    "batchAddPrompt": "Importar {n} arquivos .epub para a biblioteca online?",
+    "batchSummary": "{ok}/{total} importados"
   },
   "ru": {
     "libTitle": "Библиотека",
@@ -1693,7 +1728,12 @@
     "koboRemove": "Убрать с Kobo",
     "koboBadge": "На Kobo",
     "koboAdded": "Добавлено на Kobo",
-    "koboRemoved": "Убрано с Kobo"
+    "koboRemoved": "Убрано с Kobo",
+    "dropEpubHint": "Перетащите файлы .epub сюда",
+    "dropNotEpub": "Поддерживаются только файлы .epub.",
+    "batchAddTitle": "Добавить {n} книг?",
+    "batchAddPrompt": "Импортировать {n} файлов .epub в библиотеку?",
+    "batchSummary": "Импортировано {ok}/{total}"
   },
   "ja": {
     "libTitle": "本棚",
@@ -1901,7 +1941,12 @@
     "koboRemove": "Kobo から削除",
     "koboBadge": "Kobo 同期済",
     "koboAdded": "Kobo に追加しました",
-    "koboRemoved": "Kobo から削除しました"
+    "koboRemoved": "Kobo から削除しました",
+    "dropEpubHint": ".epub ファイルをここにドロップ",
+    "dropNotEpub": ".epub ファイルのみ対応しています。",
+    "batchAddTitle": "{n} 冊を追加しますか？",
+    "batchAddPrompt": "{n} 個の .epub ファイルをライブラリに追加しますか？",
+    "batchSummary": "{ok}/{total} 冊を追加"
   },
   "de": {
     "libTitle": "Bibliothek",
@@ -2109,7 +2154,12 @@
     "koboRemove": "Von Kobo entfernen",
     "koboBadge": "Auf Kobo",
     "koboAdded": "Zu Kobo hinzugefügt",
-    "koboRemoved": "Von Kobo entfernt"
+    "koboRemoved": "Von Kobo entfernt",
+    "dropEpubHint": ".epub-Dateien hier ablegen",
+    "dropNotEpub": "Nur .epub-Dateien werden unterstützt.",
+    "batchAddTitle": "{n} Bücher hinzufügen?",
+    "batchAddPrompt": "{n} .epub-Dateien in die Bibliothek importieren?",
+    "batchSummary": "{ok}/{total} importiert"
   },
   "ko": {
     "libTitle": "서재",
@@ -2317,7 +2367,12 @@
     "koboRemove": "Kobo에서 제거",
     "koboBadge": "Kobo 동기화됨",
     "koboAdded": "Kobo에 추가됨",
-    "koboRemoved": "Kobo에서 제거됨"
+    "koboRemoved": "Kobo에서 제거됨",
+    "dropEpubHint": ".epub 파일을 여기에 놓으세요",
+    "dropNotEpub": ".epub 파일만 지원됩니다.",
+    "batchAddTitle": "{n}권을 추가할까요?",
+    "batchAddPrompt": "{n}개의 .epub 파일을 온라인 서재에 추가할까요?",
+    "batchSummary": "{ok}/{total}권 추가됨"
   },
   "it": {
     "libTitle": "Biblioteca",
@@ -2525,6 +2580,11 @@
     "koboRemove": "Rimuovi da Kobo",
     "koboBadge": "Su Kobo",
     "koboAdded": "Aggiunto a Kobo",
-    "koboRemoved": "Rimosso da Kobo"
+    "koboRemoved": "Rimosso da Kobo",
+    "dropEpubHint": "Trascina qui i file .epub",
+    "dropNotEpub": "Sono supportati solo i file .epub.",
+    "batchAddTitle": "Aggiungere {n} libri?",
+    "batchAddPrompt": "Importare {n} file .epub nella libreria online?",
+    "batchSummary": "{ok}/{total} importati"
   }
 }
