@@ -2757,6 +2757,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
             '<button id="bibi-backup-btn" class="bibi-lib-btn bibi-icon-btn" type="button"></button>' +
             '<input id="bibi-backup-file" type="file" accept=".json,application/json" style="display:none" tabindex="-1" aria-hidden="true" />' +
             '<button id="bibi-install-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none"></button>' +
+            '<button id="bibi-kobo-help-btn" class="bibi-lib-btn bibi-icon-btn" type="button" style="display:none">K</button>' +
             '<button id="bibi-local-btn" class="bibi-lib-btn bibi-icon-btn bibi-icon-btn-accent" type="button"></button>' +
             '<input id="bibi-local-epub" type="file" accept=".epub,application/epub+zip" multiple style="display:none" tabindex="-1" aria-hidden="true" />' +
           '</nav>' +
@@ -2940,6 +2941,21 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
     installBtn.innerHTML = svgIconHtml('install');
     installBtn.setAttribute('aria-label', t('installApp'));
     installBtn.title = t('installApp');
+
+    var koboHelpBtn = document.getElementById('bibi-kobo-help-btn');
+    function showKoboHelpDialog() {
+      var base = (location.origin || '') + (location.pathname || '/bibi/').replace(/[^/]*$/, '') + 'kobo/<TOKEN>';
+      showAccessibleDialog({
+        title: t('koboHelpTitle'),
+        message: t('koboHelpBody').replace(/\{url\}/g, base).replace(/\{origin\}/g, location.origin || ''),
+        showCancel: false
+      });
+    }
+    if (koboHelpBtn) {
+      koboHelpBtn.setAttribute('aria-label', t('koboHelp'));
+      koboHelpBtn.title = t('koboHelp');
+      koboHelpBtn.addEventListener('click', showKoboHelpDialog);
+    }
 
     var localBtn = document.getElementById('bibi-local-btn');
     localBtn.innerHTML = svgIconHtml('add');
@@ -3421,6 +3437,7 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
         if (data && typeof data.csrfToken === 'string') csrfToken = data.csrfToken;
         serverUploadEnabled = !!(data && data.uploadEnabled === true);
         koboEnabled = !!(data && data.koboEnabled === true);
+        if (koboHelpBtn) koboHelpBtn.style.display = koboEnabled ? '' : 'none';
 
         var books = (data && data.books) || [];
         var status = document.getElementById('bibi-lib-status');
@@ -4144,6 +4161,10 @@ import * as Static from './bibi-static.js'; // static build only (see build.mjs 
                   render();
                 });
               }
+            });
+            addAction('?', t('koboHelp'), {
+              restoreFocus: false,
+              onClick: showKoboHelpDialog
             });
           }
 

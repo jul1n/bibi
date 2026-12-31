@@ -284,7 +284,10 @@
     "dropNotEpub": "Seuls les fichiers .epub sont acceptés.",
     "batchAddTitle": "Ajouter {n} livres ?",
     "batchAddPrompt": "Importer {n} fichiers .epub dans la bibliothèque en ligne ?",
-    "batchSummary": "{ok}/{total} importés"
+    "batchSummary": "{ok}/{total} importés",
+    "koboHelp": "Guide Kobo",
+    "koboHelpTitle": "Envoyer des livres sur Kobo",
+    "koboHelpBody": "1. Branchez la Kobo en USB et ouvrez .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Renseignez :\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n(remplacez <TOKEN> par votre kobo_token).\n\n3. Éjectez et redémarrez la Kobo.\n\n4. Dans Bibi : ouvrez le menu d’un livre (⋮ ou appui long) → « Envoyer sur Kobo » (avec votre jeton de gestion habituel), puis synchronisez la Kobo en Wi-Fi."
   },
   "en": {
     "libTitle": "Library",
@@ -455,7 +458,10 @@
     "dropNotEpub": "Only .epub files are supported.",
     "batchAddTitle": "Add {n} books?",
     "batchAddPrompt": "Import {n} .epub files into the online library?",
-    "batchSummary": "{ok}/{total} imported"
+    "batchSummary": "{ok}/{total} imported",
+    "koboHelp": "Kobo guide",
+    "koboHelpTitle": "Send books to Kobo",
+    "koboHelpBody": "1. Plug your Kobo via USB and open .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Set:\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n(replace <TOKEN> with your kobo_token).\n\n3. Eject and reboot the Kobo.\n\n4. In Bibi: open a book menu (⋮ or long-press) → “Send to Kobo” (using your regular management token), then sync your Kobo over Wi-Fi."
   },
   "zh": {
     "libTitle": "书库",
@@ -668,7 +674,10 @@
     "dropNotEpub": "仅支持 .epub 文件。",
     "batchAddTitle": "添加 {n} 本书？",
     "batchAddPrompt": "将 {n} 个 .epub 文件导入在线书库？",
-    "batchSummary": "已导入 {ok}/{total}"
+    "batchSummary": "已导入 {ok}/{total}",
+    "koboHelp": "Kobo 指南",
+    "koboHelpTitle": "发送书籍到 Kobo",
+    "koboHelpBody": "1. 通过 USB 连接 Kobo，打开 .kobo/Kobo/Kobo eReader.conf ([OneStoreServices])。\n\n2. 设置（将 <TOKEN> 替换为您的 kobo_token）：\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. 弹出并重启 Kobo。\n\n4. 在 Bibi 中打开书籍菜单 → “发送到 Kobo”，然后在 Kobo 上通过 Wi-Fi 同步。"
   },
   "es": {
     "libTitle": "Biblioteca",
@@ -881,7 +890,10 @@
     "dropNotEpub": "Solo se admiten archivos .epub.",
     "batchAddTitle": "¿Añadir {n} libros?",
     "batchAddPrompt": "¿Importar {n} archivos .epub a la biblioteca en línea?",
-    "batchSummary": "{ok}/{total} importados"
+    "batchSummary": "{ok}/{total} importados",
+    "koboHelp": "Guía Kobo",
+    "koboHelpTitle": "Enviar libros a Kobo",
+    "koboHelpBody": "1. Conecta tu Kobo por USB y abre .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Configura (sustituye <TOKEN> por tu kobo_token):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Expulsa y reinicia el Kobo.\n\n4. En Bibi: abre el menú del libro → «Enviar a Kobo» y sincroniza por Wi-Fi."
   },
   "hi": {
     "libTitle": "पुस्तकालय",
@@ -1094,7 +1106,10 @@
     "dropNotEpub": "केवल .epub फ़ाइलें समर्थित हैं।",
     "batchAddTitle": "{n} किताबें जोड़ें?",
     "batchAddPrompt": "क्या {n} .epub फ़ाइलें ऑनलाइन लाइब्रेरी में आयात करें?",
-    "batchSummary": "{ok}/{total} आयातित"
+    "batchSummary": "{ok}/{total} आयातित",
+    "koboHelp": "Kobo गाइड",
+    "koboHelpTitle": "Kobo पर किताबें भेजें",
+    "koboHelpBody": "1. Plug your Kobo via USB and open .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Set:\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n(replace <TOKEN> with your kobo_token).\n\n3. Eject and reboot the Kobo.\n\n4. In Bibi: open a book menu (⋮ or long-press) → “Send to Kobo” (using your regular management token), then sync your Kobo over Wi-Fi."
   },
   "ar": {
     "libTitle": "المكتبة",
@@ -1307,7 +1322,10 @@
     "dropNotEpub": "يتم قبول ملفات .epub فقط.",
     "batchAddTitle": "إضافة {n} كتب؟",
     "batchAddPrompt": "استيراد {n} ملفات .epub إلى المكتبة؟",
-    "batchSummary": "تم استيراد {ok}/{total}"
+    "batchSummary": "تم استيراد {ok}/{total}",
+    "koboHelp": "دليل Kobo",
+    "koboHelpTitle": "إرسال الكتب إلى Kobo",
+    "koboHelpBody": "1. صِل Kobo عبر USB وافتح .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. أضف (استبدل <TOKEN> برمز kobo_token):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. أعد تشغيل Kobo ثم اختر «إرسال إلى Kobo» من قائمة الكتاب وزامن عبر Wi-Fi."
   },
   "pt": {
     "libTitle": "Biblioteca",
@@ -1520,7 +1538,10 @@
     "dropNotEpub": "Apenas arquivos .epub são aceitos.",
     "batchAddTitle": "Adicionar {n} livros?",
     "batchAddPrompt": "Importar {n} arquivos .epub para a biblioteca online?",
-    "batchSummary": "{ok}/{total} importados"
+    "batchSummary": "{ok}/{total} importados",
+    "koboHelp": "Guia Kobo",
+    "koboHelpTitle": "Enviar livros para Kobo",
+    "koboHelpBody": "1. Conecte o Kobo via USB e abra .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Configure (substitua <TOKEN> pelo seu kobo_token):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Ejete e reinicie o Kobo.\n\n4. No Bibi: abra o menu do livro → «Enviar para Kobo» e sincronize via Wi-Fi."
   },
   "ru": {
     "libTitle": "Библиотека",
@@ -1733,7 +1754,10 @@
     "dropNotEpub": "Поддерживаются только файлы .epub.",
     "batchAddTitle": "Добавить {n} книг?",
     "batchAddPrompt": "Импортировать {n} файлов .epub в библиотеку?",
-    "batchSummary": "Импортировано {ok}/{total}"
+    "batchSummary": "Импортировано {ok}/{total}",
+    "koboHelp": "Инструкция Kobo",
+    "koboHelpTitle": "Отправка книг на Kobo",
+    "koboHelpBody": "1. Подключите Kobo по USB и откройте .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Укажите (замените <TOKEN> на ваш kobo_token):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Извлеките и перезагрузите Kobo.\n\n4. В Bibi: откройте меню книги → «Отправить на Kobo» и синхронизируйте по Wi-Fi."
   },
   "ja": {
     "libTitle": "本棚",
@@ -1946,7 +1970,10 @@
     "dropNotEpub": ".epub ファイルのみ対応しています。",
     "batchAddTitle": "{n} 冊を追加しますか？",
     "batchAddPrompt": "{n} 個の .epub ファイルをライブラリに追加しますか？",
-    "batchSummary": "{ok}/{total} 冊を追加"
+    "batchSummary": "{ok}/{total} 冊を追加",
+    "koboHelp": "Kobo ガイド",
+    "koboHelpTitle": "Kobo に本を送る",
+    "koboHelpBody": "1. Kobo を USB 接続し、.kobo/Kobo/Kobo eReader.conf ([OneStoreServices]) を開きます。\n\n2. 次を設定（<TOKEN> を kobo_token に置換）：\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Kobo を再起動し、Bibi の本メニュー →「Kobo に送る」を選んで Wi-Fi 同期します。"
   },
   "de": {
     "libTitle": "Bibliothek",
@@ -2159,7 +2186,10 @@
     "dropNotEpub": "Nur .epub-Dateien werden unterstützt.",
     "batchAddTitle": "{n} Bücher hinzufügen?",
     "batchAddPrompt": "{n} .epub-Dateien in die Bibliothek importieren?",
-    "batchSummary": "{ok}/{total} importiert"
+    "batchSummary": "{ok}/{total} importiert",
+    "koboHelp": "Kobo-Anleitung",
+    "koboHelpTitle": "Bücher an Kobo senden",
+    "koboHelpBody": "1. Kobo per USB verbinden und .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]) öffnen.\n\n2. Eintragen (<TOKEN> durch kobo_token ersetzen):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Kobo neu starten, dann in Bibi Buchmenü → „An Kobo senden“ wählen und per WLAN synchronisieren."
   },
   "ko": {
     "libTitle": "서재",
@@ -2372,7 +2402,10 @@
     "dropNotEpub": ".epub 파일만 지원됩니다.",
     "batchAddTitle": "{n}권을 추가할까요?",
     "batchAddPrompt": "{n}개의 .epub 파일을 온라인 서재에 추가할까요?",
-    "batchSummary": "{ok}/{total}권 추가됨"
+    "batchSummary": "{ok}/{total}권 추가됨",
+    "koboHelp": "Kobo 안내",
+    "koboHelpTitle": "Kobo로 책 보내기",
+    "koboHelpBody": "1. Kobo를 USB로 연결하고 .kobo/Kobo/Kobo eReader.conf ([OneStoreServices])를 엽니다.\n\n2. 다음을 설정합니다(<TOKEN>을 kobo_token으로 변경):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Kobo를 재시작한 뒤 Bibi 책 메뉴 → “Kobo로 보내기”를 선택하고 Wi-Fi 동기화합니다."
   },
   "it": {
     "libTitle": "Biblioteca",
@@ -2585,6 +2618,9 @@
     "dropNotEpub": "Sono supportati solo i file .epub.",
     "batchAddTitle": "Aggiungere {n} libri?",
     "batchAddPrompt": "Importare {n} file .epub nella libreria online?",
-    "batchSummary": "{ok}/{total} importati"
+    "batchSummary": "{ok}/{total} importati",
+    "koboHelp": "Guida Kobo",
+    "koboHelpTitle": "Invia libri a Kobo",
+    "koboHelpBody": "1. Collega il Kobo via USB e apri .kobo/Kobo/Kobo eReader.conf ([OneStoreServices]).\n\n2. Imposta (sostituisci <TOKEN> con kobo_token):\napi_endpoint={url}\nimage_host={origin}\nimage_url_template={url}/cover/{ImageId}/{width}/{height}/false/image.jpg\nimage_url_quality_template={url}/cover/{ImageId}/{width}/{height}/{Quality}/{IsGreyscale}/image.jpg\n\n3. Espelli e riavvia il Kobo, poi in Bibi apri il menu del libro → «Invia a Kobo» e sincronizza via Wi-Fi."
   }
 }
