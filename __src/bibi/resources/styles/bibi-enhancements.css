@@ -1730,6 +1730,10 @@ html.bibi-calm #bibi-menu {
   opacity: 0.65;
   transition: opacity 0.2s ease;
 }
+/* Prevent accidental bottom-slider scrubbing while swiping pages on touch devices in calm reading mode. */
+html.bibi-calm #bibi-slider {
+  pointer-events: none !important;
+}
 html.bibi-calm #bibi-slider:hover,
 html.bibi-calm #bibi-menu:hover,
 html.bibi-calm #bibi-slider:focus-within,

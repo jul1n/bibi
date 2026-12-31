@@ -3109,7 +3109,7 @@ I.TouchObserver = { create: () => {
             });
             return Ele;
         },
-        PointerEventNames: O.TouchOS ? [['touchstart', 'mousedown'], ['touchend', 'mouseup'], ['touchmove', 'mousemove']] : document.onpointermove !== undefined ? ['pointerdown', 'pointerup', 'pointermove'] : ['mousedown', 'mouseup', 'mousemove'],
+        PointerEventNames: O.TouchOS ? [['touchstart', 'mousedown'], ['touchend', 'touchcancel', 'mouseup'], ['touchmove', 'mousemove']] : document.onpointermove !== undefined ? ['pointerdown', ['pointerup', 'pointercancel'], 'pointermove'] : ['mousedown', 'mouseup', 'mousemove'],
         PreviousPointerCoord: { X: 0, Y: 0 },
         activateHTML: (HTML) => {
             TouchObserver.observeElementTap(HTML); const TOPENs = TouchObserver.PointerEventNames;
@@ -3164,6 +3164,7 @@ I.FlickObserver = { create: () => {
         onTouchStart: (Eve) => {
             if(!L.Opened) return;
             //if(S.RVM != 'paged' && O.TouchOS) return;
+            if(Eve.touches && Eve.touches.length > 1) return FlickObserver.cancel();
             if(FlickObserver.LastEvent) return FlickObserver.onTouchEnd();
             if(I.Loupe.Transforming) return;
             FlickObserver.LastEvent = Eve;
@@ -3222,6 +3223,7 @@ I.FlickObserver = { create: () => {
             }
         },
         onTouchEnd: (Eve, Opt) => {
+            if(Eve && (Eve.type == 'touchcancel' || Eve.type == 'pointercancel')) return FlickObserver.cancel();
             if(!Eve) Eve = FlickObserver.LastEvent;
             E.remove('bibi:moved-pointer', FlickObserver.onTouchMove);
             E.remove('bibi:upped-pointer', FlickObserver.onTouchEnd);
@@ -4588,7 +4590,22 @@ I.Slider = { create: () => {
             Slider.RailGroove.After  = Slider.RailGroove.Before + Slider.RailGroove.Length;
                  Slider.Thumb.Length = Slider.Thumb['offset' + C.A_SIZE_L];
         },
+        cancel: () => {
+            if(!Slider.Touching) return;
+            clearTimeout(Slider.Timer_move);
+            clearTimeout(Slider.Timer_onTouchEnd);
+            Slider.Touching = false;
+            R.DoNotTurn = false;
+            E.remove('bibi:moved-pointer', Slider.onTouchMove);
+            sML.style(Slider.Thumb,        { transform: '' });
+            sML.style(Slider.RailProgress, { [C.A_SIZE_l]: '' });
+            delete Slider.StartedAt;
+            O.HTML.classList.remove('slider-sliding');
+            Slider.progress();
+        },
         onTouchStart: (Eve) => {
+            if(O.HTML.classList.contains('bibi-calm')) return;
+            if(Eve.touches && Eve.touches.length > 1) return Slider.cancel();
             I.ScrollObserver.forceStopScrolling();
             Eve.preventDefault();
             Slider.Touching = true;
@@ -4603,6 +4620,7 @@ I.Slider = { create: () => {
             E.add('bibi:moved-pointer', Slider.onTouchMove);
         },
         onTouchMove: (Eve) => {
+            if(!Slider.Touching || !Slider.StartedAt || (Eve.touches && Eve.touches.length !== 1)) return Slider.cancel();
             clearTimeout(Slider.Timer_move);
             const TouchMoveCoord = O.getBibiEventCoord(Eve)[C.A_AXIS_L];
             if(Slider.Touching) {
@@ -4624,6 +4642,7 @@ I.Slider = { create: () => {
         )(_),
         onTouchEnd: (Eve) => {
             if(!Slider.Touching) return;
+            if(Eve && (Eve.type == 'touchcancel' || Eve.type == 'pointercancel')) return Slider.cancel();
             clearTimeout(Slider.Timer_move);
             Slider.Touching = false;
             E.remove('bibi:moved-pointer', Slider.onTouchMove);
@@ -4698,11 +4717,19 @@ I.Slider = { create: () => {
     E.add('bibi:commands:toggle-slider', Slider.toggle);
     E.add('bibi:opens-utilities',   Opt => E.dispatch('bibi:commands:open-slider',   Opt));
     E.add('bibi:closes-utilities',  Opt => E.dispatch('bibi:commands:close-slider',  Opt));
-    E.add('bibi:loaded-item', Item => Item.HTML.addEventListener(E['pointerup'], Slider.onTouchEnd));
+    E.add('bibi:loaded-item', Item => {
+        Item.HTML.addEventListener(E['pointerup'], Slider.onTouchEnd);
+        Item.HTML.addEventListener('touchcancel', Slider.cancel);
+        Item.HTML.addEventListener('pointercancel', Slider.cancel);
+    });
     E.add('bibi:opened', () => {
         Slider.Edgebar.addEventListener(E['pointerdown'], Slider.onTouchStart);
         Slider.Thumb.addEventListener(E['pointerdown'], Slider.onTouchStart);
         O.HTML.addEventListener(E['pointerup'], Slider.onTouchEnd);
+        O.HTML.addEventListener('touchcancel', Slider.cancel);
+        O.HTML.addEventListener('pointercancel', Slider.cancel);
+        window.addEventListener('blur', Slider.cancel);
+        document.addEventListener('visibilitychange', Slider.cancel);
         if(Slider.History) Slider.History.Button.addEventListener(E['pointerup'], Slider.onTouchEnd);
         E.add(['bibi:is-scrolling', 'bibi:scrolled'], Slider.progress);
         Slider.progress();
